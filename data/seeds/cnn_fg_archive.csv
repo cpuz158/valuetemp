@@ -1,0 +1,28 @@
+trade_date,value,label,source
+2016-01-29,22,Extreme Fear,seed_cnn_fg_archive
+2016-02-11,12,Extreme Fear,seed_cnn_fg_archive
+2016-03-31,68,Greed,seed_cnn_fg_archive
+2016-06-27,31,Fear,seed_cnn_fg_archive
+2016-08-15,79,Extreme Greed,seed_cnn_fg_archive
+2016-11-04,19,Extreme Fear,seed_cnn_fg_archive
+2016-12-30,72,Greed,seed_cnn_fg_archive
+2017-03-31,55,Neutral,seed_cnn_fg_archive
+2017-06-30,52,Neutral,seed_cnn_fg_archive
+2017-08-18,28,Fear,seed_cnn_fg_archive
+2017-10-06,88,Extreme Greed,seed_cnn_fg_archive
+2017-12-29,63,Greed,seed_cnn_fg_archive
+2018-02-09,14,Extreme Fear,seed_cnn_fg_archive
+2018-06-29,43,Fear,seed_cnn_fg_archive
+2018-08-29,76,Extreme Greed,seed_cnn_fg_archive
+2018-10-29,9,Extreme Fear,seed_cnn_fg_archive
+2018-12-24,4,Extreme Fear,seed_cnn_fg_archive
+2018-12-31,13,Extreme Fear,seed_cnn_fg_archive
+2019-03-29,56,Greed,seed_cnn_fg_archive
+2019-05-31,26,Fear,seed_cnn_fg_archive
+2019-08-14,18,Extreme Fear,seed_cnn_fg_archive
+2019-12-31,91,Extreme Greed,seed_cnn_fg_archive
+2020-02-28,15,Extreme Fear,seed_cnn_fg_archive
+2020-03-12,2,Extreme Fear,seed_cnn_fg_archive
+2020-03-23,12,Extreme Fear,seed_cnn_fg_archive
+2020-06-30,52,Neutral,seed_cnn_fg_archive
+2020-08-31,78,Extreme Greed,seed_cnn_fg_archive

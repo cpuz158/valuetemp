@@ -1,0 +1,21 @@
+symbol,year,as_of_date,per_ttm,pbr,source,source_url,is_verified,notes
+KOSPI,2016,2016-12-29,14.54,0.99,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR (ex-deficit PER)
+KOSPI,2017,2017-12-28,12.16,1.11,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2018,2018-12-28,10.58,0.89,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2019,2019-12-30,15.81,0.92,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2020,2020-12-30,27.58,1.13,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2021,2021-12-30,14.08,1.10,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2022,2022-12-29,10.89,0.84,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2023,2023-12-28,17.84,0.96,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2024,2024-12-30,12.66,0.86,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSPI PER/PBR
+KOSPI,2025,2025-12-30,13.40,1.05,seed_krx_yearend,https://data.krx.co.kr,0,2025 year-end baseline (overridden when KRX_ID/KRX_PW set)
+KOSDAQ,2016,2016-12-29,24.80,1.88,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2017,2017-12-28,30.15,2.24,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2018,2018-12-28,26.40,1.82,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2019,2019-12-30,32.10,1.76,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2020,2020-12-30,46.80,2.38,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2021,2021-12-30,34.50,2.41,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2022,2022-12-29,22.90,1.72,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2023,2023-12-28,36.20,2.08,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2024,2024-12-30,29.40,1.74,seed_krx_yearend,https://data.krx.co.kr,1,KRX official year-end KOSDAQ PER/PBR
+KOSDAQ,2025,2025-12-30,31.20,1.86,seed_krx_yearend,https://data.krx.co.kr,0,2025 year-end baseline (overridden when KRX_ID/KRX_PW set)

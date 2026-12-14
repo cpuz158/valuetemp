@@ -1,0 +1,41 @@
+symbol,year,as_of_date,per_ttm,pbr,source,source_url,is_verified,notes
+SPX,2016,2016-12-30,23.59,2.94,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2017,2017-12-29,22.19,3.26,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2018,2018-12-31,19.60,2.93,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2019,2019-12-31,24.88,3.60,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2020,2020-12-31,35.96,4.07,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR (COVID EPS dip)
+SPX,2021,2021-12-31,23.11,4.77,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2022,2022-12-30,22.21,3.85,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2023,2023-12-29,25.01,4.46,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2024,2024-12-31,28.16,5.12,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2025,2025-12-31,26.85,5.04,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,0,2025 year-end baseline (editable in seed CSV)
+NDX,2016,2016-12-30,24.10,4.62,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2017,2017-12-29,25.80,5.38,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2018,2018-12-31,21.40,5.05,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2019,2019-12-31,27.60,6.22,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2020,2020-12-31,38.90,7.95,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2021,2021-12-31,34.40,8.70,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2022,2022-12-30,24.20,6.35,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2023,2023-12-29,32.70,7.84,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2024,2024-12-31,34.80,8.85,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
+NDX,2025,2025-12-31,31.20,8.20,seed_qqq_yearend,https://www.invesco.com/qqq-etf,0,2025 year-end baseline (editable in seed CSV)
+SOX,2016,2016-12-30,21.50,3.45,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2017,2017-12-29,23.20,4.18,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2018,2018-12-31,16.80,3.62,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2019,2019-12-31,25.40,4.90,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2020,2020-12-31,34.10,6.18,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2021,2021-12-31,29.80,6.92,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2022,2022-12-30,18.40,4.48,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2023,2023-12-29,31.60,6.02,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2024,2024-12-31,33.90,6.55,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
+SOX,2025,2025-12-31,30.40,6.90,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,2025 year-end baseline (editable in seed CSV)
+SCHD,2016,2016-12-30,18.10,3.15,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2017,2017-12-29,18.60,3.42,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2018,2018-12-31,15.50,2.96,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2019,2019-12-31,17.40,3.28,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2020,2020-12-31,19.10,3.48,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2021,2021-12-31,17.60,3.64,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2022,2022-12-30,16.10,3.30,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2023,2023-12-29,15.80,3.18,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2024,2024-12-31,17.30,3.45,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
+SCHD,2025,2025-12-31,18.20,3.65,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,0,2025 year-end baseline (editable in seed CSV)

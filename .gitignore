@@ -1,0 +1,21 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Local runtime DB, locks, logs, secrets
+data/market_tracker.db
+data/market_tracker.db-wal
+data/market_tracker.db-shm
+data/.admin_token
+data/.locks/
+logs/
+.env
+.env.*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp

@@ -1,0 +1,20 @@
+ticker,bench_fwd_10y,bench_fwd_5y,bench_pbr_10y,source
+XLK,22.5,26.0,7.8,FactSet S&P 500 Sector 5Y/10Y Avg
+XLC,18.2,18.8,3.6,FactSet S&P 500 Sector 5Y/10Y Avg
+XLF,13.6,14.5,1.8,FactSet S&P 500 Sector 5Y/10Y Avg
+XLV,16.8,17.4,4.5,FactSet S&P 500 Sector 5Y/10Y Avg
+XLY,23.5,25.5,7.2,FactSet S&P 500 Sector 5Y/10Y Avg
+XLP,19.8,20.4,5.4,FactSet S&P 500 Sector 5Y/10Y Avg
+XLI,18.6,20.1,4.8,FactSet S&P 500 Sector 5Y/10Y Avg
+XLE,14.2,11.8,2.1,FactSet S&P 500 Sector 5Y/10Y Avg
+XLB,16.9,17.8,2.8,FactSet S&P 500 Sector 5Y/10Y Avg
+XLRE,34.0,36.5,2.9,FactSet S&P 500 Sector 5Y/10Y Avg
+XLU,17.4,17.9,2.0,FactSet S&P 500 Sector 5Y/10Y Avg
+SMH,18.5,21.0,6.0,Sub-Industry Historical Avg (Semi)
+CIBR,29.0,32.0,7.5,Sub-Industry Historical Avg (Cyber)
+IGV,28.5,31.0,7.2,Sub-Industry Historical Avg (Software)
+ITA,21.5,24.0,4.5,Sub-Industry Historical Avg (Defense)
+IBB,19.5,21.0,4.8,Sub-Industry Historical Avg (Biotech)
+AIQ,23.0,25.5,5.5,Sub-Industry Historical Avg (AI Tech)
+KRE,11.5,11.2,1.25,Sub-Industry Historical Avg (Regional Banks)
+ITB,12.5,11.8,2.1,Sub-Industry Historical Avg (Homebuilders)

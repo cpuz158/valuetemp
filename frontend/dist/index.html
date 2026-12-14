@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta id="meta-theme-color" name="theme-color" content="#F2EFE7" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ValueTemp" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="apple-touch-icon" href="/assets/icon.svg" />
+    <title>ValueTemp — 글로벌·국내 지수 밸류에이션 · 심리 · 매크로</title>
+    <script>
+      (function () {
+        var sun = [[465,1055],[440,1090],[400,1120],[355,1145],[325,1175],[310,1195],[325,1190],[350,1160],[375,1115],[400,1070],[430,1040],[460,1035]];
+        var pref = localStorage.getItem("valuetemp_theme_pref") || "auto";
+        var mode = pref;
+        if (pref === "auto") {
+          var now = new Date();
+          var mins = now.getHours() * 60 + now.getMinutes();
+          var pair = sun[now.getMonth()];
+          mode = (mins < pair[0] || mins >= pair[1]) ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", mode);
+        var meta = document.getElementById("meta-theme-color");
+        if (meta) meta.setAttribute("content", mode === "dark" ? "#151816" : "#F2EFE7");
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261214n" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
+    <script src="/assets/charts.js?v=20261214n" defer></script>
+    <script src="/assets/app.js?v=20261214n" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="app-masthead">
+        <div class="brand-block">
+          <h1>ValueTemp</h1>
+          <p class="brand-subtitle">글로벌·국내 6개 지수의 확정·선행 PER, 금리보정 일드갭, 시장 심리, 매크로 7종 중첩 분석</p>
+        </div>
+
+        <div class="masthead-controls">
+          <button id="sync-status-btn" type="button" class="status-pill" aria-expanded="false" aria-controls="sync-drawer" title="동기화 이력 열기">
+            <span id="sync-status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="sync-status-label">불러오는 중...</span>
+          </button>
+
+          <button id="sync-now-btn" type="button" class="btn primary">지금 동기화</button>
+          <a id="admin-nav-link" class="btn compact hidden" href="/admin" title="관리자 세션이 활성화된 경우에만 표시됩니다">파이프라인 관리</a>
+
+          <div class="seg-group" role="group" aria-label="등락 색상 기준">
+            <button id="conv-kr-btn" type="button" class="seg-btn" aria-pressed="true" title="한국 기준: 상승 빨강, 하락 파랑">
+              <span class="conv-dot kr" aria-hidden="true"></span>
+              <span>상승 빨강</span>
+            </button>
+            <button id="conv-us-btn" type="button" class="seg-btn" aria-pressed="false" title="미국 기준: 상승 초록, 하락 빨강">
+              <span class="conv-dot us" aria-hidden="true"></span>
+              <span>상승 초록</span>
+            </button>
+          </div>
+
+          <div class="seg-group" role="group" aria-label="테마 모드">
+            <button id="theme-auto-btn" type="button" class="seg-btn" aria-pressed="true" title="일출·일몰 시각에 따라 자동 전환">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <span>자동</span>
+            </button>
+            <button id="theme-light-btn" type="button" class="seg-btn" aria-pressed="false" title="Light 모드 고정 (D)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <span>Light</span>
+            </button>
+            <button id="theme-dark-btn" type="button" class="seg-btn" aria-pressed="false" title="Dark 모드 고정 (D)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <span>Dark</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div id="error-banner" class="banner error hidden" role="alert">
+        <span id="error-text"></span>
+      </div>
+
+      <!-- Daily Market Brief + Watch Rules Toggle -->
+      <section class="brief-bar" aria-label="오늘의 시장 요약">
+        <div class="brief-main">
+          <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <p id="daily-brief-text" class="brief-text">시장 데이터를 요약하는 중입니다...</p>
+        </div>
+        <div class="brief-actions">
+          <button id="criteria-btn" type="button" class="btn compact" title="현행 PER · +12M 선행 · ROE-PBR · 매크로 위험구간 산출 기준 보기">적정가 기준</button>
+          <button id="changelog-btn" type="button" class="btn compact" title="ValueTemp 주요 변경 이력(changes.md) 보기">변경사항</button>
+          <button id="watch-rules-btn" type="button" class="btn compact" aria-expanded="false" aria-controls="watch-rules-panel">
+            <span id="watch-hit-count">관심 기준</span>
+          </button>
+          <button id="copy-link-btn" type="button" class="btn compact" title="현재 선택 상태를 URL로 복사">링크 복사</button>
+        </div>
+      </section>
+
+      <!-- Inline Watch Rules Editor -->
+      <section id="watch-rules-panel" class="watch-panel hidden" aria-label="개인 매수 관심 임계치 설정">
+        <div class="watch-panel-head">
+          <strong>개인 관심 기준 설정</strong>
+          <span class="section-hint">선택한 비교 기준 대비 조건을 충족한 심리·지수 카드에 표시를 띄웁니다</span>
+        </div>
+        <div class="watch-fields">
+          <label class="watch-field">
+            <span>CNN F&amp;G 이하</span>
+            <input id="rule-fg-max" type="number" step="1" min="0" max="100" />
+          </label>
+          <label class="watch-field">
+            <span>VKOSPI 이상</span>
+            <input id="rule-vk-min" type="number" step="1" min="10" max="80" />
+          </label>
+          <label class="watch-field">
+            <span id="rule-per-label">기준 PER 괴리율 이하 (%)</span>
+            <input id="rule-per-gap" type="number" step="1" min="-60" max="30" />
+          </label>
+          <label class="watch-field">
+            <span id="rule-pbr-label">기준 PBR 괴리율 이하 (%)</span>
+            <input id="rule-pbr-gap" type="number" step="1" min="-60" max="30" />
+          </label>
+        </div>
+        <div class="watch-panel-actions">
+          <button id="watch-reset-btn" type="button" class="btn compact">기본값 복원</button>
+          <button id="watch-close-btn" type="button" class="btn compact primary">적용 후 닫기</button>
+        </div>
+      </section>
+
+      <!-- Sentiment Strip (Clickable to toggle multi-overlay on Tab 1) -->
+      <section class="sentiment-strip" aria-label="시장 심리 지표">
+        <article id="fg-panel" class="sentiment-panel is-clickable" role="button" tabindex="0" data-sentiment-key="CNN_FG" aria-pressed="false" title="클릭해 차트 우측 축에 CNN 공포·탐욕 지수를 중첩">
+          <div class="sentiment-head">
+            <span class="sentiment-name">CNN Fear &amp; Greed</span>
+            <span id="fg-overlay-pill" class="sent-overlay-pill">클릭 중첩</span>
+            <span id="fg-watch-badge" class="badge cheap hidden">공포 기준 충족</span>
+            <span id="fg-date" class="sentiment-scope">US 4개 지수 기준</span>
+          </div>
+          <div class="sentiment-value-group">
+            <span id="fg-value" class="sentiment-score tabular">—</span>
+            <span id="fg-badge" class="badge neutral">로딩</span>
+          </div>
+          <div class="gauge-track-wrap">
+            <div class="gauge-track">
+              <div class="gauge-zone-left"></div>
+              <div class="gauge-zone-right"></div>
+              <div id="fg-marker" class="gauge-marker" style="left: 50%"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>0 극단 공포 (≤25)</span>
+              <span>50 중립</span>
+              <span>100 극단 탐욕 (≥75)</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="vk-panel" class="sentiment-panel is-clickable" role="button" tabindex="0" data-sentiment-key="VKOSPI" aria-pressed="false" title="클릭해 차트 우측 축에 VKOSPI 변동성 지수를 중첩">
+          <div class="sentiment-head">
+            <span class="sentiment-name">VKOSPI</span>
+            <span id="vk-overlay-pill" class="sent-overlay-pill">클릭 중첩</span>
+            <span id="vk-watch-badge" class="badge cheap hidden">공포 기준 충족</span>
+            <span id="vk-date" class="sentiment-scope">KOSPI · KOSDAQ 기준</span>
+          </div>
+          <div class="sentiment-value-group">
+            <span id="vk-value" class="sentiment-score tabular">—</span>
+            <span id="vk-badge" class="badge neutral">로딩</span>
+          </div>
+          <div class="gauge-track-wrap">
+            <div class="gauge-track">
+              <div class="gauge-zone-left"></div>
+              <div class="gauge-zone-right"></div>
+              <div id="vk-marker" class="gauge-marker" style="left: 50%"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>45+ 극단 공포 (좌측 정렬)</span>
+              <span>22 보통</span>
+              <span>10 안도</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Core Macro Indicators -->
+      <div class="section-head-row">
+        <div class="section-title-group">
+          <svg class="section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18" />
+            <path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" />
+          </svg>
+          <h2>핵심 매크로 동향 (6종 · 기준금리 연동)</h2>
+        </div>
+        <div class="section-right-group">
+          <span id="macro-selected-hint" class="section-hint">선택 안 함 (0개) · 클릭해 매크로·심리지표를 자유롭게 중첩 · ?로 쉬운 설명</span>
+          <button id="reset-macro-overlay" type="button" class="btn compact hidden">중첩 해제</button>
+        </div>
+      </div>
+      <section id="macro-grid" class="macro-grid" aria-label="매크로 지표 6종">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </section>
+
+      <!-- Equity Index Valuation Strip + Baseline & KR Forward Controls -->
+      <div class="section-head-row">
+        <div class="section-title-group">
+          <svg class="section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18" />
+            <path d="M5 7h14" />
+            <path d="M5 7l-2.5 5h5L5 7z" />
+            <path d="M19 7l-2.5 5h5L19 7z" />
+            <path d="M8 21h8" />
+          </svg>
+          <h2>대표 지수 밸류에이션 (6종)</h2>
+        </div>
+        <div class="section-right-group">
+          <span id="selected-count-hint" class="section-hint">2개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교</span>
+          <button id="select-all-indices" type="button" class="btn compact">전체 선택</button>
+          <button id="reset-ndx-only" type="button" class="btn compact">기본 (SPX·NDX)</button>
+        </div>
+      </div>
+
+      <div class="valuation-control-bar" aria-label="밸류에이션 비교 기준 및 코스피 선행 PER 기준 선택">
+        <div class="vctrl-group">
+          <span class="vctrl-label">비교 기준</span>
+          <div class="seg-group" role="group" aria-label="밸류에이션 비교 기준선">
+            <button type="button" class="seg-btn" data-baseline="ewma_10y" aria-pressed="true" title="최근 연도에 더 큰 가중치를 둔 지수가중평균(EWMA) · 기본 기준">최근 가중</button>
+            <button type="button" class="seg-btn" data-baseline="median_5y" aria-pressed="false" title="최근 5개년(2021~2025) 말일 중앙값. 고물가·AI 이후 최근 체제 반영">5년 중앙값</button>
+            <button type="button" class="seg-btn" data-baseline="median_10y" aria-pressed="false" title="최근 10개년(2016~2025) 말일 중앙값. 이상치 왜곡 완화">10년 중앙값</button>
+            <button type="button" class="seg-btn" data-baseline="mean_10y" aria-pressed="false" title="과거 10개년 말일 단순 산술평균">10년 평균</button>
+          </div>
+        </div>
+
+        <div class="vctrl-group">
+          <span class="vctrl-label">KOSPI 선행 PER</span>
+          <div class="seg-group" role="group" aria-label="KOSPI 선행 PER 산출 기준">
+            <button type="button" class="seg-btn" data-kr-fwd="top_cap" aria-pressed="true" title="지주사 중복 제외 + 적자 손실 반영한 시총 상위 컨센서스">시총상위 (보정)</button>
+            <button type="button" class="seg-btn" data-kr-fwd="ex_semi" aria-pressed="false" title="삼성전자·SK하이닉스·지주사를 제외한 비반도체 대형주 컨센서스">반도체 제외</button>
+            <button type="button" class="seg-btn" data-kr-fwd="semi" aria-pressed="false" title="삼성전자 + SK하이닉스 2개 종목 시총가중 조화평균">삼전·하닉 편중</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="index-grid" class="index-grid" aria-label="대상 6개 지수">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </section>
+
+      <!-- Main Analytical Workspace -->
+      <section class="workspace-section" aria-label="핵심 차트 분석">
+        <div class="section-toolbar">
+          <div class="toolbar-tabs-row">
+            <div class="chart-nav" role="tablist" aria-label="분석 뷰 전환">
+              <button id="tab-overlay" type="button" class="view-btn" role="tab" data-chart-tab="overlay" aria-controls="pane-overlay" aria-selected="true">지수 × 심리·매크로 중첩</button>
+              <button id="tab-valuations" type="button" class="view-btn" role="tab" data-chart-tab="valuations" aria-controls="pane-valuations" aria-selected="false">연말 10년 밸류·일드갭</button>
+              <button id="tab-compare" type="button" class="view-btn" role="tab" data-chart-tab="compare" aria-controls="pane-compare" aria-selected="false">4사분면 매트릭스 &amp; 스코어카드</button>
+              <button id="tab-sectors" type="button" class="view-btn" role="tab" data-chart-tab="sectors" aria-controls="pane-sectors" aria-selected="false">S&amp;P 500 섹터 분석</button>
+            </div>
+          </div>
+
+          <div class="toolbar-controls-row">
+            <div id="controls-overlay" class="control-cluster">
+              <select id="overlay-select" class="select-control" aria-label="우측 중첩 지표 선택">
+                <option value="none">오버레이 없음 (지수만 보기)</option>
+                <option value="__multi__" hidden disabled>다중 중첩 중</option>
+                <option value="sentiment">기본 심리 지표 (F&amp;G / VKOSPI)</option>
+                <option value="CNN_FG">CNN Fear &amp; Greed (0~100)</option>
+                <option value="VKOSPI">VKOSPI (한국 변동성)</option>
+                <option value="FEDFUNDS">미국 기준금리 (FOMC 상단, %)</option>
+                <option value="US10Y">미국 10년물 국채금리 (%)</option>
+                <option value="US10Y2Y">미국 장단기 금리차 10Y-2Y (%p)</option>
+                <option value="WTI">WTI 국제유가 (USD/bbl)</option>
+                <option value="USDKRW">원/달러 환율 (KRW)</option>
+                <option value="HY_OAS">미국 하이일드 스프레드 (%p)</option>
+                <option value="DXY">달러 인덱스 (pt)</option>
+              </select>
+
+              <div class="seg-group" role="group" aria-label="그래프 형태">
+                <button type="button" class="seg-btn" data-chart-type="line" aria-pressed="true" title="기본 선 그래프">선</button>
+                <button type="button" class="seg-btn" data-chart-type="scatter" aria-pressed="false" title="일간 종가 점도표">점도표</button>
+                <button type="button" class="seg-btn" data-chart-type="dot-trend" aria-pressed="false" title="일간 점도표 + 20일 이동평균 추세선">점+추세</button>
+              </div>
+
+              <div class="seg-group" role="group" aria-label="조회 기간">
+                <button type="button" class="seg-btn" data-range="3M" aria-pressed="false" title="최근 3개월">3M</button>
+                <button type="button" class="seg-btn" data-range="6M" aria-pressed="false" title="최근 6개월">6M</button>
+                <button type="button" class="seg-btn" data-range="1Y" aria-pressed="false">1Y</button>
+                <button type="button" class="seg-btn" data-range="3Y" aria-pressed="false">3Y</button>
+                <button type="button" class="seg-btn" data-range="5Y" aria-pressed="true">5Y</button>
+                <button type="button" class="seg-btn" data-range="10Y" aria-pressed="false">10Y</button>
+                <button type="button" class="seg-btn" data-range="ALL" aria-pressed="false" title="1999년부터 전체 이력">ALL</button>
+              </div>
+
+              <div class="toggle-group">
+                <button id="toggle-fair-band" type="button" class="toggle-btn" aria-pressed="true" title="선택한 비교 기준 대비 동적 적정가 곡선과 향후 12개월 선행 목표가를 표시">적정가 밴드</button>
+                <div id="fair-basis-group" class="seg-group fair-basis-seg" role="group" aria-label="적정가 산출 기준">
+                  <button type="button" class="seg-btn" data-fair-metric="per" aria-pressed="true" title="이익(PER) 기준 적정가 · 미국 지수 및 코스피 상단 목표">PER</button>
+                  <button type="button" class="seg-btn" data-fair-metric="pbr" aria-pressed="false" title="순자산(PBR) 기준 적정가 · 코스피 바닥 안전마진 확인">PBR</button>
+                </div>
+                <button id="toggle-fedfunds" type="button" class="toggle-btn" aria-pressed="false" title="미국 연준 기준금리(FOMC 상단)를 차트 우측 축에 계단형으로 중첩">미국 기준금리</button>
+                <button id="toggle-log" type="button" class="toggle-btn" aria-pressed="false">로그 축</button>
+                <button id="toggle-bands" type="button" class="toggle-btn" aria-pressed="true">공포·탐욕 음영</button>
+                <button id="toggle-invert-vkospi" type="button" class="toggle-btn hidden" aria-pressed="true">VKOSPI 축 반전</button>
+              </div>
+            </div>
+
+            <div id="controls-valuations" class="control-cluster hidden">
+              <div class="seg-group" role="group" aria-label="밸류에이션 지표">
+                <button id="metric-per-btn" type="button" class="seg-btn" aria-pressed="true">PER (TTM)</button>
+                <button id="metric-pbr-btn" type="button" class="seg-btn" aria-pressed="false">PBR</button>
+                <button id="metric-yg-btn" type="button" class="seg-btn" aria-pressed="false">일드갭 (금리보정)</button>
+              </div>
+              <span id="val-baseline-pill" class="ctrl-note">기준선 · 최근 가중</span>
+            </div>
+
+            <div id="controls-compare" class="control-cluster hidden">
+              <div class="seg-group" role="group" aria-label="매트릭스 밸류에이션 지표">
+                <button id="matrix-per-btn" type="button" class="seg-btn" aria-pressed="true">PER</button>
+                <button id="matrix-pbr-btn" type="button" class="seg-btn" aria-pressed="false">PBR</button>
+              </div>
+              <div class="seg-group" role="group" aria-label="매트릭스 X축 기준">
+                <button id="matrix-zscore-btn" type="button" class="seg-btn" aria-pressed="true">Z-Score (σ)</button>
+                <button id="matrix-pct-btn" type="button" class="seg-btn" aria-pressed="false">% 괴리율</button>
+              </div>
+              <span id="matrix-baseline-pill" class="ctrl-note">비교 기준 · 최근 가중</span>
+            </div>
+
+            <div id="controls-sectors" class="control-cluster hidden">
+              <div class="seg-group" role="group" aria-label="섹터 분류 계층">
+                <button type="button" class="seg-btn" data-sector-tier="gics" aria-pressed="true" title="S&P 500 공식 GICS 11개 섹터 (SPDR XL* 시리즈)">공식 11개 섹터</button>
+                <button type="button" class="seg-btn" data-sector-tier="theme" aria-pressed="false" title="시총·운용자산 1위 메이저 세부 산업 ETF 8종 (SMH·CIBR·IGV·ITA·IBB·AIQ·KRE·ITB)">메이저 테마 (8종)</button>
+                <button type="button" class="seg-btn" data-sector-tier="all" aria-pressed="false">전체 (19종)</button>
+              </div>
+              <div class="seg-group" role="group" aria-label="경기 성격 필터">
+                <button type="button" class="seg-btn" data-sector-style="all" aria-pressed="true">전체</button>
+                <button type="button" class="seg-btn" data-sector-style="growth" aria-pressed="false">성장</button>
+                <button type="button" class="seg-btn" data-sector-style="cyclical" aria-pressed="false">경기민감</button>
+                <button type="button" class="seg-btn" data-sector-style="defensive" aria-pressed="false">경기방어</button>
+              </div>
+              <div class="seg-group" role="group" aria-label="섹터 밸류에이션 지표">
+                <button type="button" class="seg-btn" data-sector-metric="forward_per" aria-pressed="true">선행 PER</button>
+                <button type="button" class="seg-btn" data-sector-metric="ttm_per" aria-pressed="false">확정 PER</button>
+                <button type="button" class="seg-btn" data-sector-metric="pbr" aria-pressed="false">PBR</button>
+              </div>
+              <div class="seg-group" role="group" aria-label="역사적 평균 비교 기간">
+                <button type="button" class="seg-btn" data-sector-window="10y" aria-pressed="true">10년 평균</button>
+                <button type="button" class="seg-btn" data-sector-window="5y" aria-pressed="false">5년 평균</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="pane-overlay" role="tabpanel" aria-labelledby="tab-overlay">
+          <div class="chart-header">
+            <h2 id="overlay-title">불러오는 중...</h2>
+            <span id="overlay-caption" class="chart-caption"></span>
+          </div>
+          <div class="zoom-presets" role="group" aria-label="주요 사건 및 구간 빠른 확대">
+            <span class="zoom-label">구간·사건</span>
+            <button type="button" class="zoom-chip" data-zoom="all" aria-pressed="true">전체</button>
+            <button type="button" class="zoom-chip" data-zoom="recent6m" aria-pressed="false">최근 6개월</button>
+            <select id="event-select" class="select-control event-select" aria-label="역사적 사건 구간 선택">
+              <option value="none">역사적 사건 구간 선택...</option>
+              <option value="iran2026">2026 이란전쟁 (2026.02~현재)</option>
+              <option value="tariff2025">2025 트럼프관세 (2025.01~07)</option>
+              <option value="rate2022">2022 금리 인상 (2022.01~2023.03)</option>
+              <option value="covid2020">2020 코로나 (2020.01~09)</option>
+              <option value="gfc2008">2008 글로벌 금융위기 (2007.09~2009.12)</option>
+              <option value="dotcom2000">2000 닷컴버블 (1999.10~2003.03)</option>
+            </select>
+            <span id="event-context-pill" class="event-context-pill hidden"></span>
+          </div>
+          <div id="fair-plain-hint" class="fair-plain-hint hidden" role="note">
+            <span id="fair-plain-text" class="fair-plain-text"></span>
+            <button id="fair-guide-btn" type="button" class="fair-guide-link">쉽게 이해하기</button>
+          </div>
+          <div class="chart-stage-wrap">
+            <div id="chart-overlay" class="chart-canvas has-zoom"></div>
+            <div id="overlay-empty-state" class="chart-empty-state hidden" role="status">
+              <p id="overlay-empty-text"></p>
+              <button id="overlay-empty-reset" type="button" class="btn compact primary">전체 구간으로 돌아가기</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="pane-valuations" class="hidden" role="tabpanel" aria-labelledby="tab-valuations">
+          <div class="chart-header">
+            <h2 id="val-title"></h2>
+            <span id="val-caption" class="chart-caption"></span>
+          </div>
+          <div id="chart-valuations" class="chart-canvas"></div>
+          <div id="forward-per-strip" class="yield-gap-strip hidden"></div>
+          <div id="fear-backtest-strip" class="yield-gap-strip hidden"></div>
+          <div id="yield-gap-strip" class="yield-gap-strip hidden"></div>
+          <div class="stats-table-wrap">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>지표 / 지수</th>
+                  <th>현재 (Live)</th>
+                  <th id="th-baseline-ref">기준값 (최근 가중)</th>
+                  <th id="th-baseline-gap">기준 괴리</th>
+                  <th>10년 평균</th>
+                  <th>5년 중앙값</th>
+                  <th>최근 가중</th>
+                  <th>Z-Score</th>
+                  <th>백분위</th>
+                  <th>10년 범위</th>
+                </tr>
+              </thead>
+              <tbody id="val-stats-tbody"></tbody>
+            </table>
+          </div>
+          <div class="footnote-bar">
+            <span id="val-footnote-left"></span>
+            <span id="val-footnote-right"></span>
+          </div>
+        </div>
+
+        <div id="pane-compare" class="hidden" role="tabpanel" aria-labelledby="tab-compare">
+          <div class="dual-chart-grid">
+            <div class="dual-pane">
+              <h3>밸류에이션 × 시장 심리 4사분면 매트릭스</h3>
+              <p class="chart-caption" style="margin: 0 0 10px">좌하단(저평가 + 공포) 구간이 역사적 분할 매수 관심 영역입니다.</p>
+              <div id="chart-matrix" class="chart-canvas"></div>
+            </div>
+            <div class="dual-pane">
+              <h3>6개 지수 현행 → 선행 PER 할인·할증 비교</h3>
+              <p id="dumbbell-caption" class="chart-caption" style="margin: 0 0 10px">0%(비교 기준) 좌측이 할인(저평가), 우측이 할증(고평가) 구간입니다.</p>
+              <div id="chart-dumbbell" class="chart-canvas"></div>
+            </div>
+          </div>
+
+          <div class="scorecard-panel">
+            <div class="scorecard-head">
+              <h3>6개 지수 종합 스코어카드</h3>
+              <span class="chart-caption">행을 클릭하면 해당 지수를 선택해 중첩 차트로 이동합니다</span>
+            </div>
+            <div style="overflow-x: auto">
+              <table class="stats-table scorecard-table">
+                <thead>
+                  <tr>
+                    <th>지수</th>
+                    <th>현재가</th>
+                    <th>52주 고점 대비</th>
+                    <th id="th-sc-per">PER (기준 괴리)</th>
+                    <th>선행 PER</th>
+                    <th id="th-sc-pbr">PBR (기준 괴리)</th>
+                    <th>PER Z</th>
+                  </tr>
+                </thead>
+                <tbody id="scorecard-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="pane-sectors" class="hidden" role="tabpanel" aria-labelledby="tab-sectors">
+          <div id="sector-summary-strip" class="fair-plain-hint" role="note">
+            <span id="sector-summary-text" class="fair-plain-text">S&amp;P 500 섹터 데이터를 불러오는 중입니다...</span>
+            <span id="sector-as-of" class="chart-caption"></span>
+          </div>
+          <div id="sector-macro-strip" class="fair-plain-hint sector-macro-strip hidden" role="note">
+            <span id="sector-macro-text" class="fair-plain-text"></span>
+          </div>
+
+          <div class="dual-chart-grid">
+            <div class="dual-pane">
+              <h3 id="sector-val-title">섹터 밸류에이션 온도계 (역사적 평균 대비 괴리율)</h3>
+              <p id="sector-val-caption" class="chart-caption" style="margin: 0 0 10px">0% 좌측(초록)이 역사적 평균보다 저평가, 우측(주황)이 고평가 구간입니다.</p>
+              <div id="chart-sector-valuation" class="chart-canvas sector-canvas"></div>
+            </div>
+            <div class="dual-pane">
+              <div class="pane-head-inline">
+                <h3 id="sector-rot-title">섹터 로테이션 매트릭스 (밸류에이션 × 3개월 상대강도)</h3>
+                <div class="seg-group seg-compact" role="group" aria-label="상대강도 기준 기간">
+                  <button type="button" class="seg-btn" data-sector-rs="1m" aria-pressed="false">1M</button>
+                  <button type="button" class="seg-btn" data-sector-rs="3m" aria-pressed="true">3M</button>
+                  <button type="button" class="seg-btn" data-sector-rs="ytd" aria-pressed="false">YTD</button>
+                </div>
+              </div>
+              <p id="sector-rot-caption" class="chart-caption" style="margin: 0 0 10px">좌상단(저평가 + S&amp;P 500 대비 강세)이 로테이션 초기 관심 영역입니다. 점을 클릭하면 1년 차트와 설명이 열립니다.</p>
+              <div id="chart-sector-rotation" class="chart-canvas sector-canvas"></div>
+            </div>
+          </div>
+
+          <div class="scorecard-panel">
+            <div class="scorecard-head">
+              <h3>S&amp;P 500 섹터 · 메이저 테마 스코어카드</h3>
+              <span class="chart-caption">열 제목을 눌러 정렬할 수 있고, 행을 클릭하면 1년 vs SPY 차트와 쉬운 설명이 열립니다</span>
+            </div>
+            <div style="overflow-x: auto">
+              <table class="stats-table scorecard-table">
+                <thead>
+                  <tr>
+                    <th>섹터 · 티커</th>
+                    <th>성격 · 거시</th>
+                    <th><button type="button" class="sort-th-btn" data-sector-sort="aum_b">운용자산</button></th>
+                    <th><button type="button" class="sort-th-btn" data-sector-sort="per_forward">선행 PER</button></th>
+                    <th><button type="button" class="sort-th-btn is-active" data-sector-sort="gap_pct" id="th-sec-gap">10Y 평균 괴리 ▲</button></th>
+                    <th><button type="button" class="sort-th-btn" data-sector-sort="per_ttm">확정 PER</button></th>
+                    <th><button type="button" class="sort-th-btn" data-sector-sort="pbr">PBR</button></th>
+                    <th><button type="button" class="sort-th-btn" data-sector-sort="dividend_yield_pct">배당</button></th>
+                    <th><button type="button" class="sort-th-btn" data-sector-sort="drawdown_52w_pct">52주 고점</button></th>
+                    <th><button type="button" class="sort-th-btn" data-sector-sort="ret_active" id="th-sec-ret">3개월 수익</button></th>
+                  </tr>
+                </thead>
+                <tbody id="sector-scorecard-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sync-drawer" class="sync-drawer hidden" aria-label="배치 동기화 이력">
+        <div class="sync-drawer-head">
+          <h3>최근 동기화 실행 이력</h3>
+          <button id="close-sync-drawer" type="button" class="btn">닫기</button>
+        </div>
+        <div style="overflow-x: auto">
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>작업</th>
+                <th>트리거</th>
+                <th>시작 시각 (UTC)</th>
+                <th>적재 행</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody id="sync-runs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="macro-popover-backdrop" class="popover-backdrop hidden" aria-hidden="true"></div>
+    <div id="macro-popover" class="macro-popover" role="tooltip" aria-live="polite">
+      <div class="popover-head">
+        <span id="pop-title" class="popover-title"></span>
+        <div class="popover-head-right">
+          <span id="pop-unit" class="popover-unit tabular"></span>
+          <button id="pop-close-btn" type="button" class="popover-close-btn" aria-label="설명 닫기">닫기</button>
+        </div>
+      </div>
+      <div id="pop-meta-bar" class="popover-meta-bar hidden"></div>
+      <p id="pop-plain" class="popover-plain"></p>
+      <div id="pop-spark-wrap" class="pop-spark-wrap hidden">
+        <div id="pop-spark-label" class="pop-spark-label"></div>
+        <div id="pop-sector-spark" class="pop-sector-spark"></div>
+      </div>
+      <div id="pop-example" class="popover-example"></div>
+    </div>
+  </body>
+</html>

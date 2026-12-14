@@ -1,0 +1,12 @@
+.venv/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+logs/
+data/.locks/
+data/.admin_token
+data/market_tracker.db*
+docs/
+scripts/
+*.log
