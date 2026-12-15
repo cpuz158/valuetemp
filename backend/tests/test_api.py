@@ -465,3 +465,45 @@ def test_v116_modular_frontend_assets_served():
         assert client.get(old_path).status_code == 404
 
 
+def test_v117_20y_annual_valuations_and_yield_gap():
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    from backend.app.services.sync import ensure_annual_seeds_loaded
+
+    ensure_annual_seeds_loaded()
+    client = TestClient(app)
+
+    # Default 20Y window for SPX spans 2006..2025 with 20 yield-gap points
+    r_spx20 = client.get("/api/indices/SPX/valuations")
+    assert r_spx20.status_code == 200
+    d20 = r_spx20.json()
+    assert d20["window_years"] == 20
+    assert d20["actual_years"] == 20
+    assert d20["annual"][0]["year"] == 2006
+    assert d20["annual"][-1]["year"] == 2025
+    assert len(d20["annual_yield_gap"]["annual"]) == 20
+    assert all(pt["yield_gap_pct"] is not None for pt in d20["annual_yield_gap"]["annual"])
+
+    # Explicit 10Y window returns 2016..2025
+    r_spx10 = client.get("/api/indices/SPX/valuations?years=10")
+    assert r_spx10.status_code == 200
+    d10 = r_spx10.json()
+    assert d10["window_years"] == 10
+    assert d10["actual_years"] == 10
+    assert d10["annual"][0]["year"] == 2016
+
+    # SCHD honestly caps at 14 years (2012..2025, post 2011-10-20 inception)
+    r_schd = client.get("/api/indices/SCHD/valuations?years=20")
+    assert r_schd.status_code == 200
+    ds = r_schd.json()
+    assert ds["window_years"] == 20
+    assert ds["actual_years"] == 14
+    assert ds["annual"][0]["year"] == 2012
+
+    # Interactive stock search preview HTML is served
+    r_prev = client.get("/preview-stocks.html")
+    assert r_prev.status_code == 200
+    assert "개별주 실시간 검색" in r_prev.text
+
+
+

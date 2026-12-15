@@ -8,7 +8,7 @@ from .runner import (
     is_sync_locked,
     run_sync,
 )
-from .upserts import _upsert_daily_valuations
+from .upserts import _upsert_daily_valuations, ensure_annual_seeds_loaded
 from .valuations import _compute_kr_retained_pbr, finalize_completed_years
 
 __all__ = [

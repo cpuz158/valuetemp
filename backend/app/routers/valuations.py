@@ -26,7 +26,10 @@ router = APIRouter(prefix="/api", tags=["valuations"])
 
 
 @router.get("/indices/{symbol}/valuations")
-def get_index_valuations(symbol: str) -> dict:
+def get_index_valuations(
+    symbol: str,
+    years: int = Query(default=20, ge=5, le=20),
+) -> dict:
     sym = symbol.upper()
     if sym not in INSTRUMENT_MAP:
         raise HTTPException(status_code=404, detail=f"Unknown symbol: {symbol}")
@@ -36,7 +39,7 @@ def get_index_valuations(symbol: str) -> dict:
     conn = get_connection()
     try:
         annual_rows = load_annual_valuations(conn, sym)
-        window = select_completed_window(annual_rows, current_year=current_year, years=10)
+        window = select_completed_window(annual_rows, current_year=current_year, years=years)
 
         daily_rows = [
             dict(r)
@@ -133,6 +136,8 @@ def get_index_valuations(symbol: str) -> dict:
             "per_forward_alt_analysis": compute_forward_valuation(per_fwd_alt, per_stats, latest_us10y),
             "per_forward_ex_semi_analysis": compute_forward_valuation(per_fwd_ex_semi, per_stats, latest_us10y),
             **dd52,
+            "window_years": years,
+            "actual_years": len(window),
             "annual": window,
             "daily_history": daily_rows,
             "per": per_stats,

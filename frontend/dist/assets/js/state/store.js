@@ -19,6 +19,7 @@ import {
   VALID_SYMBOLS,
   VALID_TABS,
   VALID_VAL_METRICS,
+  VALID_VAL_YEARS,
   VALID_ZOOMS
 } from "../core/constants.js";
 import { Marks } from "./marks.js";
@@ -62,6 +63,7 @@ export const state = {
   showFairBand: true,
   invertVkospi: true,
   valMetric: "per", // per | pbr | yield_gap
+  valYears: Number(storedEnum("valuetemp_val_years", VALID_VAL_YEARS, "20")), // 10 | 20
   matrixMetric: "per", // per | pbr
   matrixScale: "zscore",
   sectorTier: "gics", // gics | theme | all
@@ -250,6 +252,8 @@ export function hydrateStateFromUrl() {
     state.valMetric = metric;
     if (metric === "per" || metric === "pbr") state.matrixMetric = metric;
   }
+  const vy = params.get("vy");
+  if (vy && VALID_VAL_YEARS.has(vy)) state.valYears = Number(vy);
   const mmetric = params.get("mmetric");
   if (mmetric === "per" || mmetric === "pbr") state.matrixMetric = mmetric;
   const base = params.get("baseline");
@@ -293,6 +297,7 @@ export function buildStateUrl(includeExplicitDefaults = false) {
   if (state.range !== "5Y") params.set("range", state.range);
   if (state.chartTab !== "overlay") params.set("tab", state.chartTab);
   if (state.valMetric !== "per") params.set("metric", state.valMetric);
+  if (state.valYears !== 20) params.set("vy", String(state.valYears));
   if (state.matrixMetric !== "per" || (state.valMetric !== "per" && state.matrixMetric === "per")) {
     params.set("mmetric", state.matrixMetric);
   }

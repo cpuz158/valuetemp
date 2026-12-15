@@ -1,4 +1,14 @@
 symbol,year,as_of_date,per_ttm,pbr,source,source_url,is_verified,notes
+SPX,2006,2006-12-29,17.36,3.01,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2007,2007-12-31,21.46,3.02,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2008,2008-12-31,70.91,2.05,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR (GFC GAAP earnings collapse)
+SPX,2009,2009-12-31,20.70,2.30,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2010,2010-12-31,16.30,2.50,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2011,2011-12-30,14.87,2.19,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2012,2012-12-31,17.03,2.37,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2013,2013-12-31,18.15,2.65,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2014,2014-12-31,20.02,2.76,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
+SPX,2015,2015-12-31,22.18,2.76,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
 SPX,2016,2016-12-30,23.59,2.94,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
 SPX,2017,2017-12-29,22.19,3.26,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
 SPX,2018,2018-12-31,19.60,2.93,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
@@ -9,6 +19,16 @@ SPX,2022,2022-12-30,22.21,3.85,seed_sp500_yearend,https://www.multpl.com/s-p-500
 SPX,2023,2023-12-29,25.01,4.46,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
 SPX,2024,2024-12-31,28.16,5.12,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,1,S&P 500 year-end trailing TTM PER & PBR
 SPX,2025,2025-12-31,26.85,5.04,seed_sp500_yearend,https://www.multpl.com/s-p-500-pe-ratio,0,2025 year-end baseline (editable in seed CSV)
+NDX,2006,2006-12-29,27.80,4.20,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2007,2007-12-31,29.20,4.55,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2008,2008-12-31,17.40,2.85,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference (GFC)
+NDX,2009,2009-12-31,25.60,3.80,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2010,2010-12-31,20.80,3.95,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2011,2011-12-30,16.90,3.45,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2012,2012-12-31,17.80,3.62,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2013,2013-12-31,22.40,4.38,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2014,2014-12-31,22.90,4.72,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,0,NASDAQ 100 historical year-end reference
+NDX,2015,2015-12-31,23.26,4.68,seed_qqq_yearend,https://www.nasdaq.com/solutions/nasdaq-100,1,NASDAQ 100 year-end trailing TTM
 NDX,2016,2016-12-30,24.10,4.62,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
 NDX,2017,2017-12-29,25.80,5.38,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
 NDX,2018,2018-12-31,21.40,5.05,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
@@ -19,6 +39,16 @@ NDX,2022,2022-12-30,24.20,6.35,seed_qqq_yearend,https://www.invesco.com/qqq-etf,
 NDX,2023,2023-12-29,32.70,7.84,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
 NDX,2024,2024-12-31,34.80,8.85,seed_qqq_yearend,https://www.invesco.com/qqq-etf,1,NASDAQ 100 / QQQ year-end trailing TTM
 NDX,2025,2025-12-31,31.20,8.20,seed_qqq_yearend,https://www.invesco.com/qqq-etf,0,2025 year-end baseline (editable in seed CSV)
+SOX,2006,2006-12-29,22.50,3.15,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
+SOX,2007,2007-12-31,24.10,2.95,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
+SOX,2008,2008-12-31,16.80,1.78,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference (GFC)
+SOX,2009,2009-12-31,29.50,2.68,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference (earnings trough rebound)
+SOX,2010,2010-12-31,17.90,2.92,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
+SOX,2011,2011-12-30,15.40,2.45,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
+SOX,2012,2012-12-31,16.20,2.52,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
+SOX,2013,2013-12-31,20.40,3.18,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
+SOX,2014,2014-12-31,21.20,3.55,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
+SOX,2015,2015-12-31,20.60,3.48,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,SOX historical year-end reference
 SOX,2016,2016-12-30,21.50,3.45,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
 SOX,2017,2017-12-29,23.20,4.18,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
 SOX,2018,2018-12-31,16.80,3.62,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
@@ -29,6 +59,10 @@ SOX,2022,2022-12-30,18.40,4.48,seed_soxx_yearend,https://www.ishares.com/us/prod
 SOX,2023,2023-12-29,31.60,6.02,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
 SOX,2024,2024-12-31,33.90,6.55,seed_soxx_yearend,https://www.ishares.com/us/products/239705,1,SOX / SOXX year-end trailing TTM
 SOX,2025,2025-12-31,30.40,6.90,seed_soxx_yearend,https://www.ishares.com/us/products/239705,0,2025 year-end baseline (editable in seed CSV)
+SCHD,2012,2012-12-31,14.90,2.85,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,0,SCHD post-inception (2011-10-20) reference
+SCHD,2013,2013-12-31,16.80,3.35,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,0,SCHD post-inception reference
+SCHD,2014,2014-12-31,17.50,3.58,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,0,SCHD post-inception reference
+SCHD,2015,2015-12-31,17.10,3.42,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,0,SCHD post-inception reference
 SCHD,2016,2016-12-30,18.10,3.15,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
 SCHD,2017,2017-12-29,18.60,3.42,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM
 SCHD,2018,2018-12-31,15.50,2.96,seed_schd_yearend,https://www.schwabassetmanagement.com/products/schd,1,SCHD year-end trailing TTM

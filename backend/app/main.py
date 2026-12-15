@@ -13,12 +13,14 @@ from .config import FRONTEND_DIST_DIR
 from .db import init_db
 from .routers import admin, changelog, dca, overview, sectors, series, sync, valuations
 from .services.cloud_ops import get_or_create_admin_token, restore_db_from_gcs_if_needed
+from .services.sync import ensure_annual_seeds_loaded
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     restore_db_from_gcs_if_needed()
     init_db()
+    ensure_annual_seeds_loaded()
     get_or_create_admin_token()
     yield
 

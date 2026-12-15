@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ValueTemp 프리뷰 · 개별주 실시간 검색</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261215p" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261215p" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261215p" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
+    <style>
+      .preview-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        margin-bottom: 14px;
+        border-radius: var(--radius);
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-border);
+        font-size: 13px;
+        color: var(--text);
+      }
+      .preview-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+      }
+      .stock-search-shell {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        box-shadow: var(--shadow);
+        margin-bottom: 16px;
+      }
+      .stock-search-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .stock-search-box {
+        position: relative;
+        flex: 1 1 320px;
+      }
+      .stock-search-input {
+        width: 100%;
+        height: 42px;
+        padding: 0 42px 0 38px;
+        border-radius: 8px;
+        border: 1.5px solid var(--border-strong);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        font-family: inherit;
+        transition: border-color 0.15s ease;
+      }
+      .stock-search-input:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+      .stock-search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+      .stock-ac-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        z-index: 40;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+        overflow: hidden;
+      }
+      .stock-ac-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        border: none;
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        cursor: pointer;
+        text-align: left;
+        font-size: 13px;
+      }
+      .stock-ac-item:last-child { border-bottom: none; }
+      .stock-ac-item:hover { background: var(--surface-alt); }
+      .stock-ac-sym {
+        font-family: var(--font-mono);
+        font-weight: 700;
+        color: var(--accent);
+        margin-right: 8px;
+      }
+      .stock-ac-mkt {
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+      }
+      .recent-chips-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .recent-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .recent-chip:hover { border-color: var(--accent); color: var(--accent); }
+      .recent-chip.is-active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .stock-hero {
+        display: grid;
+        grid-template-columns: minmax(260px, 1.3fr) repeat(4, minmax(130px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .stock-kpi {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        box-shadow: var(--shadow);
+      }
+      .stock-kpi.is-main {
+        border-left: 3.5px solid var(--accent);
+      }
+      .stock-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .stock-name {
+        font-family: var(--font-serif);
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+      }
+      .stock-code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+      }
+      .stock-price-big {
+        margin-top: 8px;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .stock-kpi-label {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .stock-kpi-val {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .stock-kpi-sub {
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: var(--text-muted);
+        line-height: 1.45;
+      }
+      .source-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+      }
+      .source-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--cheap);
+      }
+      .stock-split-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 16px;
+        margin-top: 16px;
+      }
+      .sub-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        box-shadow: var(--shadow);
+      }
+      .sub-card h3 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        font-family: var(--font-serif);
+      }
+      .sub-card p {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .chart-sm {
+        width: 100%;
+        height: 290px;
+      }
+      .chart-mdd-sm {
+        width: 100%;
+        height: 145px;
+        margin-top: 8px;
+      }
+      @media (max-width: 1080px) {
+        .stock-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .stock-kpi.is-main { grid-column: 1 / -1; }
+        .stock-split-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        .stock-hero { grid-template-columns: 1fr; }
+        .stock-price-big { font-size: 22px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page-shell">
+      <div class="preview-banner">
+        <div>
+          <span class="preview-badge">UI/UX PREVIEW</span>
+          <strong style="margin-left:8px">개별주 실시간 검색 탭 시안 (Kyoto Cedar &amp; Sumi)</strong>
+          <span style="margin-left:6px;color:var(--text-muted)">실제 구현 전 화면 구성·차트·캐시 배지 흐름 확인용 프리뷰입니다.</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="prev-theme-btn" type="button" class="btn compact">다크 테마 전환</button>
+          <a href="/" class="btn compact primary" style="text-decoration:none">실제 ValueTemp로 돌아가기</a>
+        </div>
+      </div>
+
+      <!-- Search Bar & Recent/Quick Chips -->
+      <section class="stock-search-shell" aria-label="개별주 실시간 검색">
+        <div class="stock-search-row">
+          <div class="stock-search-box">
+            <svg class="stock-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input
+              id="stock-query"
+              type="text"
+              class="stock-search-input"
+              placeholder="미국 티커(AAPL, NVDA, MSFT) 또는 한국 종목명·코드(삼성전자, 000660) 입력..."
+              autocomplete="off"
+            />
+            <div id="stock-ac" class="stock-ac-dropdown hidden"></div>
+          </div>
+          <span class="source-pill tabular" id="cache-status-pill">
+            <span class="source-dot"></span>
+            실시간 조회 · 메모리 캐시 15분 TTL (DB 미저장)
+          </span>
+        </div>
+        <div class="recent-chips-row">
+          <span>빠른 체험 / 최근 검색:</span>
+          <button type="button" class="recent-chip is-active" data-pick="NVDA">NVDA · 엔비디아</button>
+          <button type="button" class="recent-chip" data-pick="AAPL">AAPL · 애플</button>
+          <button type="button" class="recent-chip" data-pick="005930">005930 · 삼성전자</button>
+          <button type="button" class="recent-chip" data-pick="000660">000660 · SK하이닉스</button>
+          <button type="button" class="recent-chip" data-pick="TSLA">TSLA · 테슬라</button>
+        </div>
+      </section>
+
+      <!-- Hero KPI Cards -->
+      <section class="stock-hero" id="stock-hero" aria-label="개별주 핵심 밸류에이션"></section>
+
+      <!-- Main Price x Macro/Sentiment Chart -->
+      <section class="workspace-section" aria-label="개별주 주가 및 매크로 중첩 차트">
+        <div class="section-toolbar">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;width:100%">
+            <div class="control-cluster">
+              <div class="seg-group" role="group" aria-label="조회 기간">
+                <button type="button" class="seg-btn" data-prev-range="1Y" aria-pressed="false">1Y</button>
+                <button type="button" class="seg-btn" data-prev-range="3Y" aria-pressed="false">3Y</button>
+                <button type="button" class="seg-btn" data-prev-range="5Y" aria-pressed="true">5Y</button>
+              </div>
+              <select id="prev-overlay" class="select-control" aria-label="매크로·심리 중첩">
+                <option value="US10Y" selected>미국 10년물 국채금리 (%)</option>
+                <option value="SENT">시장 심리 (미국 F&amp;G / 한국 VKOSPI)</option>
+                <option value="WTI">WTI 국제유가 (USD/bbl)</option>
+                <option value="NONE">중첩 없음 (단독 보기)</option>
+              </select>
+            </div>
+            <div class="control-cluster">
+              <button id="prev-target-toggle" type="button" class="toggle-btn" aria-pressed="true">목표가 컨센서스선</button>
+              <button id="prev-krw-toggle" type="button" class="toggle-btn" aria-pressed="false">원화 환산 (USDKRW)</button>
+              <button id="prev-mdd-toggle" type="button" class="toggle-btn" aria-pressed="true">MDD 보기</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-body">
+          <div class="chart-header">
+            <h2 id="prev-chart-title"></h2>
+            <span id="prev-chart-sub" class="chart-caption"></span>
+          </div>
+          <div id="prev-main-chart" class="chart-canvas"></div>
+          <div id="prev-mdd-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--text-muted)">
+              <strong>고점 대비 낙폭 (Underwater MDD)</strong>
+              <span id="prev-mdd-text" class="tabular"></span>
+            </div>
+            <div id="prev-mdd-chart" class="chart-mdd-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Annual Valuation + Financials Split -->
+      <section class="stock-split-grid">
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <h3>연도별 밸류에이션 추이 (최근 5개년 + 현재)</h3>
+              <p id="prev-val-sub">연간 확정 재무제표 기반 PER · PBR 변화와 현재(Live) 위치</p>
+            </div>
+            <div class="seg-group" role="group">
+              <button type="button" class="seg-btn" data-prev-vmetric="per" aria-pressed="true">PER</button>
+              <button type="button" class="seg-btn" data-prev-vmetric="pbr" aria-pressed="false">PBR</button>
+            </div>
+          </div>
+          <div id="prev-val-chart" class="chart-sm"></div>
+        </div>
+
+        <div class="sub-card">
+          <h3>최근 연간 실적 요약</h3>
+          <p id="prev-fin-sub">외부 API 실시간 조회(미국 Yahoo Finance / 한국 네이버 금융)</p>
+          <div class="stats-table-wrap">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>연도</th>
+                  <th>매출</th>
+                  <th>영업이익</th>
+                  <th>EPS</th>
+                  <th>PER</th>
+                  <th>PBR</th>
+                </tr>
+              </thead>
+              <tbody id="prev-fin-tbody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--border);font-size:12px;color:var(--text-muted);line-height:1.55" id="prev-arch-note"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const STOCKS = {
+        NVDA: {
+          ticker: "NVDA",
+          name: "NVIDIA Corporation",
+          koName: "엔비디아",
+          market: "US",
+          exchange: "NASDAQ",
+          currency: "USD",
+          source: "Yahoo Finance (실시간 1.4s · 메모리 캐시)",
+          price: 184.50,
+          chgPct: 2.35,
+          mcap: "$4.52T",
+          perTtm: 46.8,
+          perFwd: 31.2,
+          pbr: 38.4,
+          targetPrice: 225.0,
+          analysts: 54,
+          divYield: 0.03,
+          sector: "Semiconductors · AI 인프라",
+          mddPeak: "2026-06",
+          mddVal: -31.8,
+          fx: 1418,
+          baseSeries: [28, 32, 24, 17, 15, 22, 29, 43, 48, 49, 78, 92, 121, 136, 118, 142, 165, 198, 172, 154, 184.5],
+          annual: [
+            { y: "2022", rev: "$27.0B", op: "$4.2B", eps: "$0.17", per: 58.2, pbr: 16.5 },
+            { y: "2023", rev: "$60.9B", op: "$33.0B", eps: "$1.19", per: 41.6, pbr: 28.4 },
+            { y: "2024", rev: "$130.5B", op: "$81.4B", eps: "$2.95", per: 45.5, pbr: 42.1 },
+            { y: "2025", rev: "$178.2B", op: "$112.0B", eps: "$3.88", per: 44.1, pbr: 36.8 },
+            { y: "현재", rev: "TTM", op: "컨센서스", eps: "$3.94", per: 46.8, pbr: 38.4 }
+          ]
+        },
+        AAPL: {
+          ticker: "AAPL",
+          name: "Apple Inc.",
+          koName: "애플",
+          market: "US",
+          exchange: "NASDAQ",
+          currency: "USD",
+          source: "Yahoo Finance (실시간 1.7s · 메모리 캐시)",
+          price: 329.09,
+          chgPct: 0.68,
+          mcap: "$4.78T",
+          perTtm: 36.6,
+          perFwd: 31.1,
+          pbr: 42.7,
+          targetPrice: 350.33,
+          analysts: 42,
+          divYield: 0.42,
+          sector: "Consumer Electronics · 플랫폼",
+          mddPeak: "2025-12",
+          mddVal: -18.4,
+          fx: 1418,
+          baseSeries: [165, 174, 148, 138, 130, 151, 178, 193, 174, 192, 172, 214, 229, 251, 224, 248, 276, 305, 318, 312, 329.1],
+          annual: [
+            { y: "2022", rev: "$394.3B", op: "$119.4B", eps: "$6.11", per: 21.3, pbr: 41.2 },
+            { y: "2023", rev: "$383.3B", op: "$114.3B", eps: "$6.13", per: 31.4, pbr: 47.8 },
+            { y: "2024", rev: "$391.0B", op: "$123.2B", eps: "$6.75", per: 37.1, pbr: 54.0 },
+            { y: "2025", rev: "$418.4B", op: "$134.8B", eps: "$7.92", per: 35.8, pbr: 45.2 },
+            { y: "현재", rev: "TTM", op: "컨센서스", eps: "$8.98", per: 36.6, pbr: 42.7 }
+          ]
+        },
+        "005930": {
+          ticker: "005930",
+          name: "삼성전자",
+          koName: "삼성전자",
+          market: "KR",
+          exchange: "KOSPI",
+          currency: "KRW",
+          source: "네이버 금융(0.16s) + Yahoo 일봉(0.68s) 하이브리드",
+          price: 171700,
+          chgPct: -1.85,
+          mcap: "1,118조원",
+          perTtm: 5.41,
+          perFwd: 3.79,
+          pbr: 1.85,
+          targetPrice: 460000,
+          analysts: 24,
+          divYield: 1.24,
+          sector: "반도체 · 메모리/파운드리",
+          mddPeak: "2026-06",
+          mddVal: -46.2,
+          fx: 1,
+          baseSeries: [78300, 69500, 57400, 55300, 61000, 65500, 72200, 69800, 78500, 82400, 81500, 61500, 53200, 64000, 96000, 148000, 215000, 319000, 248000, 189000, 171700],
+          annual: [
+            { y: "2023", rev: "258.9조", op: "6.6조", eps: "2,131원", per: 36.8, pbr: 1.51 },
+            { y: "2024", rev: "300.9조", op: "32.7조", eps: "4,950원", per: 10.8, pbr: 0.92 },
+            { y: "2025", rev: "362.4조", op: "89.2조", eps: "12,480원", per: 8.6, pbr: 1.48 },
+            { y: "2026E", rev: "518.0조", op: "215.0조", eps: "31,809원", per: 5.4, pbr: 1.85 },
+            { y: "현재", rev: "네이버", op: "컨센서스", eps: "45,300원(E)", per: 3.79, pbr: 1.85 }
+          ]
+        },
+        "000660": {
+          ticker: "000660",
+          name: "SK하이닉스",
+          koName: "SK하이닉스",
+          market: "KR",
+          exchange: "KOSPI",
+          currency: "KRW",
+          source: "네이버 금융(0.15s) + Yahoo 일봉(0.65s) 하이브리드",
+          price: 412000,
+          chgPct: -2.40,
+          mcap: "300조원",
+          perTtm: 4.52,
+          perFwd: 3.28,
+          pbr: 2.38,
+          targetPrice: 680000,
+          analysts: 23,
+          divYield: 0.65,
+          sector: "반도체 · HBM 메모리",
+          mddPeak: "2026-06",
+          mddVal: -48.5,
+          fx: 1,
+          baseSeries: [128000, 118000, 91000, 83000, 75000, 88600, 115200, 119000, 141500, 183000, 236500, 174000, 173900, 224000, 325000, 468000, 620000, 798000, 560000, 448000, 412000],
+          annual: [
+            { y: "2023", rev: "32.8조", op: "-7.7조", eps: "-12,517원", per: null, pbr: 1.82 },
+            { y: "2024", rev: "66.2조", op: "23.5조", eps: "27,180원", per: 6.4, pbr: 1.71 },
+            { y: "2025", rev: "98.4조", op: "44.8조", eps: "54,200원", per: 6.1, pbr: 2.15 },
+            { y: "2026E", rev: "148.0조", op: "78.5조", eps: "91,150원", per: 4.52, pbr: 2.38 },
+            { y: "현재", rev: "네이버", op: "컨센서스", eps: "125,600원(E)", per: 3.28, pbr: 2.38 }
+          ]
+        },
+        TSLA: {
+          ticker: "TSLA",
+          name: "Tesla, Inc.",
+          koName: "테슬라",
+          market: "US",
+          exchange: "NASDAQ",
+          currency: "USD",
+          source: "Yahoo Finance (실시간 1.5s · 메모리 캐시)",
+          price: 368.40,
+          chgPct: 3.12,
+          mcap: "$1.18T",
+          perTtm: 118.5,
+          perFwd: 82.4,
+          pbr: 16.4,
+          targetPrice: 342.0,
+          analysts: 46,
+          divYield: 0,
+          sector: "EV · 자율주행 · 로보틱스",
+          mddPeak: "2025-01",
+          mddVal: -49.1,
+          fx: 1418,
+          baseSeries: [352, 290, 224, 265, 123, 194, 261, 250, 248, 175, 198, 258, 404, 345, 255, 290, 338, 412, 348, 355, 368.4],
+          annual: [
+            { y: "2022", rev: "$81.5B", op: "$13.7B", eps: "$3.62", per: 34.0, pbr: 8.7 },
+            { y: "2023", rev: "$96.8B", op: "$8.9B", eps: "$3.12", per: 79.6, pbr: 12.6 },
+            { y: "2024", rev: "$97.7B", op: "$7.1B", eps: "$2.04", per: 148.2, pbr: 17.8 },
+            { y: "2025", rev: "$106.4B", op: "$9.2B", eps: "$2.76", per: 124.5, pbr: 15.9 },
+            { y: "현재", rev: "TTM", op: "컨센서스", eps: "$3.11", per: 118.5, pbr: 16.4 }
+          ]
+        }
+      };
+
+      const DATES_5Y = [
+        "2021-12", "2022-03", "2022-06", "2022-09", "2022-12",
+        "2023-03", "2023-06", "2023-09", "2023-12", "2024-03",
+        "2024-06", "2024-09", "2024-12", "2025-03", "2025-06",
+        "2025-09", "2025-12", "2026-03", "2026-06", "2026-09", "2026-12"
+      ];
+      const MACRO_SERIES = {
+        US10Y: { name: "미국 10년물 국채금리", unit: "%", vals: [1.51, 2.34, 3.01, 3.83, 3.88, 3.47, 3.84, 4.57, 3.88, 4.20, 4.36, 3.78, 4.57, 4.25, 4.38, 4.12, 4.22, 4.48, 4.72, 4.35, 4.31] },
+        WTI: { name: "WTI 국제유가", unit: "USD/bbl", vals: [75, 100, 106, 79, 80, 75, 70, 90, 71, 83, 81, 68, 72, 69, 66, 68, 71, 98, 113, 94, 88] },
+        SENT_US: { name: "CNN 공포·탐욕", unit: "pt", vals: [62, 44, 24, 19, 38, 54, 78, 36, 76, 71, 48, 66, 42, 22, 58, 63, 55, 21, 18, 41, 49] },
+        SENT_KR: { name: "VKOSPI", unit: "pt", vals: [17, 24, 27, 29, 20, 16, 14, 18, 17, 16, 19, 22, 21, 26, 19, 18, 22, 34, 38, 29, 26] }
+      };
+
+      const prevState = {
+        ticker: "NVDA",
+        range: "5Y",
+        overlay: "US10Y",
+        showTarget: true,
+        krwMode: false,
+        showMdd: true,
+        valMetric: "per"
+      };
+
+      let mainChart = null;
+      let mddChart = null;
+      let valChart = null;
+
+      function cssVar(n) {
+        return getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      }
+      function isDark() {
+        return document.documentElement.getAttribute("data-theme") === "dark";
+      }
+
+      function fmtPrice(val, stock, useKrw) {
+        if (stock.currency === "KRW") return `${Math.round(val).toLocaleString("en-US")}원`;
+        if (useKrw) return `${Math.round(val * stock.fx).toLocaleString("en-US")}원`;
+        return `$${Number(val).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      function renderAll() {
+        const s = STOCKS[prevState.ticker];
+        const isUs = s.market === "US";
+        const useKrw = isUs && prevState.krwMode;
+        const krwBtn = document.getElementById("prev-krw-toggle");
+        krwBtn.classList.toggle("hidden", !isUs);
+        krwBtn.setAttribute("aria-pressed", String(useKrw));
+        document.getElementById("prev-target-toggle").setAttribute("aria-pressed", String(prevState.showTarget));
+        document.getElementById("prev-mdd-toggle").setAttribute("aria-pressed", String(prevState.showMdd));
+        document.getElementById("prev-mdd-wrap").classList.toggle("hidden", !prevState.showMdd);
+
+        document.querySelectorAll("[data-pick]").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.pick === prevState.ticker);
+        });
+        document.querySelectorAll("[data-prev-range]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.prevRange === prevState.range));
+        });
+        document.querySelectorAll("[data-prev-vmetric]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.prevVmetric === prevState.valMetric));
+        });
+
+        const upside = (((s.targetPrice - s.price) / s.price) * 100);
+        const upCls = upside >= 0 ? "delta-cheap" : "delta-expensive";
+        const chgCls = s.chgPct >= 0 ? "delta-cheap" : "delta-expensive";
+        const perDiff = (((s.perFwd - s.perTtm) / s.perTtm) * 100);
+
+        document.getElementById("stock-hero").innerHTML = `
+          <div class="stock-kpi is-main">
+            <div class="stock-title-row">
+              <h1 class="stock-name">${s.koName}</h1>
+              <span class="stock-code">${s.ticker} · ${s.exchange}</span>
+            </div>
+            <div class="stock-price-big tabular">
+              ${fmtPrice(s.price, s, useKrw)}
+              <span class="${chgCls}" style="font-size:15px;margin-left:6px">${s.chgPct >= 0 ? "+" : ""}${s.chgPct.toFixed(2)}%</span>
+            </div>
+            <div class="stock-kpi-sub">${s.sector} · 시총 <strong>${s.mcap}</strong></div>
+          </div>
+          <div class="stock-kpi">
+            <div class="stock-kpi-label"><span>확정 PER (TTM)</span><span>과거 12M</span></div>
+            <div class="stock-kpi-val tabular">${s.perTtm.toFixed(2)}x</div>
+            <div class="stock-kpi-sub">최근 확정 순이익 기준</div>
+          </div>
+          <div class="stock-kpi">
+            <div class="stock-kpi-label"><span>선행 PER (12M Fwd)</span><span>컨센서스</span></div>
+            <div class="stock-kpi-val tabular">${s.perFwd.toFixed(2)}x</div>
+            <div class="stock-kpi-sub tabular">확정 대비 <strong class="${perDiff <= 0 ? "delta-cheap" : "delta-expensive"}">${perDiff >= 0 ? "+" : ""}${perDiff.toFixed(1)}%</strong> (${perDiff <= 0 ? "이익 성장 기대" : "감익 반영"})</div>
+          </div>
+          <div class="stock-kpi">
+            <div class="stock-kpi-label"><span>PBR · 배당수익률</span><span>순자산</span></div>
+            <div class="stock-kpi-val tabular">${s.pbr.toFixed(2)}x</div>
+            <div class="stock-kpi-sub tabular">연 배당수익률 <strong>${s.divYield.toFixed(2)}%</strong></div>
+          </div>
+          <div class="stock-kpi">
+            <div class="stock-kpi-label"><span>증권사 컨센서스 목표가</span><span>${s.analysts}명 평균</span></div>
+            <div class="stock-kpi-val tabular">${fmtPrice(s.targetPrice, s, useKrw)}</div>
+            <div class="stock-kpi-sub tabular">현재가 대비 <strong class="${upCls}">${upside >= 0 ? "+" : ""}${upside.toFixed(1)}%</strong></div>
+          </div>
+        `;
+
+        document.getElementById("prev-chart-title").textContent =
+          `${s.koName} (${s.ticker}) ${prevState.range}${useKrw ? " · 원화 환산" : ""}`;
+        document.getElementById("prev-chart-sub").textContent =
+          `소스: ${s.source} · 로컬 SQLite 매크로/심리와 실시간 결합`;
+
+        const sliceN = prevState.range === "1Y" ? 5 : prevState.range === "3Y" ? 13 : 21;
+        const dates = DATES_5Y.slice(-sliceN);
+        const rawPrices = s.baseSeries.slice(-sliceN).map((v) => (useKrw ? Math.round(v * s.fx) : v));
+        const targetVal = useKrw ? Math.round(s.targetPrice * s.fx) : s.targetPrice;
+
+        // Underwater MDD calculation
+        let peak = -Infinity;
+        let worstDd = 0;
+        const ddSeries = rawPrices.map((v) => {
+          if (v > peak) peak = v;
+          const dd = Number((((v - peak) / peak) * 100).toFixed(1));
+          if (dd < worstDd) worstDd = dd;
+          return dd;
+        });
+        document.getElementById("prev-mdd-text").textContent =
+          `${prevState.range} 구간 최대 낙폭 ${worstDd.toFixed(1)}% · 현재 고점 대비 ${ddSeries[ddSeries.length - 1].toFixed(1)}%`;
+
+        if (!window.echarts) return;
+        const surface = cssVar("--surface");
+        const textCol = cssVar("--text");
+        const mutedCol = cssVar("--text-muted");
+        const gridCol = cssVar("--chart-grid");
+        const accent = cssVar("--accent");
+        const macroCol = isDark() ? "#38BDF8" : "#0D7C86";
+        const targetCol = isDark() ? "#FBBF24" : "#B45309";
+        const ddCol = isDark() ? "#F87161" : "#C43B2B";
+
+        const series = [
+          {
+            name: `${s.koName} (${s.ticker})`,
+            type: "line",
+            data: rawPrices,
+            smooth: 0.14,
+            showSymbol: false,
+            lineStyle: { color: accent, width: 2.2 },
+            itemStyle: { color: accent },
+            areaStyle: { color: accent, opacity: isDark() ? 0.14 : 0.08 },
+            markLine: prevState.showTarget
+              ? {
+                  symbol: "none",
+                  lineStyle: { color: targetCol, type: "dashed", width: 1.5 },
+                  label: {
+                    position: "insideEndTop",
+                    color: targetCol,
+                    formatter: `목표가 ${fmtPrice(s.targetPrice, s, useKrw)}`
+                  },
+                  data: [{ yAxis: targetVal }]
+                }
+              : undefined
+          }
+        ];
+
+        const yMax = prevState.showTarget
+          ? Math.ceil(Math.max(...rawPrices, targetVal) * 1.08)
+          : undefined;
+
+        const yAxes = [
+          {
+            type: "value",
+            scale: true,
+            max: yMax,
+            name: useKrw || s.currency === "KRW" ? "KRW" : "USD",
+            nameTextStyle: { color: mutedCol, fontSize: 11 },
+            axisLabel: { color: mutedCol, fontSize: 11 },
+            splitLine: { lineStyle: { color: gridCol, type: "dashed" } }
+          }
+        ];
+
+        if (prevState.overlay !== "NONE") {
+          const ovKey = prevState.overlay === "SENT" ? (isUs ? "SENT_US" : "SENT_KR") : prevState.overlay;
+          const ov = MACRO_SERIES[ovKey];
+          yAxes.push({
+            type: "value",
+            scale: true,
+            name: `${ov.name} (${ov.unit})`,
+            nameTextStyle: { color: macroCol, fontSize: 11 },
+            axisLabel: { color: macroCol, fontSize: 11 },
+            splitLine: { show: false }
+          });
+          series.push({
+            name: ov.name,
+            type: "line",
+            yAxisIndex: 1,
+            data: ov.vals.slice(-sliceN),
+            smooth: 0.12,
+            showSymbol: false,
+            lineStyle: { color: macroCol, width: 1.5, type: [5, 3] },
+            itemStyle: { color: macroCol }
+          });
+        }
+
+        if (!mainChart) mainChart = echarts.init(document.getElementById("prev-main-chart"));
+        mainChart.setOption(
+          {
+            animation: false,
+            backgroundColor: surface,
+            tooltip: { trigger: "axis", confine: true, backgroundColor: surface, borderColor: gridCol, textStyle: { color: textCol, fontSize: 12 } },
+            legend: { top: 0, textStyle: { color: mutedCol, fontSize: 12 } },
+            grid: { left: 66, right: prevState.overlay !== "NONE" ? 64 : 24, top: 42, bottom: 28 },
+            xAxis: { type: "category", data: dates, axisLabel: { color: mutedCol, fontSize: 11 }, axisLine: { lineStyle: { color: gridCol } } },
+            yAxis: yAxes,
+            series
+          },
+          true
+        );
+
+        if (prevState.showMdd) {
+          if (!mddChart) mddChart = echarts.init(document.getElementById("prev-mdd-chart"));
+          mddChart.setOption(
+            {
+              animation: false,
+              backgroundColor: surface,
+              tooltip: { trigger: "axis", confine: true, backgroundColor: surface, borderColor: gridCol, textStyle: { color: textCol, fontSize: 11 }, valueFormatter: (v) => `${v}%` },
+              grid: { left: 66, right: prevState.overlay !== "NONE" ? 64 : 24, top: 12, bottom: 24 },
+              xAxis: { type: "category", data: dates, axisLabel: { color: mutedCol, fontSize: 10 }, axisLine: { lineStyle: { color: gridCol } } },
+              yAxis: { type: "value", max: 0, axisLabel: { color: mutedCol, fontSize: 10, formatter: "{value}%" }, splitLine: { lineStyle: { color: gridCol, type: "dashed" } } },
+              series: [{ name: "MDD", type: "line", data: ddSeries, showSymbol: false, lineStyle: { color: ddCol, width: 1.5 }, areaStyle: { color: ddCol, opacity: 0.16 } }]
+            },
+            true
+          );
+          mddChart.resize();
+        }
+
+        // Annual Valuation Bar Chart
+        const isPer = prevState.valMetric === "per";
+        const barLabels = s.annual.map((r) => r.y);
+        const barVals = s.annual.map((r, idx) => ({
+          value: isPer ? r.per : r.pbr,
+          itemStyle: {
+            color: idx === s.annual.length - 1 ? accent : cssVar("--chart-bar"),
+            borderRadius: [4, 4, 0, 0]
+          }
+        }));
+        if (!valChart) valChart = echarts.init(document.getElementById("prev-val-chart"));
+        valChart.setOption(
+          {
+            animation: false,
+            backgroundColor: surface,
+            tooltip: { trigger: "axis", confine: true, backgroundColor: surface, borderColor: gridCol, textStyle: { color: textCol, fontSize: 12 }, valueFormatter: (v) => (v !== null ? `${v}x` : "적자") },
+            grid: { left: 48, right: 16, top: 20, bottom: 28 },
+            xAxis: { type: "category", data: barLabels, axisLabel: { color: mutedCol, fontSize: 11 }, axisLine: { lineStyle: { color: gridCol } } },
+            yAxis: { type: "value", axisLabel: { color: mutedCol, fontSize: 11, formatter: "{value}x" }, splitLine: { lineStyle: { color: gridCol, type: "dashed" } } },
+            series: [{ name: isPer ? "PER" : "PBR", type: "bar", barMaxWidth: 38, data: barVals }]
+          },
+          true
+        );
+
+        document.getElementById("prev-fin-tbody").innerHTML = s.annual
+          .map(
+            (r) => `
+              <tr>
+                <td><strong>${r.y}</strong></td>
+                <td class="tabular">${r.rev}</td>
+                <td class="tabular">${r.op}</td>
+                <td class="tabular">${r.eps}</td>
+                <td class="tabular">${r.per !== null ? `${r.per}x` : "적자"}</td>
+                <td class="tabular">${r.pbr !== null ? `${r.pbr}x` : "—"}</td>
+              </tr>
+            `
+          )
+          .join("");
+
+        document.getElementById("prev-arch-note").innerHTML =
+          `<strong>구현 시 실제 동작 방식</strong><br/>` +
+          `• <strong>조회</strong>: <code>GET /api/stocks/search?q=...</code> 자동완성 + <code>GET /api/stocks/{ticker}</code> 실시간 조회<br/>` +
+          `• <strong>캐시</strong>: 서버 메모리 LRU 200종목 · 15분 TTL (SQLite 미저장, GCS 백업 영향 0)<br/>` +
+          `• <strong>하이브리드</strong>: 미국은 Yahoo Finance, 한국은 네이버 금융(밸류·목표가·재무) + Yahoo(일봉)`;
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const input = document.getElementById("stock-query");
+        const ac = document.getElementById("stock-ac");
+        const allList = Object.values(STOCKS);
+
+        function renderAc(q) {
+          const term = (q || "").trim().toLowerCase();
+          if (!term) {
+            ac.classList.add("hidden");
+            return;
+          }
+          const hits = allList.filter(
+            (s) =>
+              s.ticker.toLowerCase().includes(term) ||
+              s.name.toLowerCase().includes(term) ||
+              s.koName.toLowerCase().includes(term)
+          );
+          if (!hits.length) {
+            ac.innerHTML = `<div class="stock-ac-item" style="color:var(--text-muted)">프리뷰 샘플에 없는 종목입니다. 실제 구현 시 미국·한국 전 상장 종목을 실시간 검색합니다.</div>`;
+          } else {
+            ac.innerHTML = hits
+              .map(
+                (s) => `
+                  <button type="button" class="stock-ac-item" data-ac-pick="${s.ticker}">
+                    <span><span class="stock-ac-sym">${s.ticker}</span>${s.koName} <span style="color:var(--text-muted)">(${s.name})</span></span>
+                    <span class="stock-ac-mkt">${s.exchange}</span>
+                  </button>
+                `
+              )
+              .join("");
+          }
+          ac.classList.remove("hidden");
+          ac.querySelectorAll("[data-ac-pick]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              prevState.ticker = btn.dataset.acPick;
+              input.value = "";
+              ac.classList.add("hidden");
+              renderAll();
+            });
+          });
+        }
+
+        input.addEventListener("input", () => renderAc(input.value));
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".stock-search-box")) ac.classList.add("hidden");
+        });
+
+        document.querySelectorAll("[data-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            prevState.ticker = btn.dataset.pick;
+            renderAll();
+          });
+        });
+        document.querySelectorAll("[data-prev-range]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            prevState.range = btn.dataset.prevRange;
+            renderAll();
+          });
+        });
+        document.getElementById("prev-overlay").addEventListener("change", (e) => {
+          prevState.overlay = e.target.value;
+          renderAll();
+        });
+        document.getElementById("prev-target-toggle").addEventListener("click", () => {
+          prevState.showTarget = !prevState.showTarget;
+          renderAll();
+        });
+        document.getElementById("prev-krw-toggle").addEventListener("click", () => {
+          prevState.krwMode = !prevState.krwMode;
+          renderAll();
+        });
+        document.getElementById("prev-mdd-toggle").addEventListener("click", () => {
+          prevState.showMdd = !prevState.showMdd;
+          renderAll();
+        });
+        document.querySelectorAll("[data-prev-vmetric]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            prevState.valMetric = btn.dataset.prevVmetric;
+            renderAll();
+          });
+        });
+        document.getElementById("prev-theme-btn").addEventListener("click", (e) => {
+          const next = isDark() ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          e.target.textContent = next === "dark" ? "라이트 테마 전환" : "다크 테마 전환";
+          renderAll();
+        });
+        window.addEventListener("resize", () => {
+          if (mainChart) mainChart.resize();
+          if (mddChart) mddChart.resize();
+          if (valChart) valChart.resize();
+        });
+
+        renderAll();
+      });
+    </script>
+  </body>
+</html>

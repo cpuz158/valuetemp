@@ -2,6 +2,11 @@
 
 글로벌·국내 지수 밸류에이션, 매크로, S&P 500 섹터 분석 웹앱 **ValueTemp**의 주요 업데이트 기록입니다.
 
+## v1.17 · 2026-12-16 · 연말 20년 밸류·일드갭 확장 · 변경사항 페이징 버그 수정 · 개별주 검색 프리뷰
+- **연말 20년 밸류에이션·일드갭 확장 (`20년` / `10년` 토글, `GET /api/indices/{symbol}/valuations?years=20|10`)**: `SPX`, `NDX`, `SOX`, `KOSPI`, `KOSDAQ`의 `2006~2015` 연말 시드 데이터와 기존 `US10Y`(1999~2026)를 연동해 20개년 PER·PBR·일드갭 추이를 제공합니다. `2011-10-20` 상장된 `SCHD`는 `2012~2025` 14개년(상장 이후)으로 정직하게 표기하며, 서버 기동 시 누락 시드 연도를 자동 보강(`ensure_annual_seeds_loaded`)합니다.
+- **변경사항 모달 페이징 닫힘 버그 수정**: 페이지 버튼 클릭 시 DOM이 즉시 교체되며 바깥 클릭 리스너가 모달을 닫아버리던 원인(`pop.contains(detachedBtn) === false`)을 `e.stopPropagation()`과 `e.composedPath()` 판별로 근본 수정했습니다.
+- **개별주 실시간 검색 인터랙티브 프리뷰 (`/preview-stocks.html`)**: 미국(`Yahoo Finance`) + 한국(`네이버 금융` + `Yahoo 일봉`) 하이브리드 실시간 조회와 15분 메모리 TTL 캐시, 매크로/심리 중첩·목표가 컨센서스선·MDD·연간 재무 요약 UI 시안을 먼저 확인할 수 있도록 추가했습니다.
+
 ## v1.16 · 2026-12-15 · 백엔드·프론트엔드 전면 모듈 리팩토링 및 적립식 천만·억 단위 표기
 - **적립식 백테스트 한국식 `천만`·`억` 단위 표기 (`fmtKrwMan`)**: 적립식 백테스트 KPI 카드와 차트 툴팁에서 `13,798만원`·`6,100만원`처럼 숫자가 길어지던 금액을 **`1억 3,798만원`**, **`6천 100만원`**, **`5억 6,356만원`** 등 읽기 쉬운 한국어 단위로 자동 변환합니다.
 - **백엔드 쿼리·동기화·진단 계층 모듈화**: 반복되던 SQLite 조회와 오버레이 시계열 정렬 로직을 `backend/app/queries/`(`market_data.py`, `overlays.py`)로 통합하고, 앵커 보간 함수를 `interpolate_anchor_value`로 단일화했습니다. 대형 `sync_service.py`는 `services/sync/`(`upserts.py`, `valuations.py`, `runner.py`) 패키지로, 관리자 5종 진단은 `services/health_check.py`로, 테스트는 도메인별 4개 파일(`test_analytics.py`, `test_api.py`, `test_dca.py`, `test_admin_and_sync.py`)로 분리했습니다.

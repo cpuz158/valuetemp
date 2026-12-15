@@ -395,7 +395,8 @@ export async function showChangelogModal(anchorEl) {
         ${pagerHtml}
       `;
       exampleEl.querySelectorAll("[data-changelog-page]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
           const target = Number(btn.dataset.changelogPage);
           if (!Number.isFinite(target) || target === currentPage) return;
           renderChangelogPage(target);

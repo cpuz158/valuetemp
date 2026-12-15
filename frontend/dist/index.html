@@ -33,12 +33,12 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261215n" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261215n" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261215n" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261215n" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261215p" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261215p" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261215p" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261215p" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/main.js?v=20261215n"></script>
+    <script type="module" src="/assets/js/main.js?v=20261215p"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -284,7 +284,7 @@
           <div class="toolbar-tabs-row">
             <div class="chart-nav" role="tablist" aria-label="분석 뷰 전환">
               <button id="tab-overlay" type="button" class="view-btn" role="tab" data-chart-tab="overlay" aria-controls="pane-overlay" aria-selected="true">지수 × 심리·매크로 중첩</button>
-              <button id="tab-valuations" type="button" class="view-btn" role="tab" data-chart-tab="valuations" aria-controls="pane-valuations" aria-selected="false">연말 10년 밸류·일드갭</button>
+              <button id="tab-valuations" type="button" class="view-btn" role="tab" data-chart-tab="valuations" aria-controls="pane-valuations" aria-selected="false">연말 20년 밸류·일드갭</button>
               <button id="tab-compare" type="button" class="view-btn" role="tab" data-chart-tab="compare" aria-controls="pane-compare" aria-selected="false">4사분면 매트릭스 &amp; 스코어카드</button>
               <button id="tab-sectors" type="button" class="view-btn" role="tab" data-chart-tab="sectors" aria-controls="pane-sectors" aria-selected="false">S&amp;P 500 섹터 분석</button>
               <button id="tab-dca" type="button" class="view-btn" role="tab" data-chart-tab="dca" aria-controls="pane-dca" aria-selected="false">적립식 백테스트</button>
@@ -353,6 +353,10 @@
                 <button id="metric-per-btn" type="button" class="seg-btn" aria-pressed="true">PER (TTM)</button>
                 <button id="metric-pbr-btn" type="button" class="seg-btn" aria-pressed="false">PBR</button>
                 <button id="metric-yg-btn" type="button" class="seg-btn" aria-pressed="false">일드갭 (금리보정)</button>
+              </div>
+              <div class="seg-group" role="group" aria-label="연말 집계 기간">
+                <button type="button" class="seg-btn" data-val-years="20" aria-pressed="true" title="최근 20개년 (2006~2025, SCHD는 상장 이후 14개년)">20년</button>
+                <button type="button" class="seg-btn" data-val-years="10" aria-pressed="false" title="최근 10개년 (2016~2025)">10년</button>
               </div>
               <span id="val-baseline-pill" class="ctrl-note">기준선 · 최근 가중</span>
             </div>
@@ -509,12 +513,12 @@
                   <th>현재 (Live)</th>
                   <th id="th-baseline-ref">기준값 (최근 가중)</th>
                   <th id="th-baseline-gap">기준 괴리</th>
-                  <th>10년 평균</th>
+                  <th id="th-val-avg">20년 평균</th>
                   <th>5년 중앙값</th>
                   <th>최근 가중</th>
                   <th>Z-Score</th>
                   <th>백분위</th>
-                  <th>10년 범위</th>
+                  <th id="th-val-range">20년 범위</th>
                 </tr>
               </thead>
               <tbody id="val-stats-tbody"></tbody>

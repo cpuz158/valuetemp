@@ -160,10 +160,10 @@ export const BASELINE_META = {
 };
 
 export const BASELINE_LABELS = {
-  median_5y: { key: "median_5y", label: "5년 중앙값" },
-  median_10y: { key: "median_10y", label: "10년 중앙값" },
-  ewma_10y: { key: "ewma_10y", label: "최근 가중" },
-  mean_10y: { key: "avg_10y", label: "10년 평균" }
+  median_5y: { key: "median_5y", short: "5Y 중앙", label: "5년 중앙값" },
+  median_10y: { key: "median_10y", short: "10Y 중앙", label: "10년 중앙값" },
+  ewma_10y: { key: "ewma_10y", short: "최근 가중", label: "최근 가중" },
+  mean_10y: { key: "avg_10y", short: "10Y 평균", label: "10년 평균" }
 };
 
 export const MACRO_TEACH = {
@@ -226,6 +226,7 @@ export const VALID_TABS = new Set(["overlay", "valuations", "compare", "sectors"
 export const VALID_BASELINES = new Set(["median_5y", "median_10y", "ewma_10y", "mean_10y"]);
 export const VALID_CHART_TYPES = new Set(["line", "scatter", "dot-trend"]);
 export const VALID_VAL_METRICS = new Set(["per", "pbr", "yield_gap"]);
+export const VALID_VAL_YEARS = new Set(["10", "20"]);
 export const VALID_KR_FWD_MODES = new Set(["top_cap", "ex_semi", "semi"]);
 export const VALID_FAIR_METRICS = new Set(["per", "pbr"]);
 

@@ -83,6 +83,13 @@ export function renderValuationSection() {
   const ygWrap = document.getElementById("yield-gap-strip");
   const btWrap = document.getElementById("fear-backtest-strip");
 
+  const reqYears = state.valYears || 20;
+  const thAvg = document.getElementById("th-val-avg");
+  const thRange = document.getElementById("th-val-range");
+  const singleActYears = list.length === 1 ? Number(list[0].actual_years || (list[0].annual || []).length || reqYears) : reqYears;
+  if (thAvg) thAvg.textContent = `${singleActYears}년 평균`;
+  if (thRange) thRange.textContent = `${singleActYears}년 범위`;
+
   if (list.length === 1) {
     const data = list[0];
     const stats = isYg
@@ -96,9 +103,18 @@ export function renderValuationSection() {
     const deltaText = isYg
       ? fmtSigned(getBaselineDiff(stats), "%p", 2)
       : fmtSigned(getBaselineGap(stats), "%", 1);
+    const actY = Number(data.actual_years || (data.annual || []).length || reqYears);
+    const shortSpan = actY < reqYears;
+    const spanHeading = shortSpan ? `연말 ${actY}년(상장 이후)` : `연말 ${actY}년`;
+    const dynBaseLabel =
+      state.baseline === "median_10y"
+        ? `${actY}년 중앙값`
+        : state.baseline === "mean_10y"
+          ? `${actY}년 평균`
+          : bInfo.label;
 
-    document.getElementById("val-title").textContent = `${formatIndexTitle(data.name, data.symbol)} 연말 10년 ${label}`;
-    document.getElementById("val-caption").textContent = `${bInfo.label} ${refVal !== null ? `${refVal.toFixed(dec)}${unit}` : "—"} 대비 현재 ${stats.live !== null ? `${stats.live.toFixed(dec)}${unit}` : "—"} (${deltaText}, 10Y Z=${fmtSigned(stats.z_score_10y, "σ", 2)})`;
+    document.getElementById("val-title").textContent = `${formatIndexTitle(data.name, data.symbol)} ${spanHeading} ${label}`;
+    document.getElementById("val-caption").textContent = `${dynBaseLabel} ${refVal !== null ? `${refVal.toFixed(dec)}${unit}` : "—"} 대비 현재 ${stats.live !== null ? `${stats.live.toFixed(dec)}${unit}` : "—"} (${deltaText}, ${actY}Y Z=${fmtSigned(stats.z_score_10y, "σ", 2)})`;
 
     Charts.renderValuationsSingle("chart-valuations", data, state.valMetric, state.baseline);
     renderForwardPerStrip(data, fwdWrap);
@@ -170,13 +186,15 @@ export function renderValuationSection() {
       ygWrap.classList.add("hidden");
     }
 
-    document.getElementById("val-footnote-left").textContent = `산출 기준: ${data.per_methodology} · 최근 가중 EWMA(감쇠 0.75) · 표본 표준편차(ddof=1)`;
+    const schdHint = data.symbol === "SCHD" && reqYears > actY ? " · SCHD는 2011-10 상장 이후 2012~2025(14개년) 반영" : "";
+    const gfcHint = data.symbol === "SPX" && actY >= 18 ? " · 2008년 금융위기 일시적 적자 왜곡으로 중앙값·최근 가중 비교 권장" : "";
+    document.getElementById("val-footnote-left").textContent = `산출 기준: ${data.per_methodology} · 최근 가중 EWMA(감쇠 0.75) · 점선 막대는 과거 참고 시드${schdHint}${gfcHint}`;
     document.getElementById("val-footnote-right").textContent = `가격 기준일 ${data.price_as_of_date || "—"} · 밸류에이션 기준일 ${data.valuation_as_of_date || "—"} (${data.valuation_source || "—"})`;
   } else {
     const symsText = list.map((d) => d.symbol).join(" · ");
     const yrs = list.flatMap((d) => (d.annual || []).map((r) => r.year));
-    const spanText = yrs.length ? `${Math.min(...yrs)}말~${Math.max(...yrs)}말` : "연말 10년";
-    document.getElementById("val-title").textContent = `${symsText} 연말 10년 ${label} 다중 비교`;
+    const spanText = yrs.length ? `${Math.min(...yrs)}말~${Math.max(...yrs)}말` : `연말 ${reqYears}년`;
+    document.getElementById("val-title").textContent = `${symsText} 연말 ${reqYears}년 ${label} 다중 비교`;
     document.getElementById("val-caption").textContent = `선택한 ${list.length}개 지수의 ${spanText} 확정치와 현재(Live) ${label}을 색상별로 중첩 비교합니다`;
 
     Charts.renderValuationsMulti("chart-valuations", list, state.valMetric);

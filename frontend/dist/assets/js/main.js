@@ -231,6 +231,11 @@ function renderToolbarState() {
   document.getElementById("metric-per-btn").setAttribute("aria-pressed", String(state.valMetric === "per"));
   document.getElementById("metric-pbr-btn").setAttribute("aria-pressed", String(state.valMetric === "pbr"));
   document.getElementById("metric-yg-btn").setAttribute("aria-pressed", String(state.valMetric === "yield_gap"));
+  document.querySelectorAll("[data-val-years]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.valYears) === state.valYears));
+  });
+  const valTabBtn = document.getElementById("tab-valuations");
+  if (valTabBtn) valTabBtn.textContent = `연말 ${state.valYears}년 밸류·일드갭`;
 
   document.getElementById("matrix-per-btn").setAttribute("aria-pressed", String(state.matrixMetric === "per"));
   document.getElementById("matrix-pbr-btn").setAttribute("aria-pressed", String(state.matrixMetric === "pbr"));
@@ -284,7 +289,7 @@ async function loadAndRenderActiveTab() {
       state.overlayData = data;
       renderOverlaySection();
     } else if (state.chartTab === "valuations") {
-      const list = await Promise.all(syms.map((s) => apiGet(`/api/indices/${s}/valuations`)));
+      const list = await Promise.all(syms.map((s) => apiGet(`/api/indices/${s}/valuations?years=${state.valYears}`)));
       if (reqId !== activeTabReqSeq) return;
       state.valuationDataList = list;
       renderValuationSection();
@@ -726,9 +731,11 @@ function bindEvents() {
   document.addEventListener("click", (e) => {
     if (!state.popoverPinned) return;
     const pop = document.getElementById("macro-popover");
+    const path = typeof e.composedPath === "function" ? e.composedPath() : [];
+    const insidePop = Boolean(pop && (pop.contains(e.target) || path.includes(pop)));
     if (
       pop &&
-      !pop.contains(e.target) &&
+      !insidePop &&
       !e.target.closest("[data-macro-info]") &&
       !e.target.closest("[data-index-info]") &&
       !e.target.closest("[data-sector-row]") &&
@@ -910,6 +917,17 @@ function bindEvents() {
     btn.addEventListener("click", async () => {
       state.range = btn.dataset.range;
       state.zoomPreset = "all";
+      renderToolbarState();
+      await loadAndRenderActiveTab();
+    });
+  });
+
+  document.querySelectorAll("[data-val-years]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const yrs = Number(btn.dataset.valYears);
+      if (yrs !== 10 && yrs !== 20) return;
+      state.valYears = yrs;
+      try { localStorage.setItem("valuetemp_val_years", String(yrs)); } catch (_e) {}
       renderToolbarState();
       await loadAndRenderActiveTab();
     });

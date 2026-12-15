@@ -23,7 +23,12 @@ export function renderValuationsSingle(elId, data, metric, baseline = "ewma_10y"
   const dec = isPer ? 1 : 2;
   const symCol = symbolColor(data.symbol);
   const compact = isCompactViewport();
-  const labels = [...rows.map((r) => (compact ? String(r.year).slice(2) : `${r.year}말`)), compact ? "현재" : "현재(Live)"];
+  const winY = Number(data.actual_years || rows.length || 10);
+  const isLongSpan = rows.length > 12;
+  const labels = [
+    ...rows.map((r) => (compact || isLongSpan ? `'${String(r.year).slice(2)}` : `${r.year}말`)),
+    compact || isLongSpan ? "현재" : "현재(Live)"
+  ];
   const bars = rows
     .map((r) => {
       const unverified = r.is_verified === 0;
@@ -59,10 +64,17 @@ export function renderValuationsSingle(elId, data, metric, baseline = "ewma_10y"
       }
     ]);
 
-  const bInfo = BASELINE_LABELS[baseline] || BASELINE_LABELS.ewma_10y;
-  const primaryRef = stats[bInfo.key];
-  const secondaryKey = baseline === "mean_10y" ? "median_5y" : "avg_10y";
-  const secondaryLabel = baseline === "mean_10y" ? "5Y 중앙" : "10Y 평균";
+  const bInfoRaw = BASELINE_LABELS[baseline] || BASELINE_LABELS.ewma_10y;
+  const dynShort =
+    baseline === "median_10y"
+      ? `${winY}Y 중앙`
+      : baseline === "mean_10y"
+        ? `${winY}Y 평균`
+        : bInfoRaw.short;
+  const primaryRef = stats[bInfoRaw.key];
+  const secondaryKey = baseline === "mean_10y" ? "median_5y" : baseline === "median_10y" ? "avg_10y" : "median_10y";
+  const secondaryLabel =
+    secondaryKey === "median_5y" ? "5Y 중앙" : secondaryKey === "median_10y" ? `${winY}Y 중앙` : `${winY}Y 평균`;
   const secondaryRef = stats[secondaryKey];
 
   const markLines = [];
@@ -76,11 +88,11 @@ export function renderValuationsSingle(elId, data, metric, baseline = "ewma_10y"
   if (primaryRef !== null && primaryRef !== undefined) {
     markLines.push({
       yAxis: primaryRef,
-      name: bInfo.short,
+      name: dynShort,
       lineStyle: { color: p.avg10, width: 2, type: "solid" },
       label: {
         position: "end",
-        formatter: compact ? `${bInfo.short.split(" ")[0]} ${primaryRef.toFixed(dec)}` : `${bInfo.short} ${primaryRef.toFixed(dec)}`
+        formatter: compact ? `${dynShort.split(" ")[0]} ${primaryRef.toFixed(dec)}` : `${dynShort} ${primaryRef.toFixed(dec)}`
       }
     });
   }
@@ -228,7 +240,11 @@ export function renderValuationsMulti(elId, dataList, metric) {
   });
   const compact = isCompactViewport();
   const years = Array.from(yearSet).sort((a, b) => a - b);
-  const labels = [...years.map((y) => (compact ? `${String(y).slice(2)}말` : `${y}말`)), compact ? "현재" : "현재(Live)"];
+  const isLongMulti = years.length > 12;
+  const labels = [
+    ...years.map((y) => (compact || isLongMulti ? `'${String(y).slice(2)}` : `${y}말`)),
+    compact || isLongMulti ? "현재" : "현재(Live)"
+  ];
 
   const series = dataList.map((d) => {
     const rows = isYg && d.annual_yield_gap ? d.annual_yield_gap.annual : d.annual;
