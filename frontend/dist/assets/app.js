@@ -999,36 +999,77 @@
         document.getElementById("pop-example").innerHTML = `<div class="pop-detail-note">기록된 변경사항이 아직 없습니다.</div>`;
         return;
       }
-      document.getElementById("pop-example").innerHTML = `
-        <div class="changelog-list">
-          ${entries
-            .map(
-              (entry) => `
-                <article class="changelog-entry">
-                  <div class="changelog-head">
-                    <span class="changelog-ver-wrap">
-                      <span class="changelog-ver">${esc(entry.version)}</span>
-                      <span class="changelog-title">${esc(entry.title)}</span>
-                    </span>
-                    <span class="changelog-date tabular">${esc(entry.date)}</span>
-                  </div>
-                  <ul class="changelog-items">
-                    ${(entry.items || [])
-                      .map((line) => {
-                        if (line && typeof line === "object") {
-                          const leadHtml = line.lead ? `<strong>${esc(line.lead)}</strong> ` : "";
-                          return `<li>${leadHtml}${esc(line.body || "")}</li>`;
-                        }
-                        return `<li>${esc(line)}</li>`;
-                      })
-                      .join("")}
-                  </ul>
-                </article>
-              `
-            )
-            .join("")}
-        </div>
-      `;
+      const PAGE_SIZE = 10;
+      const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+      let currentPage = 1;
+
+      const renderChangelogPage = (pageNum) => {
+        currentPage = Math.max(1, Math.min(totalPages, pageNum));
+        const startIdx = (currentPage - 1) * PAGE_SIZE;
+        const pageEntries = entries.slice(startIdx, startIdx + PAGE_SIZE);
+        const endIdx = startIdx + pageEntries.length;
+        const pageButtons = Array.from({ length: totalPages }, (_, idx) => {
+          const p = idx + 1;
+          const activeAttr = p === currentPage ? ` aria-current="page" class="btn compact is-active"` : ` class="btn compact"`;
+          return `<button type="button" data-changelog-page="${p}"${activeAttr}>${p}</button>`;
+        }).join("");
+        const pagerHtml =
+          totalPages > 1
+            ? `
+              <nav class="changelog-pager" aria-label="변경사항 페이지 이동">
+                <span class="changelog-pager-info tabular">${startIdx + 1}–${endIdx} / 총 ${entries.length}개</span>
+                <div class="changelog-pager-btns">
+                  <button type="button" class="btn compact" data-changelog-page="${currentPage - 1}" ${currentPage <= 1 ? "disabled" : ""}>이전</button>
+                  ${pageButtons}
+                  <button type="button" class="btn compact" data-changelog-page="${currentPage + 1}" ${currentPage >= totalPages ? "disabled" : ""}>다음</button>
+                </div>
+              </nav>
+            `
+            : "";
+
+        const exampleEl = document.getElementById("pop-example");
+        exampleEl.innerHTML = `
+          <div class="changelog-list">
+            ${pageEntries
+              .map(
+                (entry) => `
+                  <article class="changelog-entry">
+                    <div class="changelog-head">
+                      <span class="changelog-ver-wrap">
+                        <span class="changelog-ver">${esc(entry.version)}</span>
+                        <span class="changelog-title">${esc(entry.title)}</span>
+                      </span>
+                      <span class="changelog-date tabular">${esc(entry.date)}</span>
+                    </div>
+                    <ul class="changelog-items">
+                      ${(entry.items || [])
+                        .map((line) => {
+                          if (line && typeof line === "object") {
+                            const leadHtml = line.lead ? `<strong>${esc(line.lead)}</strong> ` : "";
+                            return `<li>${leadHtml}${esc(line.body || "")}</li>`;
+                          }
+                          return `<li>${esc(line)}</li>`;
+                        })
+                        .join("")}
+                    </ul>
+                  </article>
+                `
+              )
+              .join("")}
+          </div>
+          ${pagerHtml}
+        `;
+        exampleEl.querySelectorAll("[data-changelog-page]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = Number(btn.dataset.changelogPage);
+            if (!Number.isFinite(target) || target === currentPage) return;
+            renderChangelogPage(target);
+            pop.scrollTop = 0;
+          });
+        });
+      };
+
+      renderChangelogPage(1);
     } catch (err) {
       document.getElementById("pop-plain").textContent = `변경사항을 불러오지 못했습니다 (${err.message}).`;
     }

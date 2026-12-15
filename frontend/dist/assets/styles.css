@@ -2708,6 +2708,35 @@ select:focus-visible,
 .mdd-canvas {
   height: 155px;
 }
+.changelog-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.changelog-pager-info {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.changelog-pager-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.changelog-pager-btns .btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 700;
+}
+.changelog-pager-btns .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 @media (max-width: 640px) {
   .mdd-canvas {
     height: 132px;
