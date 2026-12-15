@@ -1,0 +1,61 @@
+/* Unified Charts barrel module */
+
+import { MACRO_RISK_ZONES, classifyMacroRisk, macroRiskZone } from "../core/constants.js";
+import { macroColor, symbolColor } from "../core/theme.js";
+import { renderDcaChart } from "./dca.js";
+import { computeUnderwaterSeries, disposeMdd, renderMddUnderwater } from "./mdd.js";
+import { renderOverlay } from "./overlay.js";
+import { getInstance, resizeAll } from "./registry.js";
+import { highlightSector, renderSectorRotation, renderSectorSparkline, renderSectorValuation } from "./sector.js";
+import {
+  renderDiscountDumbbell,
+  renderMatrix,
+  renderValuationsMulti,
+  renderValuationsSingle
+} from "./valuation.js";
+
+export const Charts = {
+  symbolColor,
+  macroColor,
+  MACRO_RISK_ZONES,
+  macroRiskZone,
+  classifyMacroRisk,
+  computeUnderwaterSeries,
+  getInstance,
+  renderOverlay,
+  renderMddUnderwater,
+  renderDcaChart,
+  disposeMdd,
+  renderValuationsSingle,
+  renderValuationsMulti,
+  renderMatrix,
+  renderDiscountDumbbell,
+  renderSectorValuation,
+  renderSectorRotation,
+  highlightSector,
+  renderSectorSparkline,
+  resizeAll
+};
+
+export {
+  symbolColor,
+  macroColor,
+  MACRO_RISK_ZONES,
+  macroRiskZone,
+  classifyMacroRisk,
+  computeUnderwaterSeries,
+  getInstance,
+  renderOverlay,
+  renderMddUnderwater,
+  renderDcaChart,
+  disposeMdd,
+  renderValuationsSingle,
+  renderValuationsMulti,
+  renderMatrix,
+  renderDiscountDumbbell,
+  renderSectorValuation,
+  renderSectorRotation,
+  highlightSector,
+  renderSectorSparkline,
+  resizeAll
+};

@@ -9,6 +9,7 @@ from fastapi import APIRouter
 
 from ..config import INSTRUMENTS, MACRO_INDICATORS
 from ..db import get_connection
+from ..queries.market_data import load_annual_valuations, load_latest_valuation
 from ..services.analytics import (
     compute_drawdown_52w,
     compute_forward_valuation,
@@ -38,36 +39,9 @@ def _load_index_snapshot(conn, symbol: str, current_year: int, us10y_val: float 
     asc_prices = [(r["trade_date"], float(r["close"])) for r in reversed(prices)]
     dd52 = compute_drawdown_52w(asc_prices)
 
-    latest_val = conn.execute(
-        """
-        SELECT trade_date, per_ttm, pbr, per_forward, per_forward_alt, per_forward_meta, source
-        FROM daily_valuations
-        WHERE symbol = ?
-        ORDER BY trade_date DESC
-        LIMIT 1
-        """,
-        (symbol,),
-    ).fetchone()
-
-    fwd_meta = None
-    if latest_val and latest_val["per_forward_meta"]:
-        try:
-            fwd_meta = json.loads(latest_val["per_forward_meta"])
-        except Exception:
-            fwd_meta = None
-
-    annual_rows = [
-        dict(r)
-        for r in conn.execute(
-            """
-            SELECT year, as_of_date, close_price, per_ttm, pbr, source, source_url, is_verified
-            FROM annual_valuations
-            WHERE symbol = ?
-            ORDER BY year ASC
-            """,
-            (symbol,),
-        ).fetchall()
-    ]
+    latest_val = load_latest_valuation(conn, symbol)
+    fwd_meta = latest_val.get("per_forward_meta_obj") if latest_val else None
+    annual_rows = load_annual_valuations(conn, symbol)
     window = select_completed_window(annual_rows, current_year=current_year, years=10)
     per_stats = compute_metric_stats(
         [r["per_ttm"] for r in window if r["per_ttm"] is not None],

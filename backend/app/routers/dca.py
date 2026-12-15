@@ -8,9 +8,15 @@ from fastapi import APIRouter, HTTPException, Query
 
 from ..config import INSTRUMENT_MAP
 from ..db import get_connection
+from ..queries.market_data import (
+    load_latest_valuation,
+    load_price_series,
+    load_usdkrw_map,
+    load_valuation_anchors,
+)
+from ..queries.overlays import load_overlay_series
 from ..services.analytics import (
     align_series_locf,
-    compute_eps_anchors,
     compute_metric_stats,
     range_to_start_date,
 )
@@ -40,45 +46,22 @@ def simulate_dca(
 
     conn = get_connection()
     try:
-        price_rows = conn.execute(
-            "SELECT trade_date, close FROM daily_prices WHERE symbol = ? AND trade_date >= ? ORDER BY trade_date ASC",
-            (sym, eff_start),
-        ).fetchall()
-        dates = [r["trade_date"] for r in price_rows]
-        native_prices = [float(r["close"]) for r in price_rows]
-
+        dates, native_prices = load_price_series(conn, sym, eff_start)
         if not dates:
             raise HTTPException(status_code=404, detail=f"No price data for {sym} in range {range}")
 
-        sent_rows = conn.execute(
-            "SELECT trade_date, value FROM sentiment_series WHERE indicator = ? AND trade_date >= ? ORDER BY trade_date ASC",
-            (inst.sentiment_key, sec_start),
-        ).fetchall()
-        sent_map = {r["trade_date"]: float(r["value"]) for r in sent_rows}
+        _, sent_map = load_overlay_series(conn, inst.sentiment_key, sec_start)
         aligned_sent = align_series_locf(dates, sent_map, max_carry_days=7)
 
         fx_values: list[float | None] = [None] * len(dates)
         if krw_applied:
-            fx_rows = conn.execute(
-                "SELECT trade_date, value FROM macro_series WHERE indicator_key = 'USDKRW' AND trade_date >= ? ORDER BY trade_date ASC",
-                (sec_start,),
-            ).fetchall()
-            fx_map = {r["trade_date"]: float(r["value"]) for r in fx_rows}
+            fx_map = load_usdkrw_map(conn, sec_start)
             aligned_fx = align_series_locf(dates, fx_map, max_carry_days=7)
             fx_values = [pt["value"] for pt in aligned_fx]
 
-        annual_rows = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT year, as_of_date, close_price, per_ttm, pbr FROM annual_valuations WHERE symbol = ? ORDER BY year ASC",
-                (sym,),
-            ).fetchall()
-        ]
-        latest_val_row = conn.execute(
-            "SELECT per_ttm FROM daily_valuations WHERE symbol = ? ORDER BY trade_date DESC LIMIT 1",
-            (sym,),
-        ).fetchone()
-        live_per = float(latest_val_row["per_ttm"]) if (latest_val_row and latest_val_row["per_ttm"] is not None) else None
+        annual_rows, eps_anchors, _ = load_valuation_anchors(conn, sym)
+        latest_val = load_latest_valuation(conn, sym)
+        live_per = float(latest_val["per_ttm"]) if (latest_val and latest_val.get("per_ttm") is not None) else None
         per_vals = [float(r["per_ttm"]) for r in annual_rows if r.get("per_ttm") is not None]
         per_stats = compute_metric_stats(per_vals, live=live_per)
         ref_key_map = {
@@ -88,12 +71,6 @@ def simulate_dca(
             "mean_10y": "avg_10y",
         }
         ref_per_mult = per_stats.get(ref_key_map[baseline]) or per_stats.get("avg_10y")
-        eps_anchors = compute_eps_anchors(
-            annual_rows,
-            dates[-1],
-            native_prices[-1],
-            live_per,
-        )
 
         daily_points: list[dict] = []
         for i, dt in enumerate(dates):

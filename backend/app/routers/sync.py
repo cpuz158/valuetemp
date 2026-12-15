@@ -15,7 +15,7 @@ from ..services.cloud_ops import (
     verify_admin_token,
     verify_session_cookie,
 )
-from ..services.sync_service import SyncLockedError, create_pending_run, is_sync_locked, run_sync
+from ..services.sync import SyncLockedError, create_pending_run, is_sync_locked, run_sync
 
 router = APIRouter(prefix="/api", tags=["sync"])
 

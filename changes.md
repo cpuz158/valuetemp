@@ -2,6 +2,11 @@
 
 글로벌·국내 지수 밸류에이션, 매크로, S&P 500 섹터 분석 웹앱 **ValueTemp**의 주요 업데이트 기록입니다.
 
+## v1.16 · 2026-12-15 · 백엔드·프론트엔드 전면 모듈 리팩토링 및 적립식 천만·억 단위 표기
+- **적립식 백테스트 한국식 `천만`·`억` 단위 표기 (`fmtKrwMan`)**: 적립식 백테스트 KPI 카드와 차트 툴팁에서 `13,798만원`·`6,100만원`처럼 숫자가 길어지던 금액을 **`1억 3,798만원`**, **`6천 100만원`**, **`5억 6,356만원`** 등 읽기 쉬운 한국어 단위로 자동 변환합니다.
+- **백엔드 쿼리·동기화·진단 계층 모듈화**: 반복되던 SQLite 조회와 오버레이 시계열 정렬 로직을 `backend/app/queries/`(`market_data.py`, `overlays.py`)로 통합하고, 앵커 보간 함수를 `interpolate_anchor_value`로 단일화했습니다. 대형 `sync_service.py`는 `services/sync/`(`upserts.py`, `valuations.py`, `runner.py`) 패키지로, 관리자 5종 진단은 `services/health_check.py`로, 테스트는 도메인별 4개 파일(`test_analytics.py`, `test_api.py`, `test_dca.py`, `test_admin_and_sync.py`)로 분리했습니다.
+- **프론트엔드 네이티브 ES 모듈 & CSS 레이어 분리**: 별도 번들러 없이 브라우저 표준 ES 모듈(`<script type="module">`)로 전환해 `assets/js/core/`(공통 포맷·테마·상수·API), `assets/js/charts/`(차트별 7개 모듈), `assets/js/state/`(상태·타점), `assets/js/features/`(기능별 7개 뷰) 및 `assets/css/`(`tokens`, `layout`, `workspace`, `overlays`)로 역할을 명확히 나누고 중복 헬퍼(`esc`, `cssVar`, `fmtKst`)를 제거했습니다.
+
 ## v1.15 · 2026-12-15 · 공포·저평가 적립식 백테스트 · 차트 스크린샷 · 툴바 정리 및 모듈 분리
 - **공포·저평가 가중 적립(DCA) 시뮬레이터 (`적립식 백테스트` 탭, `GET /api/dca/simulate`)**: 6개 지수의 실제 과거 1Y~10Y 일간 주가·`USDKRW` 환율·심리(`CNN F&G`/`VKOSPI`)·PER 적정가를 바탕으로 `매월 정액 적립` vs `공포·저평가 가중 적립(1.5x/2x/3x)` vs `동일 총원금 정액 적립`의 누적 수익률, 최종 평가액, 평단가 절감, 계좌 MDD와 월별 발동 내역을 비교합니다.
 - **차트 고해상도 스크린샷 (`복사` · `PNG` 버튼)**: 5개 전체 분석 탭에서 버튼 1번으로 2× 고해상도 차트 이미지(제목·기준일·ValueTemp 워터마크 포함, `MDD 보기` 활성 시 메인 차트+낙폭 차트 자동 합본)를 클립보드에 복사하거나 PNG 파일로 저장합니다.

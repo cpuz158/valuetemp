@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from ..config import INSTRUMENT_MAP, INSTRUMENTS
 from ..db import get_connection
+from ..queries.market_data import load_annual_valuations, load_latest_price
 from ..services.analytics import (
     compute_annual_yield_gaps,
     compute_drawdown_52w,
@@ -34,18 +35,7 @@ def get_index_valuations(symbol: str) -> dict:
     current_year = date.today().year
     conn = get_connection()
     try:
-        annual_rows = [
-            dict(r)
-            for r in conn.execute(
-                """
-                SELECT year, as_of_date, close_price, per_ttm, pbr, source, source_url, is_verified
-                FROM annual_valuations
-                WHERE symbol = ?
-                ORDER BY year ASC
-                """,
-                (sym,),
-            ).fetchall()
-        ]
+        annual_rows = load_annual_valuations(conn, sym)
         window = select_completed_window(annual_rows, current_year=current_year, years=10)
 
         daily_rows = [
@@ -69,10 +59,7 @@ def get_index_valuations(symbol: str) -> dict:
                 fwd_meta = json.loads(latest_val["per_forward_meta"])
             except Exception:
                 fwd_meta = None
-        latest_price = conn.execute(
-            "SELECT trade_date, close FROM daily_prices WHERE symbol = ? ORDER BY trade_date DESC LIMIT 1",
-            (sym,),
-        ).fetchone()
+        latest_price = load_latest_price(conn, sym)
 
         per_stats = compute_metric_stats(
             [r["per_ttm"] for r in window if r["per_ttm"] is not None],

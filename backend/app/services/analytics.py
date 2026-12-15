@@ -538,6 +538,38 @@ def compute_bps_anchors(
     return anchors
 
 
+def interpolate_anchor_value(
+    target_date: str,
+    anchors: list[dict],
+    value_key: str = "implied_eps",
+) -> float | None:
+    """Linearly interpolate an anchor value (implied_eps or implied_bps) at target_date."""
+    if not anchors:
+        return None
+    parsed = sorted(
+        [
+            (date.fromisoformat(a["date"]).toordinal(), float(a[value_key]))
+            for a in anchors
+            if a.get("date") and a.get(value_key) is not None and float(a[value_key]) > 0
+        ],
+        key=lambda x: x[0],
+    )
+    if not parsed:
+        return None
+    t_ord = date.fromisoformat(target_date).toordinal()
+    if t_ord < parsed[0][0]:
+        return None
+    if t_ord >= parsed[-1][0]:
+        return parsed[-1][1]
+    for i in range(len(parsed) - 1):
+        d0, v0 = parsed[i]
+        d1, v1 = parsed[i + 1]
+        if d0 <= t_ord <= d1:
+            ratio = (t_ord - d0) / (d1 - d0) if d1 > d0 else 0.0
+            return v0 + (v1 - v0) * ratio
+    return None
+
+
 def compute_max_drawdown(values: list[float | None]) -> float | None:
     """Compute peak-to-trough max drawdown % within a given series window."""
     peak: float | None = None

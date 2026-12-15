@@ -2,34 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import date
+from .analytics import interpolate_anchor_value
 
 
 def _interpolate_fair_value(target_date: str, eps_anchors: list[dict], ref_mult: float | None) -> float | None:
-    if not eps_anchors or not ref_mult or ref_mult <= 0:
+    if not ref_mult or ref_mult <= 0:
         return None
-    parsed = sorted(
-        [
-            (date.fromisoformat(a["date"]).toordinal(), float(a["implied_eps"]))
-            for a in eps_anchors
-            if a.get("date") and a.get("implied_eps") is not None and float(a["implied_eps"]) > 0
-        ],
-        key=lambda x: x[0],
-    )
-    if not parsed:
-        return None
-    t_ord = date.fromisoformat(target_date).toordinal()
-    if t_ord < parsed[0][0]:
-        return None
-    if t_ord >= parsed[-1][0]:
-        return parsed[-1][1] * ref_mult
-    for i in range(len(parsed) - 1):
-        d0, e0 = parsed[i]
-        d1, e1 = parsed[i + 1]
-        if d0 <= t_ord <= d1:
-            ratio = (t_ord - d0) / (d1 - d0) if d1 > d0 else 0.0
-            return (e0 + (e1 - e0) * ratio) * ref_mult
-    return None
+    eps = interpolate_anchor_value(target_date, eps_anchors, "implied_eps")
+    return eps * ref_mult if eps is not None else None
 
 
 def _simulate_schedule(

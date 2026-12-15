@@ -11,7 +11,7 @@ from .app.config import PUBLIC_BASE_URL
 from .app.db import get_connection, init_db
 from .app.providers.seeds import verify_seeds
 from .app.services.cloud_ops import get_or_create_admin_token, rotate_admin_token
-from .app.services.sync_service import SyncLockedError, finalize_completed_years, run_sync
+from .app.services.sync import SyncLockedError, finalize_completed_years, run_sync
 
 
 def cmd_verify_seeds() -> int:

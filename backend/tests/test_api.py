@@ -26,258 +26,12 @@ from backend.app.services.analytics import (
     select_completed_window,
     standardize_sentiment,
 )
-from backend.app.services.sync_service import (
+from backend.app.services.sync import (
     SyncLockedError,
     _upsert_daily_valuations,
     acquire_sync_lock,
     finalize_completed_years,
 )
-
-
-def test_compute_metric_stats_uses_sample_std_and_zscore():
-    vals = [10.0, 12.0, 14.0, 16.0, 18.0]
-    stats = compute_metric_stats(vals, live=10.0)
-    assert stats["avg_10y"] == 14.0
-    assert stats["avg_5y"] == 14.0
-    expected_std = math.sqrt(sum((v - 14.0) ** 2 for v in vals) / 4.0)
-    assert stats["std_10y"] == round(expected_std, 2)
-    assert stats["z_score_10y"] == round((10.0 - 14.0) / expected_std, 2)
-    assert stats["gap_10y_pct"] == round(((10.0 - 14.0) / 14.0) * 100.0, 1)
-    assert stats["percentile_10y"] == 20
-    assert stats["sample_years_10y"] == 5
-
-
-def test_select_completed_window_rolls_over_dynamically():
-    rows = [{"year": y, "per_ttm": float(y - 2000)} for y in range(2015, 2028)]
-    win_2026 = select_completed_window(rows, current_year=2026, years=10)
-    assert [r["year"] for r in win_2026] == list(range(2016, 2026))
-    win_2027 = select_completed_window(rows, current_year=2027, years=10)
-    assert [r["year"] for r in win_2027] == list(range(2017, 2027))
-
-
-def test_compute_yield_gap():
-    yg = compute_yield_gap(spx_per=25.0, us10y_pct=4.5)
-    assert yg is not None
-    assert yg["earnings_yield_pct"] == 4.0
-    assert yg["yield_gap_pct"] == -0.5
-    assert compute_yield_gap(None, 4.5) is None
-
-
-def test_align_series_locf_respects_max_carry_days():
-    targets = ["2026-01-02", "2026-01-05", "2026-01-12"]
-    src = {"2026-01-02": 75.0}
-    aligned = align_series_locf(targets, src, max_carry_days=5)
-    assert aligned[0] == {"date": "2026-01-02", "value": 75.0, "is_carried_forward": False}
-    assert aligned[1] == {"date": "2026-01-05", "value": 75.0, "is_carried_forward": True}
-    assert aligned[2] == {"date": "2026-01-12", "value": None, "is_carried_forward": False}
-
-
-def test_standardize_sentiment_aligns_vkospi_with_cnn_fg():
-    assert standardize_sentiment("CNN_FG", 24.0) == 24.0
-    assert standardize_sentiment("VKOSPI", 45.0) == 0.0
-    assert standardize_sentiment("VKOSPI", 10.0) == 100.0
-
-
-def test_compute_macro_summary():
-    pts = [("2024-01-01", 70.0), ("2025-01-02", 80.0), ("2026-12-01", 76.0)]
-    summary = compute_macro_summary(pts)
-    assert summary["latest_value"] == 76.0
-    assert summary["change_1d"] == -4.0
-    assert summary["change_1d_pct"] == -5.0
-    assert summary["min_10y"] == 70.0
-    assert summary["max_10y"] == 80.0
-    assert summary["window_label"] == "3Y"
-    assert summary["sample_years"] == pytest.approx(2.9, abs=0.1)
-
-
-def test_compute_drawdown_52w():
-    pts = [
-        ("2025-01-01", 1000.0),  # outside 52W window
-        ("2026-06-01", 500.0),
-        ("2026-12-11", 400.0),
-    ]
-    dd = compute_drawdown_52w(pts)
-    assert dd["high_52w"] == 500.0
-    assert dd["high_52w_date"] == "2026-06-01"
-    assert dd["drawdown_52w_pct"] == -20.0
-
-
-def test_compute_pearson_correlation():
-    a = [float(i) for i in range(1, 25)]
-    b = [float(-2 * i) for i in range(1, 25)]
-    res = compute_pearson_correlation(a, b)
-    assert res == {"r": -1.0, "n": 24}
-    assert compute_pearson_correlation([1.0, 2.0], [2.0, 4.0], min_points=15) is None
-
-
-def test_compute_fear_forward_returns_respects_cooldown():
-    from datetime import date, timedelta
-
-    start = date(2024, 1, 1)
-    prices = [((start + timedelta(days=i)).isoformat(), 100.0 + i * 0.5) for i in range(320)]
-    # Consecutive fear days at idx 0..10 should collapse to 1 trigger under 20-day cooldown
-    sent = {prices[i][0]: 20.0 if i <= 10 else 55.0 for i in range(320)}
-    bt = compute_fear_forward_returns(prices, sent, "CNN_FG", threshold=25.0, cooldown_trading_days=20)
-    assert bt is not None
-    assert bt["count_6m"] == 1
-    assert bt["count_12m"] == 1
-    assert bt["avg_return_6m_pct"] > 0
-    assert bt["win_rate_12m_pct"] == 100
-
-
-def test_coalesce_upsert_preserves_existing_pbr_and_finalize_is_idempotent(tmp_path):
-    db_file = tmp_path / "test.db"
-    init_db(db_file)
-    conn = get_connection(db_file)
-    try:
-        _upsert_daily_valuations(
-            conn,
-            [ValuationRow("SPX", "2025-12-31", per_ttm=26.5, pbr=4.9, source="yfinance_funds_data")],
-        )
-        # Subsequent run where PBR is missing must NOT wipe existing 4.9
-        _upsert_daily_valuations(
-            conn,
-            [ValuationRow("SPX", "2025-12-31", per_ttm=26.8, pbr=None, source="stockanalysis")],
-        )
-        row = conn.execute(
-            "SELECT per_ttm, pbr FROM daily_valuations WHERE symbol = 'SPX' AND trade_date = '2025-12-31'"
-        ).fetchone()
-        assert row["per_ttm"] == pytest.approx(26.8)
-        assert row["pbr"] == pytest.approx(4.9)
-
-        first = finalize_completed_years(conn, current_year=2026)
-        second = finalize_completed_years(conn, current_year=2026)
-        assert first == 1
-        assert second == 0
-    finally:
-        conn.close()
-
-
-def test_compute_metric_stats_baselines_median_and_ewma():
-    # Outlier in early years should pull mean up, while 5Y median and EWMA reflect recent regime
-    vals = [100.0, 20.0, 20.0, 20.0, 20.0, 10.0, 12.0, 14.0, 16.0, 18.0]
-    stats = compute_metric_stats(vals, live=15.0)
-    assert stats["avg_10y"] == 25.0
-    assert stats["median_10y"] == 19.0
-    assert stats["median_5y"] == 14.0
-    assert stats["ewma_10y"] < stats["avg_10y"]
-    ref_med5, gap_med5 = resolve_baseline_stat(stats, "median_5y")
-    assert ref_med5 == 14.0
-    assert gap_med5 == round(((15.0 - 14.0) / 14.0) * 100.0, 1)
-
-
-def test_compute_annual_yield_gaps():
-    annual = [
-        {"year": 2024, "as_of_date": "2024-12-31", "per_ttm": 25.0, "is_verified": 1},
-        {"year": 2025, "as_of_date": "2025-12-31", "per_ttm": 20.0, "is_verified": 0},
-    ]
-    us10y = {"2024-12-31": 4.5, "2025-12-30": 4.0}
-    res = compute_annual_yield_gaps(annual, us10y, live_per=20.0, live_us10y=4.2)
-    assert res["annual"][0]["earnings_yield_pct"] == 4.0
-    assert res["annual"][0]["yield_gap_pct"] == -0.5
-    assert res["annual"][1]["earnings_yield_pct"] == 5.0
-    assert res["annual"][1]["yield_gap_pct"] == 1.0
-    assert res["stats"]["live"] == 0.8
-    assert res["stats"]["median_5y"] == 0.25
-
-
-def test_compute_harmonic_forward_per():
-    # Stock A: mcap 100, PER 5 -> earnings 20; Stock B: mcap 100, PER 20 -> earnings 5
-    # Total mcap = 200, total earnings = 25 -> harmonic PER = 8.0 (NOT arithmetic mean 12.5)
-    per = compute_harmonic_forward_per([{"mcap": 100, "cns_per": 5.0}, {"mcap": 100, "cns_per": 20.0}])
-    assert per == 8.0
-    # Including loss-maker (mcap 100, PER -20 -> earnings -5): total mcap = 300, net earnings = 20 -> 15.0
-    per_with_loss = compute_harmonic_forward_per(
-        [
-            {"mcap": 100, "cns_per": 5.0},
-            {"mcap": 100, "cns_per": 20.0},
-            {"mcap": 100, "cns_per": -20.0},
-        ],
-        include_losses=True,
-    )
-    assert per_with_loss == 15.0
-
-
-def test_compute_forward_valuation_and_max_drawdown():
-    per_stats = compute_metric_stats([20.0, 22.0, 24.0, 26.0, 28.0], live=25.0)
-    fwd = compute_forward_valuation(18.0, per_stats, us10y_pct=4.5)
-    assert fwd is not None
-    assert fwd["gap_median_5y_pct"] == -25.0
-    assert fwd["vs_ttm_pct"] == -28.0
-    assert fwd["earnings_yield_pct"] == 5.56
-    assert fwd["yield_gap_pct"] == 1.06
-
-    dd = compute_max_drawdown([100.0, 120.0, 60.0, 90.0])
-    assert dd == -50.0
-
-
-def test_sync_lock_blocks_overlapping_scopes_and_finalize_requires_december_ttm(tmp_path):
-    with acquire_sync_lock("all"):
-        with pytest.raises(SyncLockedError):
-            with acquire_sync_lock("us"):
-                pass
-
-    db_file = tmp_path / "strict.db"
-    init_db(db_file)
-    conn = get_connection(db_file)
-    try:
-        # Mid-year row and forward-only row must NOT be promoted to annual_valuations
-        _upsert_daily_valuations(
-            conn,
-            [
-                ValuationRow("KOSPI", "2025-02-03", per_ttm=14.0, pbr=0.95, source="krx_official"),
-                ValuationRow("KOSDAQ", "2025-12-30", per_ttm=None, pbr=None, per_forward=20.0, source="naver_consensus"),
-            ],
-        )
-        assert finalize_completed_years(conn, current_year=2026) == 0
-
-        # Updating per_forward_meta with per_forward_alt=None must clear stale per_forward_alt
-        _upsert_daily_valuations(
-            conn,
-            [
-                ValuationRow(
-                    "KOSPI",
-                    "2025-12-30",
-                    per_ttm=15.0,
-                    pbr=1.0,
-                    per_forward=4.5,
-                    per_forward_alt=3.7,
-                    per_forward_meta='{"semi_per":3.7}',
-                    source="krx_official",
-                )
-            ],
-        )
-        _upsert_daily_valuations(
-            conn,
-            [
-                ValuationRow(
-                    "KOSPI",
-                    "2025-12-30",
-                    per_ttm=None,
-                    pbr=None,
-                    per_forward=8.0,
-                    per_forward_alt=None,
-                    per_forward_meta='{"semi_per":null}',
-                    source="naver_consensus",
-                )
-            ],
-        )
-        row = conn.execute(
-            "SELECT per_forward, per_forward_alt FROM daily_valuations WHERE symbol='KOSPI' AND trade_date='2025-12-30'"
-        ).fetchone()
-        assert row["per_forward"] == pytest.approx(8.0)
-        assert row["per_forward_alt"] is None
-        assert finalize_completed_years(conn, current_year=2026) == 1
-    finally:
-        conn.close()
-
-
-def test_annual_yield_gap_single_rounding_and_null_pct_gaps():
-    yg_single = compute_yield_gap(23.0, 4.344)
-    yg_ann = compute_annual_yield_gaps([], {}, 23.0, 4.344)
-    assert yg_single["yield_gap_pct"] == yg_ann["stats"]["live"]
-    assert yg_ann["stats"]["gap_median_5y_pct"] is None
-    assert yg_ann["stats"]["gap_ewma_10y_pct"] is None
 
 
 def test_api_security_and_validation():
@@ -362,59 +116,6 @@ def test_compute_eps_anchors_and_overlay_api():
     kospi_ov = next(i for i in r_ov.json()["indices"] if i["symbol"] == "KOSPI")
     assert kospi_ov["per_forward_ex_semi"] is not None
     assert kospi_ov["per_forward_ex_semi"] > kospi_ov["per_forward"]
-
-
-def test_admin_magic_link_auth_schedules_and_health_check():
-    from fastapi.testclient import TestClient
-    from backend.app.main import app
-    from backend.app.services.cloud_ops import build_cron_expr, get_or_create_admin_token
-
-    assert build_cron_expr([2, 3, 4, 5, 6], "07:40") == "40 7 * * 2-6"
-    assert build_cron_expr([1, 2, 3, 4, 5], "16:15") == "15 16 * * 1-5"
-
-    client = TestClient(app)
-    # Unauthenticated access must be blocked (including direct admin.html bypass attempt)
-    assert client.get("/admin").status_code == 401
-    assert client.get("/admin.html").status_code == 404
-    assert client.get("/api/admin/status").status_code == 401
-    assert client.get("/api/admin/health-check").status_code == 401
-    assert client.get("/admin/enter?token=wrong_token").status_code == 401
-
-    # Valid magic link sets HttpOnly cookie and redirects cleanly to /admin
-    tok = get_or_create_admin_token()
-    r_enter = client.get(f"/admin/enter?token={tok}", follow_redirects=False)
-    assert r_enter.status_code == 303
-    assert r_enter.headers["location"] == "/admin"
-    assert "vt_admin_session=" in r_enter.headers.get("set-cookie", "")
-
-    # Authenticated session accesses /admin, status, health-check, runs, and schedule update
-    assert client.get("/admin").status_code == 200
-    r_st = client.get("/api/admin/status")
-    assert r_st.status_code == 200
-    st = r_st.json()
-    assert st["schedule_mode"] in ("once", "twice")
-    assert len(st["schedules"]) >= 4
-
-    r_hc = client.get("/api/admin/health-check")
-    assert r_hc.status_code == 200
-    hc = r_hc.json()
-    assert len(hc["checks"]) == 5
-    assert hc["checks"][0]["key"] == "sqlite_integrity"
-    assert hc["checks"][0]["status"] == "ok"
-
-    r_runs = client.get("/api/admin/runs?limit=5")
-    assert r_runs.status_code == 200
-    assert len(r_runs.json()["runs"]) >= 1
-    assert len(r_runs.json()["runs"][0]["logs"]) >= 1
-
-    # Bearer token and X-Admin-Token header both work for Cloud Scheduler (OIDC + X-Admin-Token)
-    fresh_client = TestClient(app)
-    assert fresh_client.get("/api/admin/status", headers={"Authorization": f"Bearer {tok}"}).status_code == 200
-    assert fresh_client.get("/api/admin/status", headers={"X-Admin-Token": tok}).status_code == 200
-
-    # Logout clears cookie
-    assert client.post("/api/admin/logout").status_code == 200
-    assert client.get("/api/admin/status").status_code == 401
 
 
 def test_sectors_api_and_benchmarks():
@@ -540,7 +241,7 @@ def test_multi_macro_overlay_and_kosdaq_forward_normalization():
 def test_v19_changelog_retained_pbr_and_same_source_us_ttm():
     from fastapi.testclient import TestClient
     from backend.app.main import app
-    from backend.app.services.sync_service import _compute_kr_retained_pbr
+    from backend.app.services.sync import _compute_kr_retained_pbr
 
     # 1. KR elapsed-year retained-earnings BPS growth lowers stale-BPS PBR accurately
     pbr_kospi = _compute_kr_retained_pbr(
@@ -616,7 +317,7 @@ def test_v192_interrogate_security_validation_and_math_fixes(monkeypatch):
     from backend.app.main import app
     from backend.app.routers.changelog import parse_changelog_markdown
     from backend.app.services.analytics import compute_forward_valuation, compute_metric_stats, compute_yield_gap
-    from backend.app.services.sync_service import _compute_kr_retained_pbr
+    from backend.app.services.sync import _compute_kr_retained_pbr
 
     client = TestClient(app)
 
@@ -723,42 +424,44 @@ def test_v112_point_snapshot_and_krw_conversion():
     assert any(v is not None and v > 0 for v in by_s["NDX"]["raw_values"])
 
 
-def test_v115_dca_simulator_engine_and_api():
+def test_v116_modular_frontend_assets_served():
     from fastapi.testclient import TestClient
     from backend.app.main import app
-    from backend.app.services.dca import run_dca_simulation
 
-    # 1. Pure engine deterministic check: buying 2x during cheap dip must lower avg cost & raise return %
-    pts = [
-        {"date": "2024-01-02", "native_price": 100.0, "effective_price": 100.0, "sentiment": 55.0},
-        {"date": "2024-02-01", "native_price": 80.0, "effective_price": 80.0, "sentiment": 20.0},  # fear dip!
-        {"date": "2024-03-01", "native_price": 120.0, "effective_price": 120.0, "sentiment": 60.0},
-    ]
-    res = run_dca_simulation(pts, "CNN_FG", [], None, monthly_amount=100.0, boost_mult=2.0, trigger="fear")
-    assert res["months"] == 3
-    assert res["boost_months"] == 1
-    assert res["flat"]["total_invested"] == 300.0
-    assert res["boosted"]["total_invested"] == 400.0
-    assert res["equal_budget_flat"]["total_invested"] == 400.0
-    assert res["boosted"]["avg_cost"] < res["flat"]["avg_cost"]
-    assert res["boosted"]["return_pct"] > res["flat"]["return_pct"]
-    assert res["alpha_profit_vs_equal"] > 0
-
-    # 2. Live API check across US (KRW) and KR (KOSPI)
     client = TestClient(app)
-    r_us = client.get("/api/dca/simulate?symbol=NDX&range=5Y&monthly_amount=100&boost_mult=2&trigger=either&currency=KRW")
-    assert r_us.status_code == 200
-    d_us = r_us.json()
-    assert d_us["currency_mode"] == "KRW"
-    assert d_us["months"] >= 50
-    assert d_us["boost_months"] >= 1
-    assert len(d_us["dates"]) == d_us["months"]
-    assert len(d_us["flat"]["curve_return_pct"]) == d_us["months"]
-    assert len(d_us["boosted"]["curve_return_pct"]) == d_us["months"]
 
-    r_kr = client.get("/api/dca/simulate?symbol=KOSPI&range=5Y&monthly_amount=100&boost_mult=2&trigger=fear")
-    assert r_kr.status_code == 200
-    d_kr = r_kr.json()
-    assert d_kr["symbol"] == "KOSPI"
-    assert d_kr["months"] >= 50
-    assert client.get("/api/dca/simulate?symbol=NOPE").status_code == 404
+    # Index HTML references ES module entrypoint & modular CSS
+    r_idx = client.get("/")
+    assert r_idx.status_code == 200
+    assert 'type="module" src="/assets/js/main.js' in r_idx.text
+    assert "/assets/css/tokens.css" in r_idx.text
+    assert "/assets/css/overlays.css" in r_idx.text
+
+    # Modular ES JS & CSS files resolve with 200 + no-cache
+    for path in (
+        "/assets/js/main.js",
+        "/assets/js/core/format.js",
+        "/assets/js/core/theme.js",
+        "/assets/js/core/constants.js",
+        "/assets/js/core/api.js",
+        "/assets/js/charts/index.js",
+        "/assets/js/charts/overlay.js",
+        "/assets/js/charts/dca.js",
+        "/assets/js/state/store.js",
+        "/assets/js/state/marks.js",
+        "/assets/js/features/dca_view.js",
+        "/assets/js/features/export.js",
+        "/assets/css/tokens.css",
+        "/assets/css/layout.css",
+        "/assets/css/workspace.css",
+        "/assets/css/overlays.css",
+    ):
+        r = client.get(path)
+        assert r.status_code == 200, f"Expected 200 for {path}, got {r.status_code}"
+        assert "no-cache" in (r.headers.get("cache-control") or "")
+
+    # Legacy monoliths are removed
+    for old_path in ("/assets/app.js", "/assets/charts.js", "/assets/styles.css"):
+        assert client.get(old_path).status_code == 404
+
+

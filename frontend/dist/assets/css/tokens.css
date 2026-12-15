@@ -1,0 +1,146 @@
+/* ValueTemp — Kyoto Cedar & Sumi (Light & Dark) */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F2EFE7;
+  --surface: #FCFBF7;
+  --surface-alt: #E9E3D7;
+  --border: #D6CEC0;
+  --border-strong: #2A6049;
+  --text: #1E2420;
+  --text-muted: #565E57;
+  --accent: #2A6049;
+  --accent-soft: rgba(42, 96, 73, 0.11);
+  --accent-fg: #FCFBF7;
+  --cheap: #2A6049;
+  --cheap-soft: rgba(42, 96, 73, 0.12);
+  --expensive: #A83E1C;
+  --expensive-soft: rgba(168, 62, 28, 0.10);
+  --warn: #805712;
+  --warn-soft: rgba(128, 87, 18, 0.11);
+  --macro: #007A8C;
+  --macro-soft: rgba(0, 122, 140, 0.12);
+  --kr-up: #A83E1C;
+  --kr-down: #2E5B7C;
+  --us-up: #2A6049;
+  --us-down: #A83E1C;
+  --shadow: 0 1px 2px rgba(30, 36, 32, 0.05);
+  --shadow-pop: 0 10px 28px rgba(30, 36, 32, 0.16);
+  --chart-sent: #262421;
+  --chart-macro: #007A8C;
+  --chart-avg10: #2A6049;
+  --chart-avg5: #8A5E14;
+  --chart-sigma: rgba(42, 96, 73, 0.10);
+  --chart-bar: #CFC6B6;
+  --chart-fear-band: rgba(42, 96, 73, 0.10);
+  --chart-greed-band: rgba(185, 75, 39, 0.10);
+  --chart-grid: #E4DDD0;
+  --font-display: 'Spectral', 'Noto Serif KR', Georgia, serif;
+  --font-body: 'Work Sans', 'Noto Sans KR', system-ui, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, monospace;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-pill: 999px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151816;
+  --surface: #1D221F;
+  --surface-alt: #262D28;
+  --border: #343E37;
+  --border-strong: #6DC19B;
+  --text: #ECE7DC;
+  --text-muted: #A5ADA4;
+  --accent: #6DC19B;
+  --accent-soft: rgba(109, 193, 155, 0.16);
+  --accent-fg: #101B15;
+  --cheap: #6DC19B;
+  --cheap-soft: rgba(109, 193, 155, 0.16);
+  --expensive: #E7825E;
+  --expensive-soft: rgba(231, 130, 94, 0.16);
+  --warn: #DEB25C;
+  --warn-soft: rgba(222, 178, 92, 0.16);
+  --macro: #22D3EE;
+  --macro-soft: rgba(34, 211, 238, 0.16);
+  --kr-up: #E7825E;
+  --kr-down: #76AED6;
+  --us-up: #6DC19B;
+  --us-down: #E7825E;
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
+  --shadow-pop: 0 14px 34px rgba(0, 0, 0, 0.55);
+  --chart-sent: #EDE7D9;
+  --chart-macro: #22D3EE;
+  --chart-avg10: #6DC19B;
+  --chart-avg5: #DEB25C;
+  --chart-sigma: rgba(109, 193, 155, 0.13);
+  --chart-bar: #3E4A42;
+  --chart-fear-band: rgba(109, 193, 155, 0.11);
+  --chart-greed-band: rgba(231, 130, 94, 0.11);
+  --chart-grid: #2A322C;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+button, select {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+.page-shell {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+}
+

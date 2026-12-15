@@ -451,7 +451,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>
+  <script type="module">
+    import { esc } from "/assets/js/core/format.js?v=20261215n";
+
     const DAYS = [
       { k: 1, label: "월" },
       { k: 2, label: "화" },
@@ -474,14 +476,6 @@
       showRawJson: false,
       pollTimer: null
     };
-
-    function esc(v) {
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
