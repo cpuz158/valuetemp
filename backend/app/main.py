@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import FRONTEND_DIST_DIR
 from .db import init_db
-from .routers import admin, changelog, overview, sectors, series, sync, valuations
+from .routers import admin, changelog, dca, overview, sectors, series, sync, valuations
 from .services.cloud_ops import get_or_create_admin_token, restore_db_from_gcs_if_needed
 
 
@@ -34,6 +34,7 @@ app.add_middleware(
 
 app.include_router(admin.router)
 app.include_router(changelog.router)
+app.include_router(dca.router)
 app.include_router(overview.router)
 app.include_router(sectors.router)
 app.include_router(series.router)

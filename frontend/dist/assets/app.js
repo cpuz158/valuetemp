@@ -2,6 +2,9 @@
 
 (function () {
   const Charts = window.ValueTempCharts;
+  const Marks = window.ValueTempMarks;
+  const Export = window.ValueTempExport;
+  const Dca = window.ValueTempDca;
 
   // Consistent 15px stroke-1.75 authored SVG icons (zero emoji)
   const MACRO_ICONS = {
@@ -150,7 +153,7 @@
   const VALID_OVERLAYS = new Set(["sentiment", "CNN_FG", "VKOSPI", "FEDFUNDS", "WTI", "USDKRW", "US10Y", "HY_OAS", "DXY", "US10Y2Y"]);
   const MACRO_STRIP_KEYS = new Set(["WTI", "USDKRW", "US10Y", "HY_OAS", "DXY", "US10Y2Y"]);
   const VALID_RANGES = new Set(["3M", "6M", "1Y", "3Y", "5Y", "10Y", "ALL"]);
-  const VALID_TABS = new Set(["overlay", "valuations", "compare", "sectors"]);
+  const VALID_TABS = new Set(["overlay", "valuations", "compare", "sectors", "dca"]);
   const VALID_BASELINES = new Set(["median_5y", "median_10y", "ewma_10y", "mean_10y"]);
   const VALID_CHART_TYPES = new Set(["line", "scatter", "dot-trend"]);
   const VALID_VAL_METRICS = new Set(["per", "pbr", "yield_gap"]);
@@ -261,6 +264,13 @@
     sectorSortKey: "gap_pct",
     sectorSortDir: "asc",
     sectorData: null,
+    dcaSymbol: "NDX",
+    dcaRange: "5Y",
+    dcaMonthly: 100,
+    dcaMult: 2,
+    dcaTrigger: "either",
+    dcaKrw: true,
+    dcaData: null,
     watchRules: loadWatchRules(),
     watchPanelOpen: false,
     chartMarks: [],
@@ -1493,12 +1503,34 @@
     document.getElementById("pane-compare").classList.toggle("hidden", state.chartTab !== "compare");
     const paneSec = document.getElementById("pane-sectors");
     if (paneSec) paneSec.classList.toggle("hidden", state.chartTab !== "sectors");
+    const paneDca = document.getElementById("pane-dca");
+    if (paneDca) paneDca.classList.toggle("hidden", state.chartTab !== "dca");
 
     document.getElementById("controls-overlay").classList.toggle("hidden", state.chartTab !== "overlay");
     document.getElementById("controls-valuations").classList.toggle("hidden", state.chartTab !== "valuations");
     document.getElementById("controls-compare").classList.toggle("hidden", state.chartTab !== "compare");
     const ctrlSec = document.getElementById("controls-sectors");
     if (ctrlSec) ctrlSec.classList.toggle("hidden", state.chartTab !== "sectors");
+    const ctrlDca = document.getElementById("controls-dca");
+    if (ctrlDca) ctrlDca.classList.toggle("hidden", state.chartTab !== "dca");
+
+    const dcaSymEl = document.getElementById("dca-symbol-select");
+    if (dcaSymEl) dcaSymEl.value = state.dcaSymbol;
+    document.querySelectorAll("[data-dca-range]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.dcaRange === state.dcaRange));
+    });
+    document.querySelectorAll("[data-dca-mult]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.dcaMult) === Number(state.dcaMult)));
+    });
+    document.querySelectorAll("[data-dca-trigger]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.dcaTrigger === state.dcaTrigger));
+    });
+    const dcaKrwBtn = document.getElementById("dca-krw-toggle");
+    if (dcaKrwBtn) {
+      const isDcaUs = state.dcaSymbol !== "KOSPI" && state.dcaSymbol !== "KOSDAQ";
+      dcaKrwBtn.classList.toggle("hidden", !isDcaUs);
+      dcaKrwBtn.setAttribute("aria-pressed", String(state.dcaKrw && isDcaUs));
+    }
 
     document.querySelectorAll("[data-sector-tier]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.sectorTier === state.sectorTier));
@@ -1672,6 +1704,15 @@
         if (reqId !== activeTabReqSeq) return;
         state.sectorData = sData;
         renderSectorSection();
+      } else if (state.chartTab === "dca") {
+        const dcaCur = state.dcaKrw ? "KRW" : "NATIVE";
+        const dData = await apiGet(
+          `/api/dca/simulate?symbol=${encodeURIComponent(state.dcaSymbol)}&range=${encodeURIComponent(state.dcaRange)}&monthly_amount=${encodeURIComponent(state.dcaMonthly)}&boost_mult=${encodeURIComponent(state.dcaMult)}&trigger=${encodeURIComponent(state.dcaTrigger)}&currency=${dcaCur}&baseline=${encodeURIComponent(state.baseline)}`
+        );
+        if (reqId !== activeTabReqSeq) return;
+        state.dcaData = dData;
+        if (Dca) Dca.render(dData);
+        syncUrlFromState();
       } else {
         const mData = await apiGet(`/api/matrix?metric=${state.matrixMetric}&baseline=${state.baseline}`);
         if (reqId !== activeTabReqSeq) return;
@@ -2088,50 +2129,9 @@
     }, 2800);
   }
 
-  function normalizeSnapshot(raw) {
-    if (!raw || typeof raw !== "object") return null;
-    const numOrNull = (v) => (v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
-    const out = {
-      sentiment_key: raw.sentiment_key ? String(raw.sentiment_key) : null,
-      sentiment_value: numOrNull(raw.sentiment_value),
-      sentiment_label: raw.sentiment_label ? String(raw.sentiment_label) : null,
-      us10y: numOrNull(raw.us10y),
-      wti: numOrNull(raw.wti),
-      usdkrw: numOrNull(raw.usdkrw),
-      implied_per: numOrNull(raw.implied_per)
-    };
-    const hasAny =
-      out.sentiment_value !== null ||
-      out.us10y !== null ||
-      out.wti !== null ||
-      out.usdkrw !== null ||
-      out.implied_per !== null;
-    return hasAny ? out : null;
-  }
-
-  function normalizeMarkItem(raw) {
-    if (!raw || typeof raw !== "object") return null;
-    const sym = String(raw.symbol || "").toUpperCase();
-    const dt = String(raw.date || "").slice(0, 10);
-    if (!VALID_MARK_SYMS.has(sym) || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) return null;
-    const type = VALID_MARK_TYPES.has(raw.type) ? raw.type : "memo";
-    const numPrice = raw.price !== null && raw.price !== undefined && raw.price !== "" ? Number(raw.price) : null;
-    const price = numPrice !== null && Number.isFinite(numPrice) && numPrice > 0 ? Number(numPrice.toFixed(4)) : null;
-    const numWeight = raw.weight !== null && raw.weight !== undefined && raw.weight !== "" ? Number(raw.weight) : 1;
-    const weight = Number.isFinite(numWeight) && numWeight > 0 ? Number(numWeight.toFixed(4)) : 1;
-    return {
-      id: String(raw.id || `mk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
-      symbol: sym,
-      date: dt,
-      price,
-      weight,
-      type,
-      memo: String(raw.memo || "").trim().slice(0, 300),
-      snapshot: normalizeSnapshot(raw.snapshot),
-      createdAt: raw.createdAt || new Date().toISOString(),
-      updatedAt: raw.updatedAt || new Date().toISOString()
-    };
-  }
+  const normalizeSnapshot = (raw) => Marks.normalizeSnapshot(raw);
+  const normalizeMarkItem = (raw) => Marks.normalizeItem(raw);
+  const formatSnapshotChipsHtml = (snap) => Marks.formatSnapshotChipsHtml(snap);
 
   async function fetchPointSnapshot(symbol, date) {
     const key = `${symbol}:${date}`;
@@ -2159,29 +2159,6 @@
     }
   }
 
-  function formatSnapshotChipsHtml(snap) {
-    if (!snap) return "";
-    const parts = [];
-    if (snap.sentiment_value !== null && snap.sentiment_value !== undefined) {
-      const sLbl = snap.sentiment_key === "VKOSPI" ? "VKOSPI" : "F&G";
-      parts.push(`${sLbl} ${snap.sentiment_value}`);
-    }
-    if (snap.implied_per !== null && snap.implied_per !== undefined) {
-      parts.push(`PER ${snap.implied_per}x`);
-    }
-    if (snap.us10y !== null && snap.us10y !== undefined) {
-      parts.push(`10Y ${snap.us10y}%`);
-    }
-    if (snap.wti !== null && snap.wti !== undefined) {
-      parts.push(`WTI $${snap.wti}`);
-    }
-    if (snap.usdkrw !== null && snap.usdkrw !== undefined) {
-      parts.push(`환율 ${Math.round(snap.usdkrw).toLocaleString("en-US")}원`);
-    }
-    if (!parts.length) return "";
-    return `<div class="mark-item-snap tabular">${parts.map((p) => `<span class="mark-snap-chip">${esc(p)}</span>`).join("")}</div>`;
-  }
-
   function lookupLatestFx() {
     if (state.overlayData && state.overlayData.fx_latest > 0) return Number(state.overlayData.fx_latest);
     if (state.overview && Array.isArray(state.overview.macros)) {
@@ -2191,156 +2168,17 @@
     return null;
   }
 
-  function computeAccountMddForMarks(symbol, entryMarks, useKrw, latestFx, overlayData) {
-    if (!overlayData || !Array.isArray(overlayData.dates) || !overlayData.dates.length || !entryMarks.length) {
-      return { myMddPct: null, indexMddPct: null };
-    }
-    const dates = overlayData.dates;
-    let seriesPrices = null;
-    if (!overlayData.isMulti && overlayData.symbol === symbol) {
-      seriesPrices = overlayData.prices;
-    } else if (overlayData.isMulti && Array.isArray(overlayData.series)) {
-      const ser = overlayData.series.find((s) => s.symbol === symbol);
-      if (ser) {
-        seriesPrices = useKrw && Array.isArray(ser.krw_values) ? ser.krw_values : ser.raw_values;
-      }
-    }
-    if (!Array.isArray(seriesPrices) || seriesPrices.length !== dates.length) {
-      return { myMddPct: null, indexMddPct: null };
-    }
-
-    const dtIdxMap = new Map();
-    dates.forEach((d, i) => dtIdxMap.set(d, i));
-
-    const sorted = entryMarks
-      .map((mk) => {
-        const w = mk.weight && mk.weight > 0 ? Number(mk.weight) : 1;
-        let unitPrice = Number(mk.price);
-        if (useKrw) {
-          let fxAt = mk.snapshot && mk.snapshot.usdkrw > 0 ? Number(mk.snapshot.usdkrw) : null;
-          if (!fxAt && Array.isArray(overlayData.fx_values) && dtIdxMap.has(mk.date)) {
-            const fv = overlayData.fx_values[dtIdxMap.get(mk.date)];
-            if (fv > 0) fxAt = Number(fv);
-          }
-          if (!fxAt) fxAt = latestFx;
-          if (!fxAt) return null;
-          unitPrice = unitPrice * fxAt;
-        }
-        return { date: mk.date, unitPrice, w };
-      })
-      .filter(Boolean)
-      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-
-    if (!sorted.length) return { myMddPct: null, indexMddPct: null };
-
-    const firstDate = sorted[0].date;
-    let startIdx = dates.findIndex((d) => d >= firstDate);
-    if (startIdx < 0) return { myMddPct: null, indexMddPct: null };
-
-    let ptr = 0;
-    let cumCost = 0;
-    let cumWeight = 0;
-    let peakEquity = 1.0;
-    let myMdd = 0;
-    let idxPeak = -Infinity;
-    let idxMdd = 0;
-
-    for (let i = startIdx; i < dates.length; i++) {
-      const d = dates[i];
-      while (ptr < sorted.length && sorted[ptr].date <= d) {
-        cumCost += sorted[ptr].unitPrice * sorted[ptr].w;
-        cumWeight += sorted[ptr].w;
-        ptr++;
-      }
-      const px = seriesPrices[i];
-      if (cumWeight <= 0 || cumCost <= 0 || px === null || px === undefined || !Number.isFinite(Number(px)) || Number(px) <= 0) {
-        continue;
-      }
-      const pVal = Number(px);
-      const avgC = cumCost / cumWeight;
-      const equity = pVal / avgC;
-      if (equity > peakEquity) peakEquity = equity;
-      const dd = ((equity - peakEquity) / peakEquity) * 100;
-      if (dd < myMdd) myMdd = dd;
-
-      if (pVal > idxPeak) idxPeak = pVal;
-      const idd = idxPeak > 0 ? ((pVal - idxPeak) / idxPeak) * 100 : 0;
-      if (idd < idxMdd) idxMdd = idd;
-    }
-
-    return {
-      myMddPct: Number(myMdd.toFixed(1)),
-      indexMddPct: idxPeak > 0 ? Number(idxMdd.toFixed(1)) : null
-    };
-  }
-
   function computeBuyAverageCost(symbol, asKrw = false, fxLatestOverride = null, overlayData = null) {
-    const buys = state.chartMarks.filter((m) => m.symbol === symbol && m.type === "buy" && m.price && m.price > 0);
-    const allTargets = state.chartMarks.filter(
-      (m) => m.symbol === symbol && (m.type === "buy" || m.type === "memo") && m.price && m.price > 0
-    );
-    const cohort = buys.length >= 2 ? buys : allTargets.length >= 2 ? allTargets : [];
-    if (cohort.length < 2) return null;
-
-    const mode = buys.length >= 2 ? "buy" : "target";
-    const label = mode === "buy" ? "매수 평단" : "타점 평단";
-    const isUs = symbol !== "KOSPI" && symbol !== "KOSDAQ";
-    const useKrw = Boolean(asKrw && isUs);
-    const latestFx = fxLatestOverride || lookupLatestFx();
-    const dateIdxMap = new Map();
-    if (overlayData && Array.isArray(overlayData.dates)) {
-      overlayData.dates.forEach((d, i) => dateIdxMap.set(d, i));
-    }
-
-    let totalCost = 0;
-    let totalWeight = 0;
-    for (const mk of cohort) {
-      const w = mk.weight && mk.weight > 0 ? Number(mk.weight) : 1;
-      let unitPrice = Number(mk.price);
-      if (useKrw) {
-        let fxAt = mk.snapshot && mk.snapshot.usdkrw > 0 ? Number(mk.snapshot.usdkrw) : null;
-        if (!fxAt && overlayData && Array.isArray(overlayData.fx_values) && dateIdxMap.has(mk.date)) {
-          const fv = overlayData.fx_values[dateIdxMap.get(mk.date)];
-          if (fv > 0) fxAt = Number(fv);
-        }
-        if (!fxAt) fxAt = latestFx;
-        if (!fxAt) return null;
-        unitPrice = unitPrice * fxAt;
-      }
-      totalCost += unitPrice * w;
-      totalWeight += w;
-    }
-    if (totalWeight <= 0) return null;
-    const avgCost = totalCost / totalWeight;
-    const latestClose = lookupLatestClose(symbol);
-    let latestVal = latestClose;
-    if (useKrw && latestClose && latestFx) latestVal = latestClose * latestFx;
-    const returnPct = latestVal && avgCost > 0 ? ((latestVal - avgCost) / avgCost) * 100 : null;
-    const mddStats = computeAccountMddForMarks(symbol, cohort, useKrw, latestFx, overlayData);
-    return {
-      symbol,
-      mode,
-      label,
-      value: Number(avgCost.toFixed(2)),
-      count: cohort.length,
-      totalWeight: Number(totalWeight.toFixed(2)),
-      returnPct: returnPct !== null ? Number(returnPct.toFixed(1)) : null,
-      myMddPct: mddStats.myMddPct,
-      indexMddPct: mddStats.indexMddPct,
-      isKrw: useKrw
-    };
+    return Marks.computeAverageCost(state.chartMarks, symbol, {
+      asKrw,
+      latestFx: fxLatestOverride || lookupLatestFx(),
+      latestClose: lookupLatestClose(symbol),
+      overlayData
+    });
   }
 
   function loadChartMarks() {
-    try {
-      const raw = localStorage.getItem(CHART_MARKS_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.map(normalizeMarkItem).filter(Boolean);
-    } catch (_err) {
-      return [];
-    }
+    return Marks.loadAll();
   }
 
   function saveChartMarks() {
@@ -3095,7 +2933,9 @@
     if (state.chartTab === "overlay") renderOverlaySection();
     else if (state.chartTab === "valuations") renderValuationSection();
     else if (state.chartTab === "sectors") renderSectorSection();
-    else renderCompareSection();
+    else if (state.chartTab === "dca") {
+      if (state.dcaData && Dca) Dca.render(state.dcaData);
+    } else renderCompareSection();
   }
 
   const STYLE_LABELS = {
@@ -3814,9 +3654,121 @@
       await loadAndRenderActiveTab();
     });
 
-    document.getElementById("toggle-fedfunds").addEventListener("click", async () => {
-      await toggleOverlayKey("FEDFUNDS");
+    const fedToggleEl = document.getElementById("toggle-fedfunds");
+    if (fedToggleEl) {
+      fedToggleEl.addEventListener("click", async () => {
+        await toggleOverlayKey("FEDFUNDS");
+      });
+    }
+
+    // Tools dropdown menu (consolidated utility controls)
+    const toolsBtn = document.getElementById("tools-menu-btn");
+    const toolsPop = document.getElementById("tools-menu-popover");
+    const closeToolsMenu = () => {
+      if (toolsPop) toolsPop.classList.add("hidden");
+      if (toolsBtn) toolsBtn.setAttribute("aria-expanded", "false");
+    };
+    if (toolsBtn && toolsPop) {
+      toolsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = toolsPop.classList.contains("hidden");
+        toolsPop.classList.toggle("hidden", !willOpen);
+        toolsBtn.setAttribute("aria-expanded", String(willOpen));
+      });
+      toolsPop.addEventListener("click", () => closeToolsMenu());
+      document.addEventListener("click", (e) => {
+        if (!toolsPop.classList.contains("hidden") && !e.target.closest(".tools-menu-wrap")) {
+          closeToolsMenu();
+        }
+      });
+    }
+
+    // High-DPI chart screenshot export (Clipboard copy & PNG file download)
+    const flashBtnLabel = (btn, msg) => {
+      const sp = btn.querySelector("span");
+      const orig = sp ? sp.textContent : btn.textContent;
+      if (sp) sp.textContent = msg;
+      else btn.textContent = msg;
+      setTimeout(() => {
+        if (sp) sp.textContent = orig;
+        else btn.textContent = orig;
+      }, 1800);
+    };
+    const captureCopyBtn = document.getElementById("capture-copy-btn");
+    if (captureCopyBtn && Export) {
+      captureCopyBtn.addEventListener("click", async () => {
+        try {
+          const res = await Export.copyToClipboard(state.chartTab);
+          flashBtnLabel(captureCopyBtn, res.mode === "clipboard" ? "복사됨" : "PNG 저장됨");
+        } catch (err) {
+          showError(`차트 복사 실패: ${err.message}`);
+        }
+      });
+    }
+    const capturePngBtn = document.getElementById("capture-png-btn");
+    if (capturePngBtn && Export) {
+      capturePngBtn.addEventListener("click", async () => {
+        try {
+          await Export.savePng(state.chartTab);
+          flashBtnLabel(capturePngBtn, "저장됨");
+        } catch (err) {
+          showError(`PNG 저장 실패: ${err.message}`);
+        }
+      });
+    }
+
+    // DCA Simulator controls
+    const dcaSymSel = document.getElementById("dca-symbol-select");
+    if (dcaSymSel) {
+      dcaSymSel.addEventListener("change", async () => {
+        state.dcaSymbol = dcaSymSel.value;
+        renderToolbarState();
+        await loadAndRenderActiveTab();
+      });
+    }
+    document.querySelectorAll("[data-dca-range]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        state.dcaRange = btn.dataset.dcaRange;
+        renderToolbarState();
+        await loadAndRenderActiveTab();
+      });
     });
+    document.querySelectorAll("[data-dca-mult]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        state.dcaMult = Number(btn.dataset.dcaMult) || 2;
+        renderToolbarState();
+        await loadAndRenderActiveTab();
+      });
+    });
+    document.querySelectorAll("[data-dca-trigger]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        state.dcaTrigger = btn.dataset.dcaTrigger;
+        renderToolbarState();
+        await loadAndRenderActiveTab();
+      });
+    });
+    const dcaMonthlyEl = document.getElementById("dca-monthly-input");
+    if (dcaMonthlyEl) {
+      let dcaTimer = null;
+      dcaMonthlyEl.addEventListener("input", () => {
+        clearTimeout(dcaTimer);
+        dcaTimer = setTimeout(async () => {
+          const v = Number(dcaMonthlyEl.value);
+          if (Number.isFinite(v) && v >= 10 && v <= 100000) {
+            state.dcaMonthly = v;
+            await loadAndRenderActiveTab();
+          }
+        }, 280);
+      });
+    }
+    const dcaKrwBtn = document.getElementById("dca-krw-toggle");
+    if (dcaKrwBtn) {
+      dcaKrwBtn.addEventListener("click", async () => {
+        state.dcaKrw = !state.dcaKrw;
+        renderToolbarState();
+        await loadAndRenderActiveTab();
+      });
+    }
 
     document.querySelectorAll("[data-range]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -4286,7 +4238,9 @@
           if (state.chartTab === "overlay") renderOverlaySection();
           else if (state.chartTab === "valuations") renderValuationSection();
           else if (state.chartTab === "sectors") renderSectorSection();
-          else renderCompareSection();
+          else if (state.chartTab === "dca") {
+            if (state.dcaData && Dca) Dca.render(state.dcaData);
+          } else renderCompareSection();
         } else {
           Charts.resizeAll();
         }

@@ -2737,6 +2737,134 @@ select:focus-visible,
   opacity: 0.45;
   cursor: default;
 }
+
+/* Tools dropdown menu (v1.15 toolbar consolidation) */
+.tools-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.tools-menu-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 186px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tools-menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tools-menu-item:hover {
+  background: var(--surface-alt);
+}
+.tools-menu-item.is-danger {
+  color: var(--expensive);
+}
+.tools-menu-sep {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 6px;
+}
+
+/* Chart Screenshot Actions */
+.toolbar-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.chart-capture-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.capture-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* DCA Backtest Simulator */
+.dca-amount-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.dca-amount-input {
+  width: 62px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: right;
+  outline: none;
+}
+.dca-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.dca-kpi-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dca-kpi-card.is-accent {
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+}
+.dca-kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.dca-kpi-main {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.dca-kpi-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+@media (max-width: 780px) {
+  .dca-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 640px) {
   .mdd-canvas {
     height: 132px;

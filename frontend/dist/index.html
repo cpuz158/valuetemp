@@ -33,10 +33,13 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261215l" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215m" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261215l" defer></script>
-    <script src="/assets/app.js?v=20261215l" defer></script>
+    <script src="/assets/charts.js?v=20261215m" defer></script>
+    <script src="/assets/marks.js?v=20261215m" defer></script>
+    <script src="/assets/export.js?v=20261215m" defer></script>
+    <script src="/assets/dca.js?v=20261215m" defer></script>
+    <script src="/assets/app.js?v=20261215m" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -104,13 +107,19 @@
           <p id="daily-brief-text" class="brief-text">시장 데이터를 요약하는 중입니다...</p>
         </div>
         <div class="brief-actions">
-          <button id="criteria-btn" type="button" class="btn compact" title="현행 PER · +12M 선행 · ROE-PBR · 매크로 위험구간 산출 기준 보기">적정가 기준</button>
-          <button id="changelog-btn" type="button" class="btn compact" title="ValueTemp 주요 변경 이력(changes.md) 보기">변경사항</button>
           <button id="watch-rules-btn" type="button" class="btn compact" aria-expanded="false" aria-controls="watch-rules-panel">
             <span id="watch-hit-count">관심 기준</span>
           </button>
-          <button id="copy-link-btn" type="button" class="btn compact" title="현재 선택 상태를 URL로 복사">링크 복사</button>
-          <button id="reset-user-data-btn" type="button" class="btn compact mark-delete-btn" title="이 브라우저에 저장된 내 타점·관심 기준·화면 설정을 모두 초기화">내 데이터 초기화</button>
+          <div class="tools-menu-wrap">
+            <button id="tools-menu-btn" type="button" class="btn compact" aria-expanded="false" aria-haspopup="menu" aria-controls="tools-menu-popover">도구 ▾</button>
+            <div id="tools-menu-popover" class="tools-menu-popover hidden" role="menu">
+              <button id="criteria-btn" type="button" class="tools-menu-item" role="menuitem" title="현행 PER · +12M 선행 · ROE-PBR · 매크로 위험구간 산출 기준 보기">적정가 · 매크로 기준</button>
+              <button id="changelog-btn" type="button" class="tools-menu-item" role="menuitem" title="ValueTemp 주요 변경 이력(changes.md) 보기">변경사항 (Changelog)</button>
+              <button id="copy-link-btn" type="button" class="tools-menu-item" role="menuitem" title="현재 선택 상태를 URL로 복사">현재 화면 링크 복사</button>
+              <hr class="tools-menu-sep" />
+              <button id="reset-user-data-btn" type="button" class="tools-menu-item is-danger" role="menuitem" title="이 브라우저에 저장된 내 타점·관심 기준·화면 설정을 모두 초기화">내 저장 데이터 초기화</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -279,6 +288,17 @@
               <button id="tab-valuations" type="button" class="view-btn" role="tab" data-chart-tab="valuations" aria-controls="pane-valuations" aria-selected="false">연말 10년 밸류·일드갭</button>
               <button id="tab-compare" type="button" class="view-btn" role="tab" data-chart-tab="compare" aria-controls="pane-compare" aria-selected="false">4사분면 매트릭스 &amp; 스코어카드</button>
               <button id="tab-sectors" type="button" class="view-btn" role="tab" data-chart-tab="sectors" aria-controls="pane-sectors" aria-selected="false">S&amp;P 500 섹터 분석</button>
+              <button id="tab-dca" type="button" class="view-btn" role="tab" data-chart-tab="dca" aria-controls="pane-dca" aria-selected="false">적립식 백테스트</button>
+            </div>
+            <div class="chart-capture-actions" aria-label="차트 이미지 캡처">
+              <button id="capture-copy-btn" type="button" class="btn compact capture-btn" title="현재 차트 이미지를 고해상도로 클립보드에 복사">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>복사</span>
+              </button>
+              <button id="capture-png-btn" type="button" class="btn compact capture-btn" title="현재 차트를 고해상도 PNG 파일로 저장">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>PNG</span>
+              </button>
             </div>
           </div>
 
@@ -321,7 +341,6 @@
                   <button type="button" class="seg-btn" data-fair-metric="per" aria-pressed="true" title="이익(PER) 기준 적정가 · 미국 지수 및 코스피 상단 목표">PER</button>
                   <button type="button" class="seg-btn" data-fair-metric="pbr" aria-pressed="false" title="순자산(PBR) 기준 적정가 · 코스피 바닥 안전마진 확인">PBR</button>
                 </div>
-                <button id="toggle-fedfunds" type="button" class="toggle-btn" aria-pressed="false" title="미국 연준 기준금리(FOMC 상단)를 차트 우측 축에 계단형으로 중첩">미국 기준금리</button>
                 <button id="toggle-krw" type="button" class="toggle-btn" aria-pressed="false" title="미국 지수에 당일 원/달러 환율(USDKRW)을 곱해 한국 투자자 원화 환산 수익률로 표시">원화 환산</button>
                 <button id="toggle-mdd" type="button" class="toggle-btn" aria-pressed="false" title="메인 차트 아래에 고점 대비 낙폭(MDD · Underwater) 동기화 차트를 표시">MDD 보기</button>
                 <button id="toggle-log" type="button" class="toggle-btn" aria-pressed="false">로그 축</button>
@@ -373,6 +392,39 @@
                 <button type="button" class="seg-btn" data-sector-window="5y" aria-pressed="false">5년 평균</button>
               </div>
             </div>
+
+            <div id="controls-dca" class="control-cluster hidden">
+              <select id="dca-symbol-select" class="select-control" aria-label="적립식 백테스트 지수">
+                <option value="NDX">NASDAQ 100 (NDX)</option>
+                <option value="SPX">S&amp;P 500 (SPX)</option>
+                <option value="SOX">PHLX Semiconductor (SOX)</option>
+                <option value="SCHD">Schwab US Dividend (SCHD)</option>
+                <option value="KOSPI">KOSPI</option>
+                <option value="KOSDAQ">KOSDAQ</option>
+              </select>
+              <div class="seg-group" role="group" aria-label="적립 기간">
+                <button type="button" class="seg-btn" data-dca-range="1Y" aria-pressed="false">1Y</button>
+                <button type="button" class="seg-btn" data-dca-range="3Y" aria-pressed="false">3Y</button>
+                <button type="button" class="seg-btn" data-dca-range="5Y" aria-pressed="true">5Y</button>
+                <button type="button" class="seg-btn" data-dca-range="10Y" aria-pressed="false">10Y</button>
+              </div>
+              <label class="dca-amount-label">
+                <span>월 적립</span>
+                <input id="dca-monthly-input" type="number" min="10" max="10000" step="10" value="100" class="dca-amount-input tabular" />
+                <span>만원</span>
+              </label>
+              <div class="seg-group" role="group" aria-label="공포·저평가 가중 배수">
+                <button type="button" class="seg-btn" data-dca-mult="1.5" aria-pressed="false">1.5x</button>
+                <button type="button" class="seg-btn" data-dca-mult="2" aria-pressed="true">2x</button>
+                <button type="button" class="seg-btn" data-dca-mult="3" aria-pressed="false">3x</button>
+              </div>
+              <div class="seg-group" role="group" aria-label="가중 매수 조건">
+                <button type="button" class="seg-btn" data-dca-trigger="either" aria-pressed="true">공포+저평가</button>
+                <button type="button" class="seg-btn" data-dca-trigger="fear" aria-pressed="false">공포만</button>
+                <button type="button" class="seg-btn" data-dca-trigger="valuation" aria-pressed="false">저평가만</button>
+              </div>
+              <button id="dca-krw-toggle" type="button" class="toggle-btn" aria-pressed="true" title="미국 지수에 당일 원/달러 환율을 반영한 원화 수익률 기준">원화 환산</button>
+            </div>
           </div>
         </div>
 
@@ -381,12 +433,10 @@
             <h2 id="overlay-title">불러오는 중...</h2>
             <span id="overlay-caption" class="chart-caption"></span>
           </div>
-          <div class="zoom-presets" role="group" aria-label="주요 사건 및 구간 빠른 확대">
-            <span class="zoom-label">구간·사건</span>
-            <button type="button" class="zoom-chip" data-zoom="all" aria-pressed="true">전체</button>
-            <button type="button" class="zoom-chip" data-zoom="recent6m" aria-pressed="false">최근 6개월</button>
+          <div class="zoom-presets" role="group" aria-label="역사적 사건 구간 및 타점 도구">
+            <span class="zoom-label">사건</span>
             <select id="event-select" class="select-control event-select" aria-label="역사적 사건 구간 선택">
-              <option value="none">역사적 사건 구간 선택...</option>
+              <option value="none">역사적 사건 구간 (전체)</option>
               <option value="iran2026">2026 이란전쟁 (2026.02~현재)</option>
               <option value="tariff2025">2025 트럼프관세 (2025.01~07)</option>
               <option value="rate2022">2022 금리 인상 (2022.01~2023.03)</option>
@@ -566,6 +616,35 @@
                   </tr>
                 </thead>
                 <tbody id="sector-scorecard-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="pane-dca" class="hidden" role="tabpanel" aria-labelledby="tab-dca">
+          <div class="chart-header">
+            <h2 id="dca-chart-title">적립식 백테스트 불러오는 중...</h2>
+            <span id="dca-chart-sub" class="chart-caption"></span>
+          </div>
+          <div id="dca-summary-cards" class="dca-summary-grid"></div>
+          <div id="chart-dca" class="chart-canvas"></div>
+          <div class="scorecard-panel">
+            <div class="scorecard-head">
+              <h3>최근 공포 · 저평가 가중 매수 발동 내역</h3>
+              <span class="chart-caption">매월 첫 거래일 기준 · 최근 18건 표시</span>
+            </div>
+            <div style="overflow-x: auto">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th style="text-align:left">매수일</th>
+                    <th>당일 가격</th>
+                    <th>심리 지표</th>
+                    <th>적정가 괴리</th>
+                    <th style="text-align:left">발동 사유</th>
+                  </tr>
+                </thead>
+                <tbody id="dca-events-tbody"></tbody>
               </table>
             </div>
           </div>

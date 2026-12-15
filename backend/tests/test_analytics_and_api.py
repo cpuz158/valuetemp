@@ -721,3 +721,44 @@ def test_v112_point_snapshot_and_krw_conversion():
     assert by_s["NDX"]["krw_values"] is not None
     assert by_s["KOSPI"]["krw_values"] is None
     assert any(v is not None and v > 0 for v in by_s["NDX"]["raw_values"])
+
+
+def test_v115_dca_simulator_engine_and_api():
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    from backend.app.services.dca import run_dca_simulation
+
+    # 1. Pure engine deterministic check: buying 2x during cheap dip must lower avg cost & raise return %
+    pts = [
+        {"date": "2024-01-02", "native_price": 100.0, "effective_price": 100.0, "sentiment": 55.0},
+        {"date": "2024-02-01", "native_price": 80.0, "effective_price": 80.0, "sentiment": 20.0},  # fear dip!
+        {"date": "2024-03-01", "native_price": 120.0, "effective_price": 120.0, "sentiment": 60.0},
+    ]
+    res = run_dca_simulation(pts, "CNN_FG", [], None, monthly_amount=100.0, boost_mult=2.0, trigger="fear")
+    assert res["months"] == 3
+    assert res["boost_months"] == 1
+    assert res["flat"]["total_invested"] == 300.0
+    assert res["boosted"]["total_invested"] == 400.0
+    assert res["equal_budget_flat"]["total_invested"] == 400.0
+    assert res["boosted"]["avg_cost"] < res["flat"]["avg_cost"]
+    assert res["boosted"]["return_pct"] > res["flat"]["return_pct"]
+    assert res["alpha_profit_vs_equal"] > 0
+
+    # 2. Live API check across US (KRW) and KR (KOSPI)
+    client = TestClient(app)
+    r_us = client.get("/api/dca/simulate?symbol=NDX&range=5Y&monthly_amount=100&boost_mult=2&trigger=either&currency=KRW")
+    assert r_us.status_code == 200
+    d_us = r_us.json()
+    assert d_us["currency_mode"] == "KRW"
+    assert d_us["months"] >= 50
+    assert d_us["boost_months"] >= 1
+    assert len(d_us["dates"]) == d_us["months"]
+    assert len(d_us["flat"]["curve_return_pct"]) == d_us["months"]
+    assert len(d_us["boosted"]["curve_return_pct"]) == d_us["months"]
+
+    r_kr = client.get("/api/dca/simulate?symbol=KOSPI&range=5Y&monthly_amount=100&boost_mult=2&trigger=fear")
+    assert r_kr.status_code == 200
+    d_kr = r_kr.json()
+    assert d_kr["symbol"] == "KOSPI"
+    assert d_kr["months"] >= 50
+    assert client.get("/api/dca/simulate?symbol=NOPE").status_code == 404
