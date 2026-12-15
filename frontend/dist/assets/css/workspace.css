@@ -169,10 +169,35 @@
 }
 
 .chart-canvas {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   width: 100%;
   max-width: 100%;
   height: 410px;
   overflow: hidden;
+  touch-action: pan-y;
+}
+
+.chart-canvas > div,
+.chart-canvas canvas,
+.chart-mdd-sm,
+.chart-mdd-sm > div,
+.chart-mdd-sm canvas,
+.chart-stock-annual,
+.chart-stock-annual > div,
+.chart-stock-annual canvas,
+.pop-spark-canvas,
+.pop-spark-canvas > div,
+.pop-spark-canvas canvas {
+  touch-action: pan-y;
+}
+
+.chart-mdd-sm,
+.chart-stock-annual {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
 }
 
 .dual-chart-grid {

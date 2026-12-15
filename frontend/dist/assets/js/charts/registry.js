@@ -7,10 +7,93 @@ export const chartSync = {
   syncingZoomGuard: false
 };
 
+export function isTouchViewport() {
+  if (typeof window === "undefined") return false;
+  return Boolean(
+    window.innerWidth <= 780 ||
+    (window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches)
+  );
+}
+
+export function hideAllTooltips(exceptKey = null) {
+  Object.entries(instances).forEach(([k, inst]) => {
+    if (k === exceptKey || !inst || inst.isDisposed()) return;
+    try {
+      inst.dispatchAction({ type: "hideTip" });
+    } catch (_e) {}
+  });
+}
+
+function attachMobileScrollGuard(el, key) {
+  if (!el || el.dataset.scrollGuardBound === "1") return;
+  el.dataset.scrollGuardBound = "1";
+  let startX = 0;
+  let startY = 0;
+  let gesture = "idle"; // "idle" | "undecided" | "scroll" | "scrub" | "slider"
+
+  el.addEventListener(
+    "touchstart",
+    (e) => {
+      if (!e.touches || e.touches.length !== 1) {
+        gesture = "idle";
+        return;
+      }
+      const t = e.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+      const rect = el.getBoundingClientRect();
+      // Keep bottom dataZoom slider strip directly draggable with a thumb on Tab 1
+      if (key === "overlay" && rect.height > 80 && t.clientY >= rect.bottom - 38) {
+        gesture = "slider";
+        return;
+      }
+      gesture = "undecided";
+    },
+    { capture: true, passive: true }
+  );
+
+  el.addEventListener(
+    "touchmove",
+    (e) => {
+      if (gesture === "slider" || gesture === "idle" || !e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = Math.abs(t.clientX - startX);
+      const dy = Math.abs(t.clientY - startY);
+      if (gesture === "undecided") {
+        if (dy >= 6 && dy >= dx * 0.75) {
+          gesture = "scroll";
+          const inst = instances[key];
+          if (inst && !inst.isDisposed()) {
+            try { inst.dispatchAction({ type: "hideTip" }); } catch (_e) {}
+          }
+        } else if (dx >= 12 && dx > dy * 1.4) {
+          gesture = "scrub";
+        }
+      }
+      if (gesture === "undecided" || gesture === "scroll") {
+        // Stop ECharts/ZRender inner listeners from receiving vertical drags or calling preventDefault()
+        e.stopPropagation();
+      }
+    },
+    { capture: true, passive: true }
+  );
+
+  const finishTouch = (e) => {
+    if (gesture === "scroll") {
+      // Prevent lifting finger after a vertical scroll from firing a phantom tap on a bar/point
+      e.stopPropagation();
+    }
+    gesture = "idle";
+  };
+  el.addEventListener("touchend", finishTouch, { capture: true, passive: true });
+  el.addEventListener("touchcancel", finishTouch, { capture: true, passive: true });
+}
+
 export function ensure(key, elId, forceRecreate = false) {
   if (!window.echarts) return null;
   const el = document.getElementById(elId);
   if (!el) return null;
+  attachMobileScrollGuard(el, key);
   if (forceRecreate) {
     if (instances[key] && !instances[key].isDisposed()) {
       instances[key].dispose();
@@ -103,16 +186,19 @@ export function buildDataZoom(dates, zoomWindow, p, compact, includeTail = false
   const span = Math.max(1, dates.length - 1);
   const startPct = zoomWindow ? Number(((startIdx / span) * 100).toFixed(2)) : 0;
   const endPct = zoomWindow && zoomWindow.end && !includeTail ? Number(((endIdx / span) * 100).toFixed(2)) : 100;
+  const touch = isTouchViewport();
   return [
     {
       type: "inside",
       xAxisIndex: 0,
       start: startPct,
       end: endPct,
+      disabled: touch,
       filterMode: "none",
       zoomOnMouseWheel: false,
       moveOnMouseMove: false,
-      moveOnMouseWheel: false
+      moveOnMouseWheel: false,
+      preventDefaultMouseMove: false
     },
     {
       type: "slider",
@@ -120,7 +206,7 @@ export function buildDataZoom(dates, zoomWindow, p, compact, includeTail = false
       start: startPct,
       end: endPct,
       filterMode: "none",
-      height: compact ? 18 : 22,
+      height: compact ? 22 : 22,
       bottom: compact ? 2 : 4,
       borderColor: p.border,
       fillerColor: p.fearBand,

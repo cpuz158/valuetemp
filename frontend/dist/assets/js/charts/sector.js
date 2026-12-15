@@ -2,7 +2,7 @@
 
 import { esc } from "../core/format.js";
 import { isDark, palette } from "../core/theme.js";
-import { ensure, instances, isCompactViewport } from "./registry.js";
+import { ensure, instances, isCompactViewport, isTouchViewport } from "./registry.js";
 
 function styleColor(style, p) {
   if (style === "growth") return p.cheap;
@@ -16,6 +16,7 @@ let sectorRotIndexMap = {};
 export function renderSectorValuation(elId, data, onSelectSector, onHoverSector) {
   const p = palette();
   const compact = isCompactViewport();
+  const touch = isTouchViewport();
   const list = (data && Array.isArray(data.sectors) ? data.sectors : []).filter(
     (s) => s.gap_pct !== null && s.gap_pct !== undefined
   );
@@ -72,9 +73,12 @@ export function renderSectorValuation(elId, data, onSelectSector, onHoverSector)
       animation: false,
       backgroundColor: p.surface,
       tooltip: {
+        show: !touch,
         trigger: "axis",
+        triggerOn: "mousemove",
         axisPointer: { type: "shadow" },
         confine: true,
+        extraCssText: "z-index: 40 !important;",
         backgroundColor: p.surface,
         borderColor: p.border,
         borderWidth: 1,
@@ -149,6 +153,7 @@ export function renderSectorValuation(elId, data, onSelectSector, onHoverSector)
   if (typeof onSelectSector === "function") {
     chart.on("click", (params) => {
       if (params && typeof params.dataIndex === "number" && ordered[params.dataIndex]) {
+        try { chart.dispatchAction({ type: "hideTip" }); } catch (_e) {}
         onSelectSector(ordered[params.dataIndex].ticker);
       }
     });
@@ -179,6 +184,7 @@ export function renderSectorRotation(elId, data, onSelectSector, opts = {}) {
   sectorRotIndexMap = {};
   const p = palette();
   const compact = isCompactViewport();
+  const touch = isTouchViewport();
   const list = (data && Array.isArray(data.sectors) ? data.sectors : []).filter(
     (s) =>
       s.gap_pct !== null &&
@@ -377,8 +383,11 @@ export function renderSectorRotation(elId, data, onSelectSector, opts = {}) {
         textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 11.5 }
       },
       tooltip: {
+        show: !touch,
         trigger: "item",
+        triggerOn: "mousemove",
         confine: true,
+        extraCssText: "z-index: 40 !important;",
         backgroundColor: p.surface,
         borderColor: p.border,
         borderWidth: 1,
@@ -438,7 +447,10 @@ export function renderSectorRotation(elId, data, onSelectSector, opts = {}) {
   if (typeof onSelectSector === "function") {
     chart.on("click", (params) => {
       const s = params && params.data && params.data.sector;
-      if (s) onSelectSector(s.ticker);
+      if (s) {
+        try { chart.dispatchAction({ type: "hideTip" }); } catch (_e) {}
+        onSelectSector(s.ticker);
+      }
     });
   }
   chart.off("mouseover");

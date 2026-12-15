@@ -5,7 +5,7 @@ import { macroColor, symbolColor } from "../core/theme.js";
 import { renderDcaChart } from "./dca.js";
 import { computeUnderwaterSeries, disposeMdd, renderMddUnderwater } from "./mdd.js";
 import { renderOverlay } from "./overlay.js";
-import { getInstance, resizeAll } from "./registry.js";
+import { getInstance, hideAllTooltips, isTouchViewport, resizeAll } from "./registry.js";
 import { disposeSectorSpark, highlightSector, renderSectorRotation, renderSectorSparkline, renderSectorValuation } from "./sector.js";
 import {
   disposeStockCharts,
@@ -28,6 +28,8 @@ export const Charts = {
   classifyMacroRisk,
   computeUnderwaterSeries,
   getInstance,
+  hideAllTooltips,
+  isTouchViewport,
   renderOverlay,
   renderMddUnderwater,
   renderDcaChart,
@@ -56,6 +58,8 @@ export {
   classifyMacroRisk,
   computeUnderwaterSeries,
   getInstance,
+  hideAllTooltips,
+  isTouchViewport,
   renderOverlay,
   renderMddUnderwater,
   renderDcaChart,

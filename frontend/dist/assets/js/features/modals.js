@@ -26,6 +26,7 @@ function fmtInlineMd(str) {
 
 export function positionPopover(pop, anchorEl, pinned, asModal = false, isWide = false) {
   popoverSeq++;
+  if (typeof Charts.hideAllTooltips === "function") Charts.hideAllTooltips();
   const useSheet = window.innerWidth <= 780;
   const useModal = Boolean(asModal && !useSheet);
   const backdrop = document.getElementById("macro-popover-backdrop");
