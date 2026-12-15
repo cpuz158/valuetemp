@@ -165,10 +165,21 @@
     KOSDAQ: { haircut: 0.70, cap: 0.15, note: "코스닥 흑자 컨센서스 연동 (+12M 이익성장 70% 반영 · 상한 +15%)" },
     KOSPI_ex_semi: { haircut: 0.50, cap: 0.14, note: "코스피 비반도체 26종목 연동 (+12M 이익성장 50% 반영 · 상한 +14%)" }
   };
-  // KOSPI brokerage 3-tier cycle targets (preserves realistic 6,300~8,900 range during semi upcycle)
+  // KOSPI brokerage 3-tier cycle targets (preserves realistic 6,400~9,100 range during semi upcycle)
   const KOSPI_BROKERAGE_BANDS = {
     KOSPI_top_cap: { mults: [6.0, 7.0, 8.5], note: "증권가 코스피 선행 PER 타깃(6.0~8.5배)" },
     KOSPI_semi: { mults: [5.0, 6.0, 7.0], note: "반도체 2강 피크아웃 할인 타깃(5.0~7.0배)" }
+  };
+  // Honest 12M Forward fair benchmarks (compares Forward PER vs Forward norm, NOT trailing 10Y average)
+  const FWD_BENCHMARK_PER = {
+    SPX: { ref: 19.5, label: "FactSet 5~10Y 선행 평균 19.5x" },
+    NDX: { ref: 23.5, label: "나스닥100 장기 선행 평균 23.5x" },
+    SOX: { ref: 18.5, label: "반도체 사이클 선행 평균 18.5x" },
+    SCHD: { ref: 15.5, label: "미국 배당가치 선행 평균 15.5x" },
+    KOSPI_top_cap: { ref: 7.0, label: "증권가 코스피 선행 중립 7.0x" },
+    KOSPI_ex_semi: { ref: 10.0, label: "비반도체 5Y 선행 평균 10.0x" },
+    KOSPI_semi: { ref: 6.0, label: "반도체 2강 피크아웃 중립 6.0x" },
+    KOSDAQ: { ref: 24.0, label: "코스닥 흑자 선행 평균 24.0x" }
   };
 
   const HISTORICAL_EVENTS = {
@@ -318,18 +329,48 @@
     return val !== undefined ? val : null;
   }
 
+  function resolveTrailingPer(item) {
+    if (!item || !item.per) return { value: null, gapPct: null, tag: "", tooltip: "" };
+    const bInfo = baselineInfo();
+    const ref = getBaselineRef(item.per);
+    let value = item.per.live;
+    let gapPct = getBaselineGap(item.per);
+    let tag = "";
+    let tooltip = `${bInfo.label} (${ref !== null ? `${ref.toFixed(1)}x` : "—"}) 대비 확정 PER 괴리율`;
+
+    if (item.symbol === "KOSPI") {
+      const m = item.per_forward_meta || {};
+      if (state.krFwdMode === "top_cap" && m.top_cap_ttm_per !== null && m.top_cap_ttm_per !== undefined) {
+        value = Number(m.top_cap_ttm_per);
+        tag = "전체";
+        gapPct = ref && ref > 0 ? Number((((value - ref) / ref) * 100).toFixed(1)) : null;
+        tooltip = `시총상위 ${m.top_cap_count || 28}개사 전체 확정 TTM ${value.toFixed(1)}x (반도체 비중 ${m.semi_weight_pct ?? "—"}% · 차트 현행 적정가는 비반도체 체력 ${item.per.live ? item.per.live.toFixed(1) : "—"}x 기준 보호)`;
+      } else if (state.krFwdMode === "semi" && m.semi_ttm_per !== null && m.semi_ttm_per !== undefined) {
+        value = Number(m.semi_ttm_per);
+        tag = "2강";
+        gapPct = ref && ref > 0 ? Number((((value - ref) / ref) * 100).toFixed(1)) : null;
+        tooltip = `삼성전자·SK하이닉스 2강 확정 TTM ${value.toFixed(1)}x (메모리 사이클 정점 이익 반영 · 차트 현행 적정가는 비반도체 체력 기준 보호)`;
+      } else {
+        tag = "비반도체";
+        tooltip = `반도체 2강 제외 비반도체 대형주 확정 TTM ${value !== null ? value.toFixed(1) : "—"}x · ${bInfo.label} 대비`;
+      }
+    }
+    return { value, gapPct, tag, tooltip };
+  }
+
   function resolveForwardPer(item) {
-    if (!item) return { value: null, tag: "", analysis: null, gapPct: null, yieldGapPct: null, vsTtmPct: null };
-    const bGapKey = baselineInfo().gapKey;
+    if (!item) return { value: null, tag: "", analysis: null, gapPct: null, yieldGapPct: null, vsTtmPct: null, fwdRef: null, fwdBenchLabel: "" };
     let value = item.per_forward ?? null;
     let tag = item.etf_proxy || "ETF";
     let analysis = item.per_forward_analysis || null;
+    let benchKey = item.symbol;
 
     if (item.symbol === "KOSPI") {
       if (state.krFwdMode === "semi" && item.per_forward_alt !== null && item.per_forward_alt !== undefined) {
         value = item.per_forward_alt;
-        tag = "삼전·하닉";
+        tag = "2강";
         analysis = item.per_forward_alt_analysis || null;
+        benchKey = "KOSPI_semi";
       } else if (state.krFwdMode === "ex_semi") {
         const exVal =
           item.per_forward_ex_semi !== null && item.per_forward_ex_semi !== undefined
@@ -339,26 +380,37 @@
               : null;
         if (exVal !== null) {
           value = exVal;
-          tag = "반도체 제외";
+          tag = "비반도체";
           analysis = item.per_forward_ex_semi_analysis || null;
+          benchKey = "KOSPI_ex_semi";
         } else {
-          tag = "시총상위";
+          tag = "전체";
+          benchKey = "KOSPI_top_cap";
         }
       } else {
-        tag = "시총상위";
+        tag = "전체";
+        benchKey = "KOSPI_top_cap";
       }
     } else if (item.symbol === "KOSDAQ") {
-      tag = "시총상위";
+      tag = "흑자60";
     }
 
-    let gapPct = analysis && analysis[bGapKey] !== undefined ? analysis[bGapKey] : null;
-    if (gapPct === null && value !== null && item.per) {
-      const ref = getBaselineRef(item.per);
-      if (ref && ref > 0) gapPct = Number((((value - ref) / ref) * 100).toFixed(1));
+    const bench = FWD_BENCHMARK_PER[benchKey] || null;
+    const fwdRef = bench ? bench.ref : getBaselineRef(item.per);
+    const fwdBenchLabel = bench ? bench.label : `${baselineInfo().label}`;
+    let gapPct = null;
+    if (value !== null && fwdRef && fwdRef > 0) {
+      gapPct = Number((((value - fwdRef) / fwdRef) * 100).toFixed(1));
     }
     const yieldGapPct = analysis && analysis.yield_gap_pct !== undefined ? analysis.yield_gap_pct : null;
-    const vsTtmPct = analysis && analysis.vs_ttm_pct !== undefined ? analysis.vs_ttm_pct : null;
-    return { value, tag, analysis, gapPct, yieldGapPct, vsTtmPct };
+    const ttmObj = resolveTrailingPer(item);
+    const vsTtmPct =
+      value !== null && ttmObj.value && ttmObj.value > 0
+        ? Number((((value - ttmObj.value) / ttmObj.value) * 100).toFixed(1))
+        : analysis && analysis.vs_ttm_pct !== undefined
+          ? analysis.vs_ttm_pct
+          : null;
+    return { value, tag, analysis, gapPct, yieldGapPct, vsTtmPct, fwdRef, fwdBenchLabel };
   }
 
   function hydrateStateFromUrl() {
@@ -686,10 +738,11 @@
     if (!idx || !pop) return;
 
     const bInfo = baselineInfo();
-    const perLive = idx.per.live !== null ? `${idx.per.live.toFixed(1)}x` : "—";
+    const ttmObj = resolveTrailingPer(idx);
+    const perLive = ttmObj.value !== null ? `${ttmObj.value.toFixed(1)}x` : "—";
     const perRef = getBaselineRef(idx.per);
     const perRefStr = perRef !== null ? `${perRef.toFixed(1)}x` : "—";
-    const perGap = getBaselineGap(idx.per);
+    const perGap = ttmObj.gapPct;
     const perDir = perGap === null ? "비교 불가" : perGap < 0 ? `${Math.abs(perGap).toFixed(1)}% 하회(저평가)` : `${perGap.toFixed(1)}% 상회(고평가)`;
 
     const pbrLive = idx.pbr.live !== null ? `${idx.pbr.live.toFixed(2)}x` : "—";
@@ -705,16 +758,16 @@
         fwd.gapPct === null
           ? ""
           : fwd.gapPct < 0
-            ? `${bInfo.label} 대비 ${Math.abs(fwd.gapPct).toFixed(1)}% 저평가`
-            : `${bInfo.label} 대비 ${fwd.gapPct.toFixed(1)}% 고평가`;
+            ? `${fwd.fwdBenchLabel} 대비 ${Math.abs(fwd.gapPct).toFixed(1)}% 저평가`
+            : `${fwd.fwdBenchLabel} 대비 ${fwd.gapPct.toFixed(1)}% 고평가`;
       const ygTxt =
         fwd.yieldGapPct !== null ? ` · 선행 일드갭 ${fmtSigned(fwd.yieldGapPct, "%p", 2)}` : "";
       if (idx.symbol === "KOSPI" && idx.per_forward_meta) {
         const m = idx.per_forward_meta;
-        fwdNote = ` 12개월 선행 PER(${fwd.tag})은 ${fwd.value.toFixed(2)}x로 ${fwdDir}${ygTxt}입니다. (시총상위 ${m.top_cap_count}개사 ${m.top_cap_per}x · 삼전·하이닉스 ${m.semi_per}x · 반도체 제외 ${m.ex_semi_per}x)`;
+        fwdNote = ` 12개월 선행 PER(${fwd.tag})은 ${fwd.value.toFixed(2)}x로 ${fwdDir}${ygTxt}입니다. (시총상위 ${m.top_cap_count}개사 확정 ${m.top_cap_ttm_per ?? "—"}x / 선행 ${m.top_cap_per}x · 삼전·하닉 확정 ${m.semi_ttm_per ?? "—"}x / 선행 ${m.semi_per}x · 반도체 제외 확정 ${m.ex_semi_ttm_per ?? "—"}x / 선행 ${m.ex_semi_per}x)`;
       } else if (idx.symbol === "KOSDAQ" && idx.per_forward_meta) {
         const m = idx.per_forward_meta;
-        fwdNote = ` 12개월 선행 PER(시총상위 ${m.top_cap_count}개사)은 ${fwd.value.toFixed(2)}x로 ${fwdDir}${ygTxt}입니다.`;
+        fwdNote = ` 12개월 선행 PER(흑자 상위 ${m.top_cap_count}개사)은 ${fwd.value.toFixed(2)}x로 ${fwdDir}${ygTxt}입니다.`;
       } else {
         fwdNote = ` 12개월 선행 PER(${idx.etf_proxy})은 ${fwd.value.toFixed(2)}x로 ${fwdDir}${ygTxt}입니다.`;
       }
@@ -726,21 +779,20 @@
     const isNaverTop60 = src === "naver_top60_ttm";
     let estNote = "";
     if (isNaverExSemi) {
-      const topTtm = idx.per_forward_meta && idx.per_forward_meta.top_cap_ttm_per;
-      estNote = ` 확정 PER은 2025년 고정 추정 대신 최신 네이버 금융 비반도체 대형주 실측(${perLive}${topTtm ? `, 시총상위 전체 실측 ${topTtm}x` : ""})을 반영해 반도체 호황 착시를 방지했고, PBR은 직전 연말 KRX 공식치 기준 추정값입니다.`;
+      estNote = ` 상단 'KOSPI 집계 기준'에 따라 확정·선행 PER이 동일 모집단으로 함께 전환되며, 차트의 금색 현행 적정가 곡선은 반도체 피크 착시를 막기 위해 비반도체 체력(${idx.per.live ? idx.per.live.toFixed(1) : "—"}x)을 유지합니다. PBR은 직전 연말 KRX 공식치에 경과 유보이익을 반영한 추정값입니다.`;
     } else if (isNaverTop60) {
-      estNote = ` 확정 PER은 네이버 금융 코스닥 시총 상위 60개 흑자 실측(${perLive})을 반영했고, PBR은 직전 연말 KRX 공식치 기준 추정값입니다.`;
+      estNote = ` 확정 PER은 네이버 금융 코스닥 시총 상위 60개 흑자 실측(${perLive})을 반영했고, PBR은 직전 연말 KRX 공식치에 경과 유보이익을 반영한 추정값입니다.`;
     } else if (isImplied) {
       estNote = ` 확정 PER·PBR은 KRX 로그인 전까지 ${extractAnchorYear(src)} 공식치 기준 추정값입니다.`;
     }
 
     hidePopExtras();
     document.getElementById("pop-title").textContent = `${formatIndexTitle(idx.name, idx.symbol)} 밸류에이션`;
-    document.getElementById("pop-unit").textContent = `${bInfo.label} 기준`;
+    document.getElementById("pop-unit").textContent = `${bInfo.label} · 선행 기준 비교`;
     document.getElementById("pop-plain").textContent =
-      `확정 PER은 최근 12개월 순이익 대비 배수, 선행 PER은 향후 12개월 예상 순이익 대비 배수입니다. 오른쪽 % 숫자는 선택한 기준(${bInfo.label})보다 싼지(-, 하회) 비싼지(+, 상회)를 뜻합니다.`;
+      `확정 PER은 최근 12개월 실적(TTM)을 과거 ${bInfo.label}과, 선행 PER은 향후 12개월 예상 실적을 각 지수의 선행 적정 기준(${fwd.fwdBenchLabel})과 비교합니다. 음수(-)는 저평가, 양수(+)는 고평가를 뜻합니다.`;
     document.getElementById("pop-example").innerHTML =
-      `<strong>${esc(idx.symbol)} 현재 위치</strong> 확정 PER ${esc(perLive)}(${esc(bInfo.label)} ${esc(perRefStr)} 대비 ${esc(perDir)}), PBR ${esc(pbrLive)}(${esc(bInfo.label)} ${esc(pbrRefStr)} 대비 ${esc(pbrDir)}).${esc(fwdNote)}${esc(estNote)}`;
+      `<strong>${esc(idx.symbol)} 현재 위치</strong> 확정 PER${ttmObj.tag ? `(${esc(ttmObj.tag)})` : ""} ${esc(perLive)}(${esc(bInfo.label)} ${esc(perRefStr)} 대비 ${esc(perDir)}), PBR ${esc(pbrLive)}(${esc(bInfo.label)} ${esc(pbrRefStr)} 대비 ${esc(pbrDir)}).${esc(fwdNote)}${esc(estNote)}`;
     positionPopover(pop, anchorEl, pinned, false);
   }
 
@@ -870,11 +922,12 @@
           </div>
         </div>
         <div class="guide-step">
-          <div class="guide-step-title">2. +12M 선행 목표 레인지 (우측 청록색 보수·중립·강세)</div>
+          <div class="guide-step-title">2. 선행 PER 적정 기준 &amp; +12M 목표 레인지 (우측 청록색)</div>
           <div class="guide-step-body">
-            <strong>미국 4종 · 코스닥 · 코스피 비반도체:</strong> <code>현행 적정가 × (1 + clamp(이익성장률 × 보수계수, -15%, 상한))</code>을 중립값으로 삼고 <code>±8%</code>(보수·강세)를 표시합니다. 기준선과 연동되어 현재보다 미래가 이유 없이 낮아지거나 과도하게 튀지 않습니다.<br/>
-            • 보수계수 / 상한: SPX 45% (+14%) · NDX 45% (+18%) · SOX 30% (+22%) · SCHD 35% (+10%) · KOSDAQ 70% (+15%)<br/>
-            <strong>코스피(시총상위 · 반도체 편중):</strong> 반도체 슈퍼사이클 피크아웃 특성을 반영해 증권가 리서치 타깃(시총상위 <strong>6.0~8.5배</strong>, 반도체 2강 <strong>5.0~7.0배</strong>)을 그대로 유지합니다.
+            <strong>선행 PER 괴리율(%) 기준:</strong> 선행 PER을 과거 확정 평균과 비교하면 저평가 착시가 생기므로, 각 지수의 <strong>선행 적정 기준</strong> 대비 괴리율을 표시합니다.<br/>
+            • 미국: SPX <strong>19.5x</strong>(FactSet 5~10Y) · NDX <strong>23.5x</strong> · SOX <strong>18.5x</strong> · SCHD <strong>15.5x</strong><br/>
+            • 한국: KOSPI 시총상위 <strong>7.0x</strong> · 비반도체 <strong>10.0x</strong> · 삼전·하닉 <strong>6.0x</strong> · KOSDAQ <strong>24.0x</strong><br/>
+            <strong>+12M 차트 목표가:</strong> 미국 4종·코스닥·코스피 비반도체는 <code>현행 적정가 × (1 + clamp(이익성장률 × 보수계수, -15%, 상한))</code> 기준 <code>±8%</code>(보수·강세), 코스피 시총상위(<strong>6.0~8.5배</strong>)와 삼전·하닉(<strong>5.0~7.0배</strong>)은 증권가 피크아웃 타깃을 적용합니다. (코스피 현행 적정가 곡선은 반도체 착시를 막기 위해 비반도체 체력 기준 유지)
           </div>
         </div>
         <div class="guide-step">
@@ -1256,7 +1309,8 @@
         const symColor = Charts.symbolColor(idx.symbol);
         const isUp = (idx.change_1d_pct || 0) >= 0;
         const dec = idx.symbol === "SCHD" ? 2 : idx.market === "KR" ? 2 : 1;
-        const perGap = getBaselineGap(idx.per);
+        const ttm = resolveTrailingPer(idx);
+        const perGap = ttm.gapPct;
         const pbrGap = getBaselineGap(idx.pbr);
         const perCls = perGap !== null && perGap <= -5 ? "delta-cheap" : perGap !== null && perGap >= 5 ? "delta-expensive" : "delta-neutral";
         const pbrCls = pbrGap !== null && pbrGap <= -5 ? "delta-cheap" : pbrGap !== null && pbrGap >= 5 ? "delta-expensive" : "delta-neutral";
@@ -1265,19 +1319,11 @@
         const isWatch = hits.symbols.has(idx.symbol);
         const icon = INDEX_ICONS[idx.symbol] || "";
         const ddVal = idx.drawdown_52w_pct;
-        const topTtm = idx.per_forward_meta && idx.per_forward_meta.top_cap_ttm_per;
-        const perTag =
-          srcStr === "naver_ex_semi_ttm"
-            ? ` <span class="inline-est" title="네이버 금융 비반도체 대형주 실측 TTM PER${topTtm ? ` (시총상위 전체 실측 ${topTtm}x)` : ""}">(비반도체)</span>`
-            : srcStr === "naver_top60_ttm"
-              ? ` <span class="inline-est" title="네이버 금융 코스닥 시총 상위 60개 흑자 실측 TTM PER">(실측)</span>`
-              : isImplied
-                ? ` <span class="inline-est" title="KRX 로그인 미설정 시 ${esc(extractAnchorYear(srcStr))} 공식치 기반 주가 역산 추정">(추정)</span>`
-                : "";
-        const pbrTag =
+        const perScopeTag = ttm.tag ? ` <span class="metric-fwd-tag">(${esc(ttm.tag)})</span>` : "";
+        const pbrTooltip =
           isImplied || srcStr === "naver_ex_semi_ttm" || srcStr === "naver_top60_ttm"
-            ? ` <span class="inline-est" title="KRX 로그인 미설정 시 직전 연말 공식치 기반 주가 역산 추정">(추정)</span>`
-            : "";
+            ? `직전 연말 KRX 공식치 + 당기 유보이익 반영 추정 PBR · ${bInfo.label} 대비 괴리율`
+            : `${bInfo.label} 대비 PBR 괴리율`;
         const fwd = resolveForwardPer(idx);
         const fwdCls =
           fwd.gapPct !== null && fwd.gapPct <= -5
@@ -1285,11 +1331,10 @@
             : fwd.gapPct !== null && fwd.gapPct >= 5
               ? "delta-expensive"
               : "delta-neutral";
-        const fwdShortTag = fwd.tag === "삼전·하이닉스" ? "반도체" : fwd.tag;
         const fwdHtml =
           fwd.value !== null
-            ? `<div class="metric-line metric-fwd-line" title="12개월 선행 PER (${esc(fwd.tag)}) · ${esc(bInfo.label)} 대비 괴리율">
-                <span class="metric-label">선행 <strong class="tabular" style="color:var(--text)">${fwd.value.toFixed(1)}x</strong> <span class="metric-fwd-tag">(${esc(fwdShortTag)})</span></span>
+            ? `<div class="metric-line metric-fwd-line" title="12개월 선행 PER (${esc(fwd.tag)}) · ${esc(fwd.fwdBenchLabel)} 대비 괴리율">
+                <span class="metric-label">선행 PER <strong class="tabular" style="color:var(--text)">${fwd.value.toFixed(1)}x</strong> <span class="metric-fwd-tag">(${esc(fwd.tag)})</span></span>
                 <span class="tabular ${fwdCls}">${fmtSigned(fwd.gapPct, "%")}</span>
               </div>`
             : "";
@@ -1318,14 +1363,14 @@
               <span class="tabular ${ddVal !== null && ddVal <= -20 ? "delta-expensive" : ""}">${ddVal !== null && ddVal !== undefined ? `${ddVal.toFixed(1)}%` : "—"}</span>
             </div>
             <div class="tile-metrics">
-              <div class="metric-line">
-                <span class="metric-label">PER ${idx.per.live !== null ? `${idx.per.live.toFixed(1)}x` : "—"}${perTag}</span>
-                <span class="tabular ${perCls}" title="${bInfo.label} 대비 괴리율">${fmtSigned(perGap, "%")}</span>
+              <div class="metric-line" title="${esc(ttm.tooltip)}">
+                <span class="metric-label">확정 PER <strong class="tabular" style="color:var(--text)">${ttm.value !== null ? `${ttm.value.toFixed(1)}x` : "—"}</strong>${perScopeTag}</span>
+                <span class="tabular ${perCls}">${fmtSigned(perGap, "%")}</span>
               </div>
               ${fwdHtml}
-              <div class="metric-line">
-                <span class="metric-label">PBR ${idx.pbr.live !== null ? `${idx.pbr.live.toFixed(2)}x` : "—"}${pbrTag}</span>
-                <span class="tabular ${pbrCls}" title="${bInfo.label} 대비 괴리율">${fmtSigned(pbrGap, "%")}</span>
+              <div class="metric-line" title="${esc(pbrTooltip)}">
+                <span class="metric-label">PBR <strong class="tabular" style="color:var(--text)">${idx.pbr.live !== null ? `${idx.pbr.live.toFixed(2)}x` : "—"}</strong></span>
+                <span class="tabular ${pbrCls}">${fmtSigned(pbrGap, "%")}</span>
               </div>
             </div>
           </div>
@@ -1700,11 +1745,11 @@
 
             if (idx.symbol === "KOSPI") {
               if (state.krFwdMode === "semi") {
-                plainHintHtml = `삼성전자·SK하이닉스 기준(선행 <strong>${fwd.value.toFixed(2)}배</strong>)은 호황 정점 할인이 필요해 <strong>선행 5~7배(${fmtPxHint(fwdRange.low)} ~ ${fmtPxHint(fwdRange.high)})</strong> 범위로 보여드려요.`;
+                plainHintHtml = `삼전·하닉 2강(선행 <strong>${fwd.value.toFixed(2)}배</strong>)은 호황 정점 할인 <strong>5~7배(${fmtPxHint(fwdRange.low)} ~ ${fmtPxHint(fwdRange.high)})</strong> 기준이에요. 금색 현행 곡선은 반도체 착시 방지를 위해 비반도체 체력(<strong>${ttmPer.toFixed(1)}배 → ${fmtPxHint(fairTtm)}</strong>)을 유지해요.`;
               } else if (state.krFwdMode === "ex_semi") {
-                plainHintHtml = `반도체 제외 26개 대형주(선행 <strong>${fwd.value.toFixed(1)}배</strong>) 기준 현행 적정가 <strong>${fmtPxHint(fairTtm)}</strong>에서 내년 성장 보정(<strong>${fmtSigned(fwdCalc.gEffPct, "%")}</strong>)을 반영한 1년 목표는 <strong>보수 ${fmtPxHint(fwdRange.low)} · 중립 ${fmtPxHint(fwdRange.mid)} · 강세 ${fmtPxHint(fwdRange.high)}</strong>예요.`;
+                plainHintHtml = `반도체 제외 26개 대형주(선행 <strong>${fwd.value.toFixed(1)}배</strong> · 비반도체 선행 평균 10배 대비 <strong>${fmtSigned(fwd.gapPct, "%")}</strong>) 기준 현행 적정가 <strong>${fmtPxHint(fairTtm)}</strong>, +12M 목표는 <strong>보수 ${fmtPxHint(fwdRange.low)} · 중립 ${fmtPxHint(fwdRange.mid)} · 강세 ${fmtPxHint(fwdRange.high)}</strong>예요.`;
               } else {
-                plainHintHtml = `코스피(선행 <strong>${fwd.value.toFixed(2)}배</strong>)는 증권가 선행 <strong>6~8.5배</strong> 기준 <strong>보수 ${fmtPxHint(fwdRange.low)} · 중립 ${fmtPxHint(fwdRange.mid)} · 강세 ${fmtPxHint(fwdRange.high)}</strong>, ROE 보정 PBR 바닥(<strong>${pbrFloor ? fmtPxHint(pbrFloor) : "—"}</strong>)과 함께 보세요.`;
+                plainHintHtml = `코스피 시총상위 전체(선행 <strong>${fwd.value.toFixed(2)}배</strong>) 1년 목표는 증권가 <strong>6~8.5배(${fmtPxHint(fwdRange.low)} · ${fmtPxHint(fwdRange.mid)} · ${fmtPxHint(fwdRange.high)})</strong>, 금색 현행 곡선은 반도체 착시 방지를 위해 비반도체 체력(<strong>${ttmPer.toFixed(1)}배 → ${fmtPxHint(fairTtm)}</strong>)을 기준으로 유지해요.`;
               }
             } else if (idx.market === "US") {
               plainHintHtml = `${esc(bInfo.label)} 기준 현행 적정가 <strong>${fmtPxHint(fairTtm)}</strong>에서 1년 이익 성장 보정(<strong>${fmtSigned(fwdCalc.gEffPct, "%")}</strong>)을 반영한 +12M 목표는 <strong>보수 ${fmtPxHint(fwdRange.low)} · 중립 ${fmtPxHint(fwdRange.mid)} · 강세 ${fmtPxHint(fwdRange.high)}</strong>예요.`;
@@ -1845,28 +1890,28 @@
       const m = data.per_forward_meta;
       const activeModeLabel =
         state.krFwdMode === "semi"
-          ? "삼전·하이닉스 편중"
+          ? "삼전·하닉 2강"
           : state.krFwdMode === "ex_semi"
-            ? "반도체 제외 비반도체 대형주 컨센서스"
-            : `시총상위 ${m.top_cap_count}개사 컨센서스`;
+            ? "반도체 제외 비반도체 대형주"
+            : `시총상위 ${m.top_cap_count}개사 전체`;
       container.innerHTML = `
         <strong>${data.symbol} 12개월 선행 PER (${activeModeLabel})</strong>
         <div class="yield-gap-metrics tabular">
-          <span>선행 PER <strong>${fwd.value.toFixed(2)}x</strong> <strong class="${gapCls}">(${bInfo.short} 대비 ${fmtSigned(gapPct, "%")}${verdict})</strong></span>
-          <span>시총상위 <strong>${m.top_cap_per}x</strong> · 삼전·하이닉스(${m.semi_weight_pct}%) <strong>${m.semi_per}x</strong> · 반도체 제외 <strong>${m.ex_semi_per}x</strong></span>
+          <span>선행 PER <strong>${fwd.value.toFixed(2)}x</strong> <strong class="${gapCls}">(${esc(fwd.fwdBenchLabel)} 대비 ${fmtSigned(gapPct, "%")}${verdict})</strong></span>
+          <span>전체 <strong>${m.top_cap_per}x</strong> (확정 ${m.top_cap_ttm_per ?? "—"}x) · 2강(${m.semi_weight_pct}%) <strong>${m.semi_per}x</strong> (확정 ${m.semi_ttm_per ?? "—"}x) · 비반도체 <strong>${m.ex_semi_per}x</strong> (확정 ${m.ex_semi_ttm_per ?? "—"}x)</span>
           ${ygHtml}
         </div>
       `;
     } else {
       const srcLabel =
         data.symbol === "KOSDAQ" && data.per_forward_meta
-          ? `네이버 금융 시총상위 ${data.per_forward_meta.top_cap_count}개사 컨센서스`
+          ? `네이버 금융 시총상위 흑자 ${data.per_forward_meta.top_cap_count}개사`
           : `${data.etf_proxy || fwd.tag} ETF (StockAnalysis)`;
       container.innerHTML = `
         <strong>${data.symbol} 12개월 선행 PER (${srcLabel})</strong>
         <div class="yield-gap-metrics tabular">
           <span>선행 PER <strong>${fwd.value.toFixed(2)}x</strong></span>
-          <span>${bInfo.label} 대비 <strong class="${gapCls}">${fmtSigned(gapPct, "%")}${verdict}</strong></span>
+          <span>${esc(fwd.fwdBenchLabel)} 대비 <strong class="${gapCls}">${fmtSigned(gapPct, "%")}${verdict}</strong></span>
           <span>확정 대비 <strong>${fmtSigned(fwd.vsTtmPct, "%")}</strong></span>
           ${ygHtml}
         </div>
@@ -2037,16 +2082,17 @@
     if (state.overview) {
       const dbCaption = document.getElementById("dumbbell-caption");
       if (dbCaption) {
-        dbCaption.textContent = `0%(${bInfo.label}) 좌측이 할인(저평가), 우측이 할증(고평가) 구간입니다. 점을 클릭하면 중첩 차트로 이동합니다.`;
+        dbCaption.textContent = `확정 PER은 ${bInfo.label} 대비, 선행 PER은 각 지수 선행 적정 기준 대비 괴리율입니다. 좌측이 할인, 우측이 할증 구간입니다.`;
       }
       const dumbbellItems = state.overview.indices.map((idx) => {
+        const ttm = resolveTrailingPer(idx);
         const fwd = resolveForwardPer(idx);
         return {
           symbol: idx.symbol,
           name: idx.name,
           refPer: getBaselineRef(idx.per),
-          ttmPer: idx.per.live,
-          ttmGap: getBaselineGap(idx.per),
+          ttmPer: ttm.value,
+          ttmGap: ttm.gapPct,
           fwdPer: fwd.value,
           fwdGap: fwd.gapPct,
           fwdTag: fwd.tag
@@ -2070,7 +2116,8 @@
         .map((idx) => {
           const dec = idx.symbol === "SCHD" ? 2 : idx.market === "KR" ? 2 : 1;
           const col = Charts.symbolColor(idx.symbol);
-          const perGap = getBaselineGap(idx.per);
+          const ttm = resolveTrailingPer(idx);
+          const perGap = ttm.gapPct;
           const pbrGap = getBaselineGap(idx.pbr);
           const perCls = perGap !== null && perGap <= -5 ? "delta-cheap" : perGap !== null && perGap >= 5 ? "delta-expensive" : "delta-neutral";
           const pbrCls = pbrGap !== null && pbrGap <= -5 ? "delta-cheap" : pbrGap !== null && pbrGap >= 5 ? "delta-expensive" : "delta-neutral";
@@ -2093,8 +2140,8 @@
               </td>
               <td class="tabular">${fmtNum(idx.latest_close, dec)}</td>
               <td class="tabular ${dd !== null && dd <= -20 ? "delta-expensive" : ""}">${dd !== null && dd !== undefined ? `${dd.toFixed(1)}%` : "—"}</td>
-              <td class="tabular">${idx.per.live !== null ? `${idx.per.live.toFixed(1)}x` : "—"} <span class="${perCls}">(${fmtSigned(perGap, "%")})</span></td>
-              <td class="tabular"><strong>${fwd.value !== null ? `${fwd.value.toFixed(1)}x` : "—"}</strong> <span class="${fwdCls}">(${fmtSigned(fwd.gapPct, "%")})</span></td>
+              <td class="tabular" title="${esc(ttm.tooltip)}">${ttm.value !== null ? `${ttm.value.toFixed(1)}x` : "—"} <span class="${perCls}">(${fmtSigned(perGap, "%")})</span></td>
+              <td class="tabular" title="${esc(fwd.fwdBenchLabel)} 대비"><strong>${fwd.value !== null ? `${fwd.value.toFixed(1)}x` : "—"}</strong> <span class="${fwdCls}">(${fmtSigned(fwd.gapPct, "%")})</span></td>
               <td class="tabular">${idx.pbr.live !== null ? `${idx.pbr.live.toFixed(2)}x` : "—"} <span class="${pbrCls}">(${fmtSigned(pbrGap, "%")})</span></td>
               <td class="tabular ${zCls}">${fmtSigned(idx.per.z_score_10y, "σ", 2)}</td>
             </tr>

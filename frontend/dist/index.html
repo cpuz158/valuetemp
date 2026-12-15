@@ -33,10 +33,10 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261214n" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215a" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261214n" defer></script>
-    <script src="/assets/app.js?v=20261214n" defer></script>
+    <script src="/assets/charts.js?v=20261215a" defer></script>
+    <script src="/assets/app.js?v=20261215a" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -251,11 +251,11 @@
         </div>
 
         <div class="vctrl-group">
-          <span class="vctrl-label">KOSPI 선행 PER</span>
-          <div class="seg-group" role="group" aria-label="KOSPI 선행 PER 산출 기준">
-            <button type="button" class="seg-btn" data-kr-fwd="top_cap" aria-pressed="true" title="지주사 중복 제외 + 적자 손실 반영한 시총 상위 컨센서스">시총상위 (보정)</button>
-            <button type="button" class="seg-btn" data-kr-fwd="ex_semi" aria-pressed="false" title="삼성전자·SK하이닉스·지주사를 제외한 비반도체 대형주 컨센서스">반도체 제외</button>
-            <button type="button" class="seg-btn" data-kr-fwd="semi" aria-pressed="false" title="삼성전자 + SK하이닉스 2개 종목 시총가중 조화평균">삼전·하닉 편중</button>
+          <span class="vctrl-label">KOSPI 집계 기준</span>
+          <div class="seg-group" role="group" aria-label="KOSPI 확정·선행 PER 집계 기준">
+            <button type="button" class="seg-btn" data-kr-fwd="top_cap" aria-pressed="true" title="삼성전자·SK하이닉스 포함 시총 상위 28개사 전체 (지주사 중복 제외·적자 반영)">시총상위 전체</button>
+            <button type="button" class="seg-btn" data-kr-fwd="ex_semi" aria-pressed="false" title="삼성전자·SK하이닉스·지주사를 제외한 비반도체 대형주 26개사 기준">반도체 제외</button>
+            <button type="button" class="seg-btn" data-kr-fwd="semi" aria-pressed="false" title="삼성전자 + SK하이닉스 2개 종목 시총가중 조화평균">삼전·하닉 2강</button>
           </div>
         </div>
       </div>

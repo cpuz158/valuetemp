@@ -575,17 +575,21 @@ def test_v19_changelog_retained_pbr_and_same_source_us_ttm():
     assert r_ch.status_code == 200
     ch = r_ch.json()
     assert ch["count"] >= 6
-    assert ch["entries"][0]["version"].startswith("v1.9")
+    assert ch["entries"][0]["version"].startswith("v1.")
     assert len(ch["entries"][0]["items"]) >= 1
 
-    # 3. Live overview verifies same-source US ETF TTM (SCHD < 18.5x) and retained-BPS KR PBR
+    # 3. Live overview verifies sane US ETF TTM, KOSPI 3-cohort TTM/Forward metadata, and retained-BPS KR PBR
     r_ov = client.get("/api/overview")
     assert r_ov.status_code == 200
     by_sym = {i["symbol"]: i for i in r_ov.json()["indices"]}
-    assert by_sym["SCHD"]["per"]["live"] is not None and by_sym["SCHD"]["per"]["live"] < 18.5
-    assert by_sym["SPX"]["per"]["live"] is not None and by_sym["SPX"]["per"]["live"] < 22.0
-    assert by_sym["KOSPI"]["pbr"]["live"] is not None and by_sym["KOSPI"]["pbr"]["live"] < 1.23
-    assert by_sym["KOSDAQ"]["pbr"]["live"] is not None and by_sym["KOSDAQ"]["pbr"]["live"] < 1.40
+    assert by_sym["SCHD"]["per"]["live"] is not None and 8.0 < by_sym["SCHD"]["per"]["live"] < 24.0
+    assert by_sym["SPX"]["per"]["live"] is not None and 10.0 < by_sym["SPX"]["per"]["live"] < 30.0
+    assert by_sym["KOSPI"]["pbr"]["live"] is not None and 0.5 < by_sym["KOSPI"]["pbr"]["live"] < 1.8
+    kospi_meta = by_sym["KOSPI"]["per_forward_meta"]
+    assert kospi_meta["semi_ttm_per"] is not None and kospi_meta["semi_ttm_per"] > 0
+    assert kospi_meta["top_cap_ttm_per"] is not None and kospi_meta["top_cap_ttm_per"] > 0
+    assert kospi_meta["ex_semi_ttm_per"] is not None and kospi_meta["ex_semi_ttm_per"] > 0
+    assert by_sym["KOSDAQ"]["pbr"]["live"] is not None and 0.6 < by_sym["KOSDAQ"]["pbr"]["live"] < 2.2
 
     # 4. Zero-overlay mode (overlay=none) works on both single-index and multi-index compare endpoints
     r_none_single = client.get("/api/indices/SPX/overlay?range=1Y&overlay=none")

@@ -207,6 +207,7 @@ def fetch_kr_forward_per(symbol: str, top_n: int | None = None) -> dict | None:
     latest_cns_date = max((v["consensus_date"] for v in active_rows if v.get("consensus_date")), default=None)
 
     per_forward_alt: float | None = None
+    semi_ttm_per: float | None = None
     semi_weight_pct: float | None = None
     ex_semi_per: float | None = None
     ex_semi_ttm_per: float | None = None
@@ -217,10 +218,11 @@ def fetch_kr_forward_per(symbol: str, top_n: int | None = None) -> dict | None:
         non_semi_rows = [v for v in active_rows if v["code"] not in SEMI_CODES]
         if semi_rows:
             per_forward_alt = compute_harmonic_forward_per(semi_rows, key="cns_per", include_losses=False)
+            semi_ttm_per = compute_harmonic_forward_per(semi_rows, key="ttm_per", include_losses=False)
             semi_mcap = sum(v["mcap"] for v in semi_rows)
             semi_weight_pct = round((semi_mcap / total_mcap) * 100.0, 1) if total_mcap > 0 else None
             semi_stocks_summary = [
-                {"code": v["code"], "name": v["name"], "per": v["cns_per"]}
+                {"code": v["code"], "name": v["name"], "per": v["cns_per"], "ttm_per": v["ttm_per"]}
                 for v in semi_rows
             ]
         if non_semi_rows:
@@ -255,6 +257,7 @@ def fetch_kr_forward_per(symbol: str, top_n: int | None = None) -> dict | None:
         "implied_eps_growth_pct": implied_eps_growth_pct,
         "profitable_only": not include_losses,
         "semi_per": per_forward_alt,
+        "semi_ttm_per": semi_ttm_per,
         "semi_weight_pct": semi_weight_pct,
         "ex_semi_per": ex_semi_per,
         "ex_semi_ttm_per": ex_semi_ttm_per,
