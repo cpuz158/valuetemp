@@ -369,6 +369,10 @@ export function renderOverlay(elId, data, opts) {
   const fwdColor = isDark() ? "#5CD3B2" : "#187A67";
 
   // Attach dynamic Fair-Value Curve (현행 적정가 곡선) + +12M Forward Projection / Brokerage Range
+  let fairSeriesName = null;
+  let futureSeriesName = null;
+  let legendSelected = {};
+
   if (fb && hasFairCurve) {
     const startFairVal = fairCurveRaw[lastRealIdx] ?? fb.fairTtm ?? data.prices[lastRealIdx];
     const endFairVal = showFuture ? Number(hasFwdRange ? fb.fwdRange.mid : fb.fairFwd) : null;
@@ -396,9 +400,10 @@ export function renderOverlay(elId, data, opts) {
         : "top"
       : "left";
 
-    const fairSeriesName = fb.curveName || (fbMetric === "pbr" ? "ROE 보정 PBR 적정가" : "적정가 곡선");
-    const futureSeriesName = fb.futureSeriesName || (hasFwdRange ? "증권가 선행 목표 (+12M)" : "선행 적정가 (+12M)");
-    const endpointMarkers = [];
+    fairSeriesName = fb.curveName || (fbMetric === "pbr" ? "ROE 보정 PBR 적정가" : "적정가 곡선");
+    futureSeriesName = fb.futureSeriesName || (hasFwdRange ? "증권가 선행 목표 (+12M)" : "선행 적정가 (+12M)");
+    const fairEndpointMarkers = [];
+    const futureEndpointMarkers = [];
 
     const lastFairVal = fairCurveRaw[lastRealIdx];
     if (lastFairVal !== null && lastFairVal !== undefined) {
@@ -412,7 +417,7 @@ export function renderOverlay(elId, data, opts) {
       const prefixLive = fbMetric === "pbr" ? (compact ? "ROE-PBR" : "ROE-PBR 적정가") : (compact ? "현행" : "현행 적정가");
       const prefixHist = fbMetric === "pbr" ? (compact ? "PBR" : "당시 PBR 적정가") : (compact ? "적정" : "당시 적정가");
       const pillText = isLiveView ? `${prefixLive} ${fmtP(lastFairVal)}${gapText}` : `${prefixHist} ${fmtP(lastFairVal)}${gapText}`;
-      endpointMarkers.push({
+      fairEndpointMarkers.push({
         value: [data.dates[lastRealIdx], lastFairVal],
         symbol: "circle",
         symbolSize: compact ? 6 : 7,
@@ -466,7 +471,7 @@ export function renderOverlay(elId, data, opts) {
           : compact
             ? `선행 ${fmtP(endFair)} (${fmtG(fb.fwdGap)})`
             : `선행 적정가 ${fmtP(endFair)} (${fmtG(fb.fwdGap)})`;
-      endpointMarkers.push({
+      futureEndpointMarkers.push({
         value: [plotDates[plotDates.length - 1], endFair],
         symbol: "diamond",
         symbolSize: compact ? 7 : 8.5,
@@ -524,11 +529,11 @@ export function renderOverlay(elId, data, opts) {
         }
       });
 
-      // 3-tier brokerage range pillar (보수 ~ 중립 ~ 강세) right at +12M
+      // 3-tier brokerage range pillar (보수 ~ 중립 ~ 강세) right at +12M — shares futureSeriesName so legend toggle hides it cleanly
       if (hasFwdRange) {
         const endCat = plotDates[plotDates.length - 1];
         seriesList.push({
-          name: "_fwdRangePillar",
+          name: futureSeriesName,
           type: "custom",
           yAxisIndex: 0,
           silent: true,
@@ -568,7 +573,7 @@ export function renderOverlay(elId, data, opts) {
         });
 
         seriesList.push({
-          name: "_fwdRangeCaps",
+          name: futureSeriesName,
           type: "scatter",
           yAxisIndex: 0,
           silent: true,
@@ -625,9 +630,9 @@ export function renderOverlay(elId, data, opts) {
       }
     }
 
-    if (endpointMarkers.length) {
+    if (fairEndpointMarkers.length) {
       seriesList.push({
-        name: "_fairEndpoints",
+        name: fairSeriesName,
         type: "scatter",
         yAxisIndex: 0,
         silent: true,
@@ -636,7 +641,22 @@ export function renderOverlay(elId, data, opts) {
         clip: true,
         tooltip: { show: false },
         labelLayout: { hideOverlap: false, moveOverlap: "shiftY" },
-        data: endpointMarkers
+        data: fairEndpointMarkers
+      });
+    }
+
+    if (futureEndpointMarkers.length) {
+      seriesList.push({
+        name: futureSeriesName,
+        type: "scatter",
+        yAxisIndex: 0,
+        silent: true,
+        z: 6,
+        progressive: 0,
+        clip: true,
+        tooltip: { show: false },
+        labelLayout: { hideOverlap: false, moveOverlap: "shiftY" },
+        data: futureEndpointMarkers
       });
     }
   }
@@ -945,6 +965,7 @@ export function renderOverlay(elId, data, opts) {
           const hasLock = Boolean(lockedHit && lockedHit.dateIdx !== undefined && lockedHit.dateIdx >= 0 && lockedHit.dateIdx <= lastRealIdx);
           const idx = hasLock ? lockedHit.dateIdx : rawIdx;
           if (!hasLock && idx > lastRealIdx && showFuture) {
+            if (futureSeriesName && legendSelected[futureSeriesName] === false) return "";
             const curPx = data.prices[lastRealIdx];
             const dot = `<span style="display:inline-block;margin-right:5px;border-radius:2px;width:8px;height:8px;background:${fwdColor}"></span>`;
             if (hasFwdRange) {
@@ -971,6 +992,7 @@ export function renderOverlay(elId, data, opts) {
           const lines = [`<strong>${dt}</strong>`];
 
           baseSeriesInput.forEach((item, bIdx) => {
+            if (legendSelected[item.name] === false) return;
             const rawVal = item.values[idx];
             if (rawVal === null || rawVal === undefined) return;
             const dot = `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${item.color}"></span>`;
@@ -1008,7 +1030,13 @@ export function renderOverlay(elId, data, opts) {
               }
             });
           }
-          if (fb && hasFairCurve && fairCurveRaw[idx] !== null && fairCurveRaw[idx] !== undefined) {
+          if (
+            fb &&
+            hasFairCurve &&
+            (!fairSeriesName || legendSelected[fairSeriesName] !== false) &&
+            fairCurveRaw[idx] !== null &&
+            fairCurveRaw[idx] !== undefined
+          ) {
             const fairAtDt = fairCurveRaw[idx];
             const priceAtDt = data.prices[idx];
             const dtGap = priceAtDt && fairAtDt > 0 ? ((priceAtDt - fairAtDt) / fairAtDt) * 100 : null;
@@ -1019,6 +1047,7 @@ export function renderOverlay(elId, data, opts) {
           }
           if (hasOverlayData) {
             overlayRenderMeta.forEach(({ ov: ovItem, color: ovCol }) => {
+              if (legendSelected[ovItem.name] === false) return;
               const rawOv = ovItem.values[idx];
               if (rawOv === null || rawOv === undefined) return;
               const ovStr = Number(rawOv).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -1079,7 +1108,7 @@ export function renderOverlay(elId, data, opts) {
         type: "scroll",
         top: 0,
         left: "center",
-        data: seriesList.map((s) => s.name).filter((n) => n && !n.startsWith("_")),
+        data: Array.from(new Set(seriesList.map((s) => s.name).filter((n) => n && !n.startsWith("_")))),
         itemWidth: compact ? 14 : 20,
         pageIconColor: p.text,
         pageIconInactiveColor: p.border,
@@ -1135,6 +1164,9 @@ export function renderOverlay(elId, data, opts) {
     },
     true
   );
+  chart.on("legendselectchanged", (ev) => {
+    legendSelected = (ev && ev.selected) || {};
+  });
   chart.on("datazoom", () => {
     if (chart && !chart.isDisposed()) {
       const zr = chart.getZr && chart.getZr();
