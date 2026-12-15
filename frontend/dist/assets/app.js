@@ -245,6 +245,7 @@
     range: "5Y",
     zoomPreset: "all",
     krwMode: localStorage.getItem("valuetemp_krw_mode") === "1",
+    showMdd: localStorage.getItem("valuetemp_show_mdd") === "1",
     logScale: false,
     showBands: true,
     showFairBand: true,
@@ -482,6 +483,8 @@
     if (params.get("log") === "1") state.logScale = true;
     if (params.get("krw") === "1") state.krwMode = true;
     else if (params.get("krw") === "0") state.krwMode = false;
+    if (params.get("mdd") === "1") state.showMdd = true;
+    else if (params.get("mdd") === "0") state.showMdd = false;
     if (params.get("fair") === "0") state.showFairBand = false;
     if (params.get("bands") === "0") state.showBands = false;
     if (params.get("invvk") === "0") state.invertVkospi = false;
@@ -514,6 +517,7 @@
     }
     if (state.logScale) params.set("log", "1");
     if (state.krwMode) params.set("krw", "1");
+    if (state.showMdd) params.set("mdd", "1");
     if (!state.showFairBand) params.set("fair", "0");
     if (!state.showBands) params.set("bands", "0");
     if (!state.invertVkospi) params.set("invvk", "0");
@@ -1534,6 +1538,10 @@
       krwBtn.classList.toggle("hidden", !hasUsSelected);
       krwBtn.setAttribute("aria-pressed", String(state.krwMode && hasUsSelected));
     }
+    const mddBtn = document.getElementById("toggle-mdd");
+    if (mddBtn) {
+      mddBtn.setAttribute("aria-pressed", String(state.showMdd));
+    }
 
     const bandsBtn = document.getElementById("toggle-bands");
     bandsBtn.classList.toggle("hidden", !(isSingleSent || isSingleMacroWithZone));
@@ -1888,6 +1896,7 @@
       ? computeBuyAverageCost(data.symbol, isKrwMode, data.fx_latest || null, data)
       : null;
     renderMarksPanel();
+    const zoomWin = computeZoomWindow(data.dates);
     Charts.renderOverlay("chart-overlay", data, {
       chartType: state.chartType,
       logScale: state.logScale,
@@ -1895,10 +1904,15 @@
       invertVkospi: state.invertVkospi,
       fairBand,
       avgCostLine,
-      zoomWindow: computeZoomWindow(data.dates),
+      zoomWindow: zoomWin,
       preserveZoom: Boolean(renderOpts.preserveZoom),
       userMarks: activeMarks,
       showMarks: state.showMarks,
+      onZoomChange: ({ startIdx, endIdx }) => {
+        if (state.showMdd && !isEmpty) {
+          updateMddSummaryText(data, startIdx, endIdx);
+        }
+      },
       onChartPointClick: ({ symbol, date, price }) => {
         const existing = state.chartMarks.find((m) => m.symbol === symbol && m.date === date);
         if (existing) {
@@ -1935,7 +1949,48 @@
         if (mark) openMarkModal(mark);
       }
     });
+
+    const mddWrap = document.getElementById("mdd-panel-wrap");
+    if (mddWrap) {
+      if (state.showMdd && !isEmpty) {
+        mddWrap.classList.remove("hidden");
+        Charts.renderMddUnderwater("chart-mdd", data, {
+          userMarks: activeMarks,
+          showMarks: state.showMarks,
+          zoomWindow: zoomWin
+        });
+        updateMddSummaryText(data, 0, data.dates.length - 1);
+      } else {
+        mddWrap.classList.add("hidden");
+        Charts.disposeMdd();
+      }
+    }
     syncUrlFromState();
+  }
+
+  function updateMddSummaryText(data, startIdx, endIdx) {
+    const el = document.getElementById("mdd-summary-text");
+    if (!el || !data || !Array.isArray(data.dates) || !data.dates.length) return;
+    const krwTag = data.currency_mode === "KRW" ? " (원화)" : "";
+    if (!data.isMulti) {
+      const uw = Charts.computeUnderwaterSeries(data.dates, data.prices, startIdx, endIdx);
+      if (uw.mddPct === null) {
+        el.textContent = "";
+        return;
+      }
+      const recText =
+        uw.recoveryDate && uw.recoveryDays !== null
+          ? `고점→회복 ${uw.recoveryDays.toLocaleString("en-US")}일 (${uw.recoveryDate})`
+          : `전고점 미회복 · 현재 고점 대비 ${uw.currentDdPct !== null ? `${uw.currentDdPct.toFixed(1)}%` : "—"}`;
+      el.innerHTML = `${esc(data.symbol)}${krwTag} 구간 MDD <strong>${uw.mddPct.toFixed(1)}%</strong> (${esc(uw.peakDate)} 고점 → ${esc(uw.troughDate)} 저점 · ${esc(recText)})`;
+    } else {
+      const parts = data.series.map((s) => {
+        const uw = Charts.computeUnderwaterSeries(data.dates, s.values, startIdx, endIdx);
+        const recTxt = uw.recoveryDays !== null ? `회복 ${uw.recoveryDays}일` : "미회복";
+        return `${esc(s.symbol)} <strong>${uw.mddPct !== null ? `${uw.mddPct.toFixed(1)}%` : "—"}</strong> (${recTxt})`;
+      });
+      el.innerHTML = `구간 MDD${krwTag} · ${parts.join(" · ")}`;
+    }
   }
 
   // ---- Chart Target Markings & Notes (localStorage persisted + JSON backup/restore) ----
@@ -2062,9 +2117,99 @@
     return null;
   }
 
+  function computeAccountMddForMarks(symbol, entryMarks, useKrw, latestFx, overlayData) {
+    if (!overlayData || !Array.isArray(overlayData.dates) || !overlayData.dates.length || !entryMarks.length) {
+      return { myMddPct: null, indexMddPct: null };
+    }
+    const dates = overlayData.dates;
+    let seriesPrices = null;
+    if (!overlayData.isMulti && overlayData.symbol === symbol) {
+      seriesPrices = overlayData.prices;
+    } else if (overlayData.isMulti && Array.isArray(overlayData.series)) {
+      const ser = overlayData.series.find((s) => s.symbol === symbol);
+      if (ser) {
+        seriesPrices = useKrw && Array.isArray(ser.krw_values) ? ser.krw_values : ser.raw_values;
+      }
+    }
+    if (!Array.isArray(seriesPrices) || seriesPrices.length !== dates.length) {
+      return { myMddPct: null, indexMddPct: null };
+    }
+
+    const dtIdxMap = new Map();
+    dates.forEach((d, i) => dtIdxMap.set(d, i));
+
+    const sorted = entryMarks
+      .map((mk) => {
+        const w = mk.weight && mk.weight > 0 ? Number(mk.weight) : 1;
+        let unitPrice = Number(mk.price);
+        if (useKrw) {
+          let fxAt = mk.snapshot && mk.snapshot.usdkrw > 0 ? Number(mk.snapshot.usdkrw) : null;
+          if (!fxAt && Array.isArray(overlayData.fx_values) && dtIdxMap.has(mk.date)) {
+            const fv = overlayData.fx_values[dtIdxMap.get(mk.date)];
+            if (fv > 0) fxAt = Number(fv);
+          }
+          if (!fxAt) fxAt = latestFx;
+          if (!fxAt) return null;
+          unitPrice = unitPrice * fxAt;
+        }
+        return { date: mk.date, unitPrice, w };
+      })
+      .filter(Boolean)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+    if (!sorted.length) return { myMddPct: null, indexMddPct: null };
+
+    const firstDate = sorted[0].date;
+    let startIdx = dates.findIndex((d) => d >= firstDate);
+    if (startIdx < 0) return { myMddPct: null, indexMddPct: null };
+
+    let ptr = 0;
+    let cumCost = 0;
+    let cumWeight = 0;
+    let peakEquity = 1.0;
+    let myMdd = 0;
+    let idxPeak = -Infinity;
+    let idxMdd = 0;
+
+    for (let i = startIdx; i < dates.length; i++) {
+      const d = dates[i];
+      while (ptr < sorted.length && sorted[ptr].date <= d) {
+        cumCost += sorted[ptr].unitPrice * sorted[ptr].w;
+        cumWeight += sorted[ptr].w;
+        ptr++;
+      }
+      const px = seriesPrices[i];
+      if (cumWeight <= 0 || cumCost <= 0 || px === null || px === undefined || !Number.isFinite(Number(px)) || Number(px) <= 0) {
+        continue;
+      }
+      const pVal = Number(px);
+      const avgC = cumCost / cumWeight;
+      const equity = pVal / avgC;
+      if (equity > peakEquity) peakEquity = equity;
+      const dd = ((equity - peakEquity) / peakEquity) * 100;
+      if (dd < myMdd) myMdd = dd;
+
+      if (pVal > idxPeak) idxPeak = pVal;
+      const idd = idxPeak > 0 ? ((pVal - idxPeak) / idxPeak) * 100 : 0;
+      if (idd < idxMdd) idxMdd = idd;
+    }
+
+    return {
+      myMddPct: Number(myMdd.toFixed(1)),
+      indexMddPct: idxPeak > 0 ? Number(idxMdd.toFixed(1)) : null
+    };
+  }
+
   function computeBuyAverageCost(symbol, asKrw = false, fxLatestOverride = null, overlayData = null) {
     const buys = state.chartMarks.filter((m) => m.symbol === symbol && m.type === "buy" && m.price && m.price > 0);
-    if (buys.length < 2) return null;
+    const allTargets = state.chartMarks.filter(
+      (m) => m.symbol === symbol && (m.type === "buy" || m.type === "memo") && m.price && m.price > 0
+    );
+    const cohort = buys.length >= 2 ? buys : allTargets.length >= 2 ? allTargets : [];
+    if (cohort.length < 2) return null;
+
+    const mode = buys.length >= 2 ? "buy" : "target";
+    const label = mode === "buy" ? "매수 평단" : "타점 평단";
     const isUs = symbol !== "KOSPI" && symbol !== "KOSDAQ";
     const useKrw = Boolean(asKrw && isUs);
     const latestFx = fxLatestOverride || lookupLatestFx();
@@ -2075,7 +2220,7 @@
 
     let totalCost = 0;
     let totalWeight = 0;
-    for (const mk of buys) {
+    for (const mk of cohort) {
       const w = mk.weight && mk.weight > 0 ? Number(mk.weight) : 1;
       let unitPrice = Number(mk.price);
       if (useKrw) {
@@ -2097,12 +2242,17 @@
     let latestVal = latestClose;
     if (useKrw && latestClose && latestFx) latestVal = latestClose * latestFx;
     const returnPct = latestVal && avgCost > 0 ? ((latestVal - avgCost) / avgCost) * 100 : null;
+    const mddStats = computeAccountMddForMarks(symbol, cohort, useKrw, latestFx, overlayData);
     return {
       symbol,
+      mode,
+      label,
       value: Number(avgCost.toFixed(2)),
-      count: buys.length,
+      count: cohort.length,
       totalWeight: Number(totalWeight.toFixed(2)),
       returnPct: returnPct !== null ? Number(returnPct.toFixed(1)) : null,
+      myMddPct: mddStats.myMddPct,
+      indexMddPct: mddStats.indexMddPct,
       isKrw: useKrw
     };
   }
@@ -2178,6 +2328,30 @@
       scopeBtn.textContent = state.marksScopeAll ? `현재 지수만 (${activeMarks.length})` : `전체 지수 보기 (${allSorted.length})`;
     }
 
+    // Always update the inline average cost pill above the chart (even while drawer is collapsed!)
+    const activeAvgCards = state.selectedSymbols
+      .map((sym) => computeBuyAverageCost(sym, Boolean(state.krwMode), null, state.overlayData))
+      .filter(Boolean);
+    const avgPillEl = document.getElementById("marks-avg-pill");
+    if (avgPillEl) {
+      if (activeAvgCards.length) {
+        const first = activeAvgCards[0];
+        const dec = first.isKrw ? 0 : first.symbol === "SCHD" ? 2 : first.symbol === "KOSPI" || first.symbol === "KOSDAQ" ? 2 : 1;
+        const pxFmt =
+          first.isKrw && first.value >= 1000000
+            ? `${Math.round(first.value / 10000).toLocaleString("en-US")}만원`
+            : `${fmtNum(first.value, dec)}${first.isKrw ? "원" : ""}`;
+        const retPart =
+          first.returnPct !== null ? ` (${first.returnPct >= 0 ? "+" : ""}${first.returnPct.toFixed(1)}%)` : "";
+        const symPrefix = state.selectedSymbols.length > 1 ? `${first.symbol} ` : "";
+        const extraSuffix = activeAvgCards.length > 1 ? ` 외 ${activeAvgCards.length - 1}` : "";
+        avgPillEl.textContent = `${symPrefix}${first.label} ${pxFmt}${retPart}${extraSuffix}`;
+        avgPillEl.classList.remove("hidden");
+      } else {
+        avgPillEl.classList.add("hidden");
+      }
+    }
+
     const panel = document.getElementById("chart-marks-panel");
     const listEl = document.getElementById("chart-marks-list");
     const avgEl = document.getElementById("marks-avg-summary");
@@ -2185,7 +2359,7 @@
     panel.classList.toggle("hidden", !state.marksPanelOpen);
     if (!state.marksPanelOpen) return;
 
-    // Show weighted buy average cost summary for any displayed symbol with >= 2 buy marks
+    // Show weighted buy/target average cost + My Account MDD summary for any displayed symbol with >= 2 marks
     if (avgEl) {
       const symsForAvg = state.marksScopeAll
         ? Array.from(new Set(allSorted.map((m) => m.symbol)))
@@ -2202,7 +2376,17 @@
             const retCls = a.returnPct !== null ? (a.returnPct > 0.05 ? "delta-cheap" : a.returnPct < -0.05 ? "delta-expensive" : "delta-neutral") : "";
             const retTxt = a.returnPct !== null ? `<strong class="${retCls}">${a.returnPct >= 0 ? "+" : ""}${a.returnPct.toFixed(1)}%</strong>` : "";
             const wtTxt = a.totalWeight !== a.count ? ` · 총 비중 ${a.totalWeight}` : "";
-            return `<span><strong>${esc(a.symbol)}</strong> 분할매수 ${a.count}회${wtTxt} · 가중 평단가 <strong class="tabular">${fmtNum(a.value, dec)}${unit}</strong>${a.isKrw ? " (원화)" : ""} · 현재 대비 ${retTxt}</span>`;
+            let mddTxt = "";
+            if (a.myMddPct !== null && a.myMddPct !== undefined) {
+              const defPart =
+                a.indexMddPct !== null && a.indexMddPct !== undefined && a.myMddPct > a.indexMddPct + 0.5
+                  ? ` (지수 ${a.indexMddPct.toFixed(1)}% 대비 +${(a.myMddPct - a.indexMddPct).toFixed(1)}%p 방어)`
+                  : a.indexMddPct !== null && a.indexMddPct !== undefined
+                    ? ` (동기간 지수 ${a.indexMddPct.toFixed(1)}%)`
+                    : "";
+              mddTxt = ` · 내 계좌 MDD <strong class="delta-expensive">${a.myMddPct.toFixed(1)}%</strong>${esc(defPart)}`;
+            }
+            return `<span><strong>${esc(a.symbol)}</strong> ${esc(a.label)} ${a.count}회${wtTxt} · 가중 평단가 <strong class="tabular">${fmtNum(a.value, dec)}${unit}</strong>${a.isKrw ? " (원화)" : ""} · 현재 대비 ${retTxt}${mddTxt}</span>`;
           })
           .join("");
         avgEl.classList.remove("hidden");
@@ -3581,6 +3765,24 @@
         renderToolbarState();
         renderMarksPanel();
         await loadAndRenderActiveTab();
+      });
+    }
+
+    const toggleMddBtn = document.getElementById("toggle-mdd");
+    if (toggleMddBtn) {
+      toggleMddBtn.addEventListener("click", () => {
+        state.showMdd = !state.showMdd;
+        try { localStorage.setItem("valuetemp_show_mdd", state.showMdd ? "1" : "0"); } catch (_e) {}
+        renderToolbarState();
+        if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection({ preserveZoom: true });
+      });
+    }
+
+    const marksAvgPillBtn = document.getElementById("marks-avg-pill");
+    if (marksAvgPillBtn) {
+      marksAvgPillBtn.addEventListener("click", () => {
+        state.marksPanelOpen = !state.marksPanelOpen;
+        renderMarksPanel();
       });
     }
 

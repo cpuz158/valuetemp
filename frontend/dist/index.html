@@ -33,10 +33,10 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261215g" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215h" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261215g" defer></script>
-    <script src="/assets/app.js?v=20261215g" defer></script>
+    <script src="/assets/charts.js?v=20261215h" defer></script>
+    <script src="/assets/app.js?v=20261215h" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -322,6 +322,7 @@
                 </div>
                 <button id="toggle-fedfunds" type="button" class="toggle-btn" aria-pressed="false" title="미국 연준 기준금리(FOMC 상단)를 차트 우측 축에 계단형으로 중첩">미국 기준금리</button>
                 <button id="toggle-krw" type="button" class="toggle-btn" aria-pressed="false" title="미국 지수에 당일 원/달러 환율(USDKRW)을 곱해 한국 투자자 원화 환산 수익률로 표시">원화 환산</button>
+                <button id="toggle-mdd" type="button" class="toggle-btn" aria-pressed="false" title="메인 차트 아래에 고점 대비 낙폭(MDD · Underwater) 동기화 차트를 표시">MDD 보기</button>
                 <button id="toggle-log" type="button" class="toggle-btn" aria-pressed="false">로그 축</button>
                 <button id="toggle-bands" type="button" class="toggle-btn" aria-pressed="true">공포·탐욕 음영</button>
                 <button id="toggle-invert-vkospi" type="button" class="toggle-btn hidden" aria-pressed="true">VKOSPI 축 반전</button>
@@ -395,6 +396,7 @@
             <span id="event-context-pill" class="event-context-pill hidden"></span>
             <div class="marks-bar-actions">
               <span id="marks-click-hint" class="marks-click-hint">1번 클릭: 타점 찍기 · 다시 클릭: 메모 편집</span>
+              <button id="marks-avg-pill" type="button" class="zoom-chip marks-avg-pill hidden" title="클릭하면 내 타점 평단가 및 계좌 MDD 상세 목록을 엽니다"></button>
               <button id="toggle-marks-pins" type="button" class="zoom-chip" aria-pressed="true" title="차트 위 내 타점 핀 표시/숨김">핀 표시</button>
               <button id="toggle-marks-panel" type="button" class="zoom-chip marks-toggle-chip" aria-pressed="false" title="저장된 타점 메모 목록 열기/닫기">
                 내 타점 <span id="marks-count-badge" class="marks-count-badge tabular">0</span>
@@ -411,6 +413,13 @@
               <p id="overlay-empty-text"></p>
               <button id="overlay-empty-reset" type="button" class="btn compact primary">전체 구간으로 돌아가기</button>
             </div>
+          </div>
+          <div id="mdd-panel-wrap" class="mdd-panel-wrap hidden" aria-label="고점 대비 낙폭(MDD) 동기화 차트">
+            <div class="mdd-panel-head">
+              <span class="mdd-panel-title">고점 대비 낙폭 (Underwater · MDD)</span>
+              <span id="mdd-summary-text" class="mdd-summary-text tabular"></span>
+            </div>
+            <div id="chart-mdd" class="chart-canvas mdd-canvas"></div>
           </div>
           <div id="chart-marks-panel" class="marks-panel hidden" aria-label="내 타점 마킹 및 메모 목록">
             <div class="marks-panel-head">

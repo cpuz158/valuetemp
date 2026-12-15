@@ -2644,7 +2644,53 @@ select:focus-visible,
   color: var(--expensive);
   border-color: var(--expensive);
 }
+.marks-avg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+.marks-avg-pill:hover {
+  border-color: var(--accent);
+}
+.mdd-panel-wrap {
+  margin-top: 8px;
+  padding: 10px 12px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.mdd-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 4px;
+}
+.mdd-panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.mdd-summary-text {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.mdd-summary-text strong {
+  color: var(--expensive);
+  font-weight: 700;
+}
+.mdd-canvas {
+  height: 155px;
+}
 @media (max-width: 640px) {
+  .mdd-canvas {
+    height: 132px;
+  }
   .marks-bar-actions {
     width: 100%;
     margin-left: 0;
