@@ -1501,8 +1501,13 @@ window.ValueTempCharts = (function () {
       }
     });
 
-    // Click-to-mark & click-pin-to-edit handlers (with drag guard so dataZoom drag never triggers false clicks)
-    if (typeof opts.onChartPointClick === "function" || typeof opts.onMarkClick === "function") {
+    // Click-to-mark (in markMode or Shift+Click), pick-date (in explore mode), & click-pin-to-edit handlers
+    if (
+      typeof opts.onChartPointClick === "function" ||
+      typeof opts.onChartPointPick === "function" ||
+      typeof opts.onMarkClick === "function"
+    ) {
+      const isMarkMode = Boolean(opts.markMode);
       let pinClickConsumed = false;
       let pointerDown = null;
 
@@ -1661,8 +1666,15 @@ window.ValueTempCharts = (function () {
             return;
           }
 
-          // Free chart space: show subtle magnetic snap ring riding on the exact price curve point
+          // Free chart space: show subtle magnetic snap ring ONLY when markMode is active (or Shift held)
           lockedHit = null;
+          const shiftHeld = Boolean(ev && ev.event && ev.event.shiftKey);
+          if (!isMarkMode && !shiftHeld) {
+            if (magRing) magRing.attr({ invisible: true });
+            if (magCore) magCore.attr({ invisible: true });
+            if (dom) dom.style.cursor = "";
+            return;
+          }
           const snap = resolveSnapPoint(pt);
           if (snap && snap.x !== null && snap.y !== null) {
             if (dom) dom.style.cursor = "crosshair";
@@ -1699,17 +1711,23 @@ window.ValueTempCharts = (function () {
           const pt = [ev.offsetX, ev.offsetY];
           if (!chart.containPixel("grid", pt)) return;
 
-          // Magnetic lock-on takes priority (36px desktop / 42px mobile) — never drops an accidental duplicate near an existing mark
+          // Magnetic lock-on takes priority (28px desktop / 34px mobile) — always opens existing mark for edit
           const nearestHit = lockedHit || findNearestVisibleMark(ev.offsetX, ev.offsetY);
           if (nearestHit && nearestHit.mark && typeof opts.onMarkClick === "function") {
             opts.onMarkClick(nearestHit.mark);
             return;
           }
 
-          if (typeof opts.onChartPointClick !== "function") return;
           const snap = resolveSnapPoint(pt);
           if (!snap) return;
-          opts.onChartPointClick({ symbol: snap.symbol, date: snap.date, price: snap.price });
+          const shiftHeld = Boolean(ev && ev.event && ev.event.shiftKey);
+          if (isMarkMode || shiftHeld) {
+            if (typeof opts.onChartPointClick === "function") {
+              opts.onChartPointClick({ symbol: snap.symbol, date: snap.date, price: snap.price });
+            }
+          } else if (typeof opts.onChartPointPick === "function") {
+            opts.onChartPointPick({ symbol: snap.symbol, date: snap.date, price: snap.price });
+          }
         });
       }
     }

@@ -2656,6 +2656,27 @@ select:focus-visible,
 .marks-avg-pill:hover {
   border-color: var(--accent);
 }
+.mark-mode-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 700;
+}
+.picked-mark-btn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+.picked-mark-btn:hover {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.chart-stage-wrap.is-mark-mode {
+  border-radius: var(--radius-sm);
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
 .mdd-panel-wrap {
   margin-top: 8px;
   padding: 10px 12px 6px;

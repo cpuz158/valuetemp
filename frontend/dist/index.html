@@ -33,10 +33,10 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261215i" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215j" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261215i" defer></script>
-    <script src="/assets/app.js?v=20261215i" defer></script>
+    <script src="/assets/charts.js?v=20261215j" defer></script>
+    <script src="/assets/app.js?v=20261215j" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -396,7 +396,9 @@
             </select>
             <span id="event-context-pill" class="event-context-pill hidden"></span>
             <div class="marks-bar-actions">
-              <span id="marks-click-hint" class="marks-click-hint">1번 클릭: 타점 찍기 · 다시 클릭: 메모 편집</span>
+              <span id="marks-click-hint" class="marks-click-hint hidden" role="status" aria-live="polite"></span>
+              <button id="picked-mark-btn" type="button" class="zoom-chip picked-mark-btn hidden" title="선택한 날짜·종가에 타점 마커를 바로 저장합니다"></button>
+              <button id="toggle-mark-mode" type="button" class="zoom-chip mark-mode-chip" aria-pressed="false" title="켜면 차트를 1번 클릭해 연속으로 타점을 찍습니다 (탐색 중 Shift+클릭 또는 날짜 탭 후 버튼으로 바로 찍기 가능 · Esc 종료)">+ 타점 찍기</button>
               <button id="marks-avg-pill" type="button" class="zoom-chip marks-avg-pill hidden" title="클릭하면 내 타점 평단가 및 계좌 MDD 상세 목록을 엽니다"></button>
               <button id="toggle-marks-pins" type="button" class="zoom-chip" aria-pressed="true" title="차트 위 내 타점 핀 표시/숨김">핀 표시</button>
               <button id="toggle-marks-panel" type="button" class="zoom-chip marks-toggle-chip" aria-pressed="false" title="저장된 타점 메모 목록 열기/닫기">
