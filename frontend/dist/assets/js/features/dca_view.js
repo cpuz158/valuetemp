@@ -1,7 +1,7 @@
 /* ValueTemp DCA & fear/valuation-boosted backtest simulator view */
 
 import { renderDcaChart } from "../charts/dca.js";
-import { esc, fmtKrwMan, fmtSigned } from "../core/format.js";
+import { esc, fmtKrwMan, fmtSigned, formatIndexTitle } from "../core/format.js";
 
 export function renderDcaView(data) {
   const summaryEl = document.getElementById("dca-summary-cards");
@@ -19,7 +19,7 @@ export function renderDcaView(data) {
   const curTag = data.currency_mode === "KRW" ? "원화 환산(USDKRW)" : data.unit_label === "KRW" ? "원화(KRW)" : "달러(USD)";
 
   if (titleEl) {
-    titleEl.textContent = `${data.name} (${data.symbol}) ${data.range} 적립식 백테스트`;
+    titleEl.textContent = `${formatIndexTitle(data.name, data.symbol)} ${data.range} 적립식 백테스트`;
   }
   if (subEl) {
     subEl.textContent = `${data.start_date} ~ ${data.end_date} (${data.months}개월 · ${curTag}) · 가중 조건: ${trigLabel} (${data.boost_months}개월 발동, ${data.boost_ratio_pct}%)`;
@@ -33,19 +33,19 @@ export function renderDcaView(data) {
 
   summaryEl.innerHTML = `
     <div class="dca-kpi-card">
-      <div class="dca-kpi-label">전략 A · 매월 정액 적립 (월 ${fmtKrwMan(data.monthly_amount)})</div>
-      <div class="dca-kpi-main tabular">${fmtKrwMan(fl.final_value)} <span class="${fl.return_pct >= 0 ? "delta-cheap" : "delta-expensive"}">${fmtSigned(fl.return_pct, "%")}</span></div>
-      <div class="dca-kpi-sub tabular">총 투자 ${fmtKrwMan(fl.total_invested)} · 손익 ${fmtKrwMan(fl.total_profit, true)} · 계좌 MDD <strong>${fl.max_drawdown_pct.toFixed(1)}%</strong></div>
+      <div class="dca-kpi-label">전략 A · 매월 정액 적립 (월 <span class="nowrap-metric">${fmtKrwMan(data.monthly_amount)}</span>)</div>
+      <div class="dca-kpi-main tabular"><span class="nowrap-metric">${fmtKrwMan(fl.final_value)}</span> <span class="${fl.return_pct >= 0 ? "delta-cheap" : "delta-expensive"} nowrap-metric">${fmtSigned(fl.return_pct, "%")}</span></div>
+      <div class="dca-kpi-sub tabular"><span class="nowrap-metric">총 투자 ${fmtKrwMan(fl.total_invested)}</span> · <span class="nowrap-metric">손익 ${fmtKrwMan(fl.total_profit, true)}</span> · <span class="nowrap-metric">계좌 MDD <strong>${fl.max_drawdown_pct.toFixed(1)}%</strong></span></div>
     </div>
     <div class="dca-kpi-card is-accent">
       <div class="dca-kpi-label">전략 B · 공포·저평가 ${data.boost_mult}배 가중 (${data.boost_months}/${data.months}개월 발동)</div>
-      <div class="dca-kpi-main tabular">${fmtKrwMan(bo.final_value)} <span class="${bo.return_pct >= 0 ? "delta-cheap" : "delta-expensive"}">${fmtSigned(bo.return_pct, "%")}</span></div>
-      <div class="dca-kpi-sub tabular">총 투자 ${fmtKrwMan(bo.total_invested)} · 손익 ${fmtKrwMan(bo.total_profit, true)} · 계좌 MDD <strong>${bo.max_drawdown_pct.toFixed(1)}%</strong></div>
+      <div class="dca-kpi-main tabular"><span class="nowrap-metric">${fmtKrwMan(bo.final_value)}</span> <span class="${bo.return_pct >= 0 ? "delta-cheap" : "delta-expensive"} nowrap-metric">${fmtSigned(bo.return_pct, "%")}</span></div>
+      <div class="dca-kpi-sub tabular"><span class="nowrap-metric">총 투자 ${fmtKrwMan(bo.total_invested)}</span> · <span class="nowrap-metric">손익 ${fmtKrwMan(bo.total_profit, true)}</span> · <span class="nowrap-metric">계좌 MDD <strong>${bo.max_drawdown_pct.toFixed(1)}%</strong></span></div>
     </div>
     <div class="dca-kpi-card">
-      <div class="dca-kpi-label">동일 총원금 정액(월 ${fmtKrwMan(data.equal_monthly_amount)}) 대비 초과성과</div>
-      <div class="dca-kpi-main tabular"><span class="${alphaCls}">${fmtSigned(data.alpha_return_pp, "%p")}</span> <span class="${profitCls}" style="font-size:15px">(${fmtKrwMan(data.alpha_profit_vs_equal, true)})</span></div>
-      <div class="dca-kpi-sub tabular">평단가 절감 ${fmtSigned(data.avg_cost_diff_pct, "%")} · 동일원금 정액 평가액 ${fmtKrwMan(eq.final_value)}</div>
+      <div class="dca-kpi-label">동일 총원금 정액(월 <span class="nowrap-metric">${fmtKrwMan(data.equal_monthly_amount)}</span>) 대비 초과성과</div>
+      <div class="dca-kpi-main tabular"><span class="${alphaCls} nowrap-metric">${fmtSigned(data.alpha_return_pp, "%p")}</span> <span class="${profitCls} nowrap-metric" style="font-size:15px">(${fmtKrwMan(data.alpha_profit_vs_equal, true)})</span></div>
+      <div class="dca-kpi-sub tabular"><span class="nowrap-metric">평단가 절감 ${fmtSigned(data.avg_cost_diff_pct, "%")}</span> · <span class="nowrap-metric">동일원금 정액 ${fmtKrwMan(eq.final_value)}</span></div>
     </div>
   `;
 

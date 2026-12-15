@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 from datetime import date, timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from ..config import INSTRUMENTS, MACRO_INDICATORS
 from ..db import get_connection
 from ..queries.market_data import load_annual_valuations, load_latest_valuation
+from .sync import _is_admin_request, _is_public_cloud_mode
 from ..services.analytics import (
     compute_drawdown_52w,
     compute_forward_valuation,
@@ -88,7 +89,9 @@ def _load_index_snapshot(conn, symbol: str, current_year: int, us10y_val: float 
 
 
 @router.get("/overview")
-def get_overview() -> dict:
+def get_overview(request: Request) -> dict:
+    is_admin = _is_admin_request(request)
+    redact_errors = _is_public_cloud_mode() and not is_admin
     conn = get_connection()
     try:
         current_year = date.today().year
@@ -182,7 +185,10 @@ def get_overview() -> dict:
                 (m,),
             ).fetchone()
             if row:
-                last_syncs[m] = dict(row)
+                item = dict(row)
+                if redact_errors and item.get("error_message"):
+                    item["error_message"] = "관리자 콘솔(/admin)에서 상세 로그를 확인하세요."
+                last_syncs[m] = item
 
         return {
             "indices": indices_out,

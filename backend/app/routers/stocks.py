@@ -40,7 +40,7 @@ def api_get_stock(
         status = 404 if isinstance(exc, StockNotFoundError) else 422
         raise HTTPException(status_code=status, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"외부 종목 데이터를 불러오지 못했습니다: {exc}") from exc
+        raise HTTPException(status_code=502, detail="외부 종목 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.") from exc
 
     history = raw.get("history") or []
     if not history:
@@ -74,8 +74,11 @@ def api_get_stock(
                 aligned_fx = align_series_locf(dates, fx_map, max_carry_days=14)
                 fx_values = [item["value"] for item in aligned_fx]
                 fx_latest = fx_map[max(fx_map.keys())]
+                fallback_fx = next((v for v in reversed(fx_values) if v is not None and v > 0), fx_latest)
                 prices = [
-                    round(p * fx, 2) if (fx is not None and fx > 0) else p
+                    round(p * (fx if (fx is not None and fx > 0) else fallback_fx), 2)
+                    if ((fx is not None and fx > 0) or (fallback_fx is not None and fallback_fx > 0))
+                    else None
                     for p, fx in zip(native_prices, fx_values)
                 ]
                 display_currency = "KRW"
@@ -105,15 +108,18 @@ def api_get_stock(
             bench_inst = INSTRUMENT_MAP.get(bench_sym)
             bench_rows = conn.execute(
                 "SELECT trade_date, close FROM daily_prices WHERE symbol = ? AND trade_date >= ? ORDER BY trade_date ASC",
-                (bench_sym, dates[0]),
+                (bench_sym, sec_start),
             ).fetchall()
             bench_map = {r["trade_date"]: float(r["close"]) for r in bench_rows}
             if bench_map:
                 aligned_b = align_series_locf(dates, bench_map, max_carry_days=10)
                 b_vals = [item["value"] for item in aligned_b]
                 if use_krw and bench_inst and bench_inst.currency == "USD" and fx_values:
+                    fallback_fx = next((v for v in reversed(fx_values) if v is not None and v > 0), fx_latest)
                     b_vals = [
-                        round(bv * fx, 2) if (bv is not None and fx is not None and fx > 0) else bv
+                        round(bv * (fx if (fx is not None and fx > 0) else fallback_fx), 2)
+                        if (bv is not None and ((fx is not None and fx > 0) or (fallback_fx is not None and fallback_fx > 0)))
+                        else None
                         for bv, fx in zip(b_vals, fx_values)
                     ]
                 first_idx = next(

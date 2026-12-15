@@ -1,7 +1,7 @@
 /* Main overlay chart controller, MDD summary, and target markings panel/modal */
 
 import { Charts } from "../charts/index.js";
-import { fetchPointSnapshot, showError } from "../core/api.js";
+import { fetchPointSnapshot, showError, snapshotCache } from "../core/api.js";
 import { HISTORICAL_EVENTS, MACRO_TEACH } from "../core/constants.js";
 import { esc, fmtNum, fmtSigned, formatIndexTitle } from "../core/format.js";
 import { Marks } from "../state/marks.js";
@@ -178,12 +178,13 @@ export function renderOverlaySection(renderOpts = {}) {
           futureTooltipFoot = `${fwdCalc.note} · 선행 PER ${fwd.value.toFixed(2)}x · 현재가 ${fmtPxHint(px)}`;
 
           if (idx.symbol === "KOSPI") {
+            const ttmTxt = ttmPer !== null && ttmPer !== undefined ? `${ttmPer.toFixed(1)}배` : "—";
             if (state.krFwdMode === "semi") {
-              plainHintHtml = `삼전·하닉 2강(선행 <strong>${fwd.value.toFixed(2)}배</strong>)은 호황 정점 할인 <strong>5~7배(${fmtPxHint(fwdRange.low)} ~ ${fmtPxHint(fwdRange.high)})</strong> 기준이에요. 금색 현행 곡선은 반도체 착시 방지를 위해 비반도체 체력(<strong>${ttmPer.toFixed(1)}배 → ${fmtPxHint(fairTtm)}</strong>)을 유지해요.`;
+              plainHintHtml = `삼전·하닉 2강(선행 <strong>${fwd.value.toFixed(2)}배</strong>)은 호황 정점 할인 <strong>5~7배(${fmtPxHint(fwdRange.low)} ~ ${fmtPxHint(fwdRange.high)})</strong> 기준이에요. 금색 현행 곡선은 반도체 착시 방지를 위해 비반도체 체력(<strong>${ttmTxt} → ${fmtPxHint(fairTtm)}</strong>)을 유지해요.`;
             } else if (state.krFwdMode === "ex_semi") {
               plainHintHtml = `반도체 제외 26개 대형주(선행 <strong>${fwd.value.toFixed(1)}배</strong> · 비반도체 선행 평균 10배 대비 <strong>${fmtSigned(fwd.gapPct, "%")}</strong>) 기준 현행 적정가 <strong>${fmtPxHint(fairTtm)}</strong>, +12M 목표는 <strong>보수 ${fmtPxHint(fwdRange.low)} · 중립 ${fmtPxHint(fwdRange.mid)} · 강세 ${fmtPxHint(fwdRange.high)}</strong>예요.`;
             } else {
-              plainHintHtml = `코스피 시총상위 전체(선행 <strong>${fwd.value.toFixed(2)}배</strong>) 1년 목표는 증권가 <strong>6~8.5배(${fmtPxHint(fwdRange.low)} · ${fmtPxHint(fwdRange.mid)} · ${fmtPxHint(fwdRange.high)})</strong>, 금색 현행 곡선은 반도체 착시 방지를 위해 비반도체 체력(<strong>${ttmPer.toFixed(1)}배 → ${fmtPxHint(fairTtm)}</strong>)을 기준으로 유지해요.`;
+              plainHintHtml = `코스피 시총상위 전체(선행 <strong>${fwd.value.toFixed(2)}배</strong>) 1년 목표는 증권가 <strong>6~8.5배(${fmtPxHint(fwdRange.low)} · ${fmtPxHint(fwdRange.mid)} · ${fmtPxHint(fwdRange.high)})</strong>, 금색 현행 곡선은 반도체 착시 방지를 위해 비반도체 체력(<strong>${ttmTxt} → ${fmtPxHint(fairTtm)}</strong>)을 기준으로 유지해요.`;
             }
           } else if (idx.market === "US") {
             plainHintHtml = `${esc(bInfo.label)} 기준 현행 적정가 <strong>${fmtPxHint(fairTtm)}</strong>에서 1년 이익 성장 보정(<strong>${fmtSigned(fwdCalc.gEffPct, "%")}</strong>)을 반영한 +12M 목표는 <strong>보수 ${fmtPxHint(fwdRange.low)} · 중립 ${fmtPxHint(fwdRange.mid)} · 강세 ${fmtPxHint(fwdRange.high)}</strong>예요.`;
@@ -376,12 +377,10 @@ export function updateMddSummaryText(data, startIdx, endIdx) {
 }
 
 // ---- Chart Target Markings & Notes (localStorage persisted + JSON backup/restore) ----
-const CHART_MARKS_KEY = "valuetemp_chart_marks_v1";
-const VALID_MARK_SYMS = new Set(["SPX", "NDX", "SOX", "SCHD", "KOSPI", "KOSDAQ"]);
-const VALID_MARK_TYPES = new Set(["buy", "sell", "memo"]);
-const MARK_TYPE_LABELS = { buy: "▲ 매수", sell: "▼ 매도", memo: "● 타점" };
+const VALID_MARK_SYMS = Marks.VALID_SYMS;
+const VALID_MARK_TYPES = Marks.VALID_TYPES;
+const MARK_TYPE_LABELS = Marks.TYPE_LABELS;
 let markHintTimer = null;
-const snapshotCache = new Map();
 let modalSnapshotSeq = 0;
 
 export function dropQuickTargetMark(symbol, date, price) {
@@ -748,21 +747,7 @@ export function deleteChartMark(id) {
 }
 
 export function exportMarksJson() {
-  const payload = {
-    app: "ValueTemp",
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    marks: state.chartMarks
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `valuetemp-marks-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  Marks.exportJson(state.chartMarks);
 }
 
 export function importMarksJsonFile(file) {

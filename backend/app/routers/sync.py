@@ -12,10 +12,15 @@ from ..db import get_connection, utc_now_iso
 from ..services.cloud_ops import (
     SESSION_COOKIE_NAME,
     is_cloud_run_env,
-    verify_admin_token,
     verify_session_cookie,
 )
-from ..services.sync import SyncLockedError, create_pending_run, is_sync_locked, run_sync
+from ..services.sync import (
+    SyncLockedError,
+    release_async_sync_reservation,
+    reserve_async_sync_run,
+    run_sync,
+)
+from .admin import verify_header_token_with_rate_limit
 
 router = APIRouter(prefix="/api", tags=["sync"])
 
@@ -27,15 +32,7 @@ def _is_public_cloud_mode() -> bool:
 def _is_admin_request(request: Request) -> bool:
     if verify_session_cookie(request.cookies.get(SESSION_COOKIE_NAME)) is not None:
         return True
-    x_tok = request.headers.get("x-admin-token", "").strip()
-    if x_tok and verify_admin_token(x_tok):
-        return True
-    auth = request.headers.get("authorization", "")
-    if auth.lower().startswith("bearer "):
-        tok = auth[7:].strip()
-        if verify_admin_token(tok):
-            return True
-    return False
+    return verify_header_token_with_rate_limit(request) is not None
 
 
 def _sanitize_run(item: dict, is_admin: bool) -> dict:
@@ -75,6 +72,8 @@ def _run_background_sync(market: str, run_id: int) -> None:
             )
         finally:
             conn.close()
+    finally:
+        release_async_sync_reservation()
 
 
 @router.post("/sync", status_code=202)
@@ -88,9 +87,10 @@ def trigger_sync(
             status_code=401,
             detail="클라우드 수동 동기화는 관리자 인증이 필요합니다. 관리자 콘솔(/admin)에서 실행해 주세요.",
         )
-    if is_sync_locked():
-        raise HTTPException(status_code=409, detail="다른 동기화 배치가 이미 실행 중입니다.")
-    run_id = create_pending_run(market=market, trigger_source="ui")
+    try:
+        run_id = reserve_async_sync_run(market=market, trigger_source="ui")
+    except SyncLockedError as exc:
+        raise HTTPException(status_code=409, detail="다른 동기화 배치가 이미 실행 중입니다.") from exc
     background_tasks.add_task(_run_background_sync, market, run_id)
     return {"run_id": run_id, "market": market, "status": "accepted"}
 

@@ -2,6 +2,11 @@
 
 글로벌·국내 지수 밸류에이션, 매크로, S&P 500 섹터 분석 웹앱 **ValueTemp**의 주요 업데이트 기록입니다.
 
+## v1.20 · 2026-12-16 · 전체 보안·데이터·UI/UX 정밀 점검 및 최적화 (`/interrogate + polish`)
+- **백엔드 보안·정합성·성능 강화**: 개별주 조회 락을 64개 고정 스트라이프 풀 + 60초 404 네거티브 캐시로 교체해 메모리 누수를 차단했고, 헤더 토큰(`Bearer`·`X-Admin-Token`)에도 스레드 안전 브루트포스 속도 제한(429)을 적용했습니다. 전 엔드포인트에 보안 헤더(`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) 및 관리자 경로 `Cache-Control: no-store`를 추가하고, 공개 Cloud Run `/api/overview` 에러 노출·`POST /api/sync` TOCTOU 경합·`krx_official` 덮어쓰기·`USDKRW` 지연 시 달러 원가 혼입·DCA 10년 기준선 불일치·`series.py` N+1 환율 쿼리(44→1회)를 모두 수정했습니다. (회귀 테스트 8종 추가, `37/37` 통과)
+- **프론트엔드 핵심 버그·WCAG 명암비·UI 정교화**: `main.js`의 `computeAutoTheme` 누락 import(`ReferenceError`)와 `store.js`의 `overview.macros` 오타 및 원화 환산 타점 평단 `-99.9%` 버그를 근본 수정했습니다. 11종 테마 × 라이트/다크(22개 조합) 전체의 WCAG AA 명암비(`>= 4.5:1`)를 검증·보정했고, 전역 z-index 체계를 정비해 `도구 ▾`·모바일 바텀시트·빠른 검색 모달 겹침을 해소했습니다.
+- **차트 가독성·에러 UX 보강**: 변경사항 모달 인라인 마크다운(`**굵게**`·`` `코드` ``) 렌더링, 개별주 조회 실패 시 인라인 오류 배너 및 상태 배지 복구, ADR 이종 통화(`financialCurrency`) 왜곡 방지, `Base=100·KRW` 좌측 축 잘림 수정, 20년 막대 차트 라벨 정리, 탭 2 `SPY ETF` 표기 보완, 모바일 DCA 스크롤 범례 겹침 해소를 반영했습니다.
+
 ## v1.19 · 2026-12-16 · 개발자 인기 IDE 색상 테마 10종(라이트·다크) 및 동기화 버튼 관리자 전용화
 - **개발자 인기 IDE 색상 테마 프리셋 10종 추가 (총 11종 · 라이트/다크 모두 지원)**: 기본 `Kyoto Cedar` 외에 `One Dark Pro`, `Dracula`, `Catppuccin (Latte·Mocha)`, `Tokyo Night (Day·Night)`, `GitHub Theme`, `Nord (Snow·Polar)`, `Gruvbox`, `Monokai Pro`, `Solarized`, `Night Owl` 10개 인기 IDE 테마를 모두 라이트·다크 모드로 구현했습니다. 상단 테마 프리셋 드롭다운(3색 스와치 미리보기, 모바일 바텀시트)에서 즉시 전환되며 차트 색상까지 동기화됩니다.
 - **재방문 시 테마 설정 영구 유지 (`localStorage` + FOUC 방지)**: 선택한 색상 테마(`valuetemp_palette`)와 밝기 모드(`valuetemp_theme_pref`)를 브라우저에 저장하고 HTML `<head>` 단계에서 즉시 복원해 페이지 새로고침·재방문 시 화면 깜빡임 없이 유지됩니다.

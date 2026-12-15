@@ -45,6 +45,7 @@
   color: var(--text);
   font-size: 12px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
@@ -581,8 +582,9 @@
 .macro-label-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .tile-icon {
@@ -596,12 +598,13 @@
 }
 
 .macro-name {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: -0.02em;
 }
 
 .macro-unit {
@@ -702,14 +705,14 @@
 .popover-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 85;
+  z-index: var(--z-backdrop, 900);
   background: rgba(15, 20, 17, 0.42);
 }
 
 /* Floating Teach Popover for Macro Tiles (escapes container overflow) */
 .macro-popover {
   position: fixed;
-  z-index: 90;
+  z-index: var(--z-popover, 300);
   width: 340px;
   max-width: calc(100vw - 24px);
   background: var(--surface);
@@ -728,12 +731,15 @@
   transform: translateY(0);
 }
 
-.macro-popover.is-pinned {
+.macro-popover.is-pinned,
+.macro-popover.is-sheet {
   pointer-events: auto;
+  z-index: var(--z-modal, 1000);
 }
 
 .macro-popover.is-modal {
   pointer-events: auto;
+  z-index: var(--z-modal, 1000);
   left: 50% !important;
   top: 50% !important;
   right: auto !important;

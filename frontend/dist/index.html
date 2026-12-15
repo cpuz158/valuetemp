@@ -14,8 +14,26 @@
     <script>
       (function () {
         var sun = [[465,1055],[440,1090],[400,1120],[355,1145],[325,1175],[310,1195],[325,1190],[350,1160],[375,1115],[400,1070],[430,1040],[460,1035]];
-        var pref = localStorage.getItem("valuetemp_theme_pref") || "auto";
-        var pal = localStorage.getItem("valuetemp_palette") || "kyoto";
+        var bgMap = {
+          kyoto: ["#F2EFE7", "#151816"],
+          onedark: ["#F3F4F6", "#21252B"],
+          dracula: ["#F4F3F8", "#21222C"],
+          catppuccin: ["#EFF1F5", "#181825"],
+          tokyonight: ["#E6E7ED", "#16161E"],
+          github: ["#F6F8FA", "#0D1117"],
+          nord: ["#ECEFF4", "#242933"],
+          gruvbox: ["#F2E5BC", "#1D2021"],
+          monokai: ["#F4F3EE", "#221F22"],
+          solarized: ["#EEE8D5", "#00212B"],
+          nightowl: ["#F3F5F8", "#011627"]
+        };
+        var pref = "auto";
+        var pal = "kyoto";
+        try {
+          pref = localStorage.getItem("valuetemp_theme_pref") || "auto";
+          pal = localStorage.getItem("valuetemp_palette") || "kyoto";
+        } catch (_) {}
+        if (!bgMap[pal]) pal = "kyoto";
         var mode = pref;
         if (pref === "auto") {
           var now = new Date();
@@ -26,7 +44,7 @@
         document.documentElement.setAttribute("data-palette", pal);
         document.documentElement.setAttribute("data-theme", mode);
         var meta = document.getElementById("meta-theme-color");
-        if (meta) meta.setAttribute("content", mode === "dark" ? "#151816" : "#F2EFE7");
+        if (meta) meta.setAttribute("content", bgMap[pal][mode === "dark" ? 1 : 0]);
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,12 +53,12 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216b" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216b" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216b" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216b" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216c" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216c" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216c" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216c" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/main.js?v=20261216b"></script>
+    <script type="module" src="/assets/js/main.js?v=20261216c"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -442,7 +460,7 @@
               </div>
               <label class="dca-amount-label">
                 <span>월 적립</span>
-                <input id="dca-monthly-input" type="number" min="10" max="10000" step="10" value="100" class="dca-amount-input tabular" />
+                <input id="dca-monthly-input" type="number" min="10" max="100000" step="10" value="100" class="dca-amount-input tabular" />
                 <span>만원</span>
               </label>
               <div class="seg-group" role="group" aria-label="공포·저평가 가중 배수">
@@ -871,11 +889,11 @@
       </form>
     </div>
     <!-- Quick Stock Search Modal (Masthead 🔍 / '/' shortcut) -->
-    <div id="quick-stock-backdrop" class="mark-modal-backdrop hidden" aria-hidden="true"></div>
+    <div id="quick-stock-backdrop" class="popover-backdrop hidden" aria-hidden="true"></div>
     <div id="quick-stock-modal" class="quick-stock-modal hidden" role="dialog" aria-modal="true" aria-labelledby="quick-stock-title">
       <div class="mark-modal-head">
         <strong id="quick-stock-title">개별주 실시간 검색</strong>
-        <button id="quick-stock-close" type="button" class="pop-close-btn" aria-label="검색 창 닫기">×</button>
+        <button id="quick-stock-close" type="button" class="popover-close-btn" aria-label="검색 창 닫기">×</button>
       </div>
       <div class="stock-search-box">
         <svg class="stock-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>

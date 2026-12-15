@@ -148,8 +148,12 @@ def run_dca_simulation(
     if not monthly_rows:
         return {"months": 0, "dates": [], "flat": None, "boosted": None, "equal_budget_flat": None}
 
-    final_price = float(daily_points[-1]["effective_price"])
-    final_date = daily_points[-1]["date"]
+    last_valid_pt = next(
+        (pt for pt in reversed(daily_points) if pt.get("effective_price") is not None and float(pt["effective_price"]) > 0),
+        monthly_rows[-1],
+    )
+    final_price = float(last_valid_pt["effective_price"])
+    final_date = last_valid_pt["date"]
     n_months = len(monthly_rows)
 
     flat_amounts = [float(monthly_amount)] * n_months

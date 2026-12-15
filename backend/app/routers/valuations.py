@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -64,13 +64,21 @@ def get_index_valuations(
                 fwd_meta = None
         latest_price = load_latest_price(conn, sym)
 
+        live_per = float(latest_val["per_ttm"]) if (latest_val and latest_val["per_ttm"] is not None) else None
+        live_pbr = float(latest_val["pbr"]) if (latest_val and latest_val["pbr"] is not None) else None
         per_stats = compute_metric_stats(
             [r["per_ttm"] for r in window if r["per_ttm"] is not None],
-            float(latest_val["per_ttm"]) if (latest_val and latest_val["per_ttm"] is not None) else None,
+            live_per,
         )
         pbr_stats = compute_metric_stats(
             [r["pbr"] for r in window if r["pbr"] is not None],
-            float(latest_val["pbr"]) if (latest_val and latest_val["pbr"] is not None) else None,
+            live_pbr,
+        )
+        # Keep forward-PER baseline anchored to the canonical 10Y completed window (matches /overview & /matrix)
+        window_10y = select_completed_window(annual_rows, current_year=current_year, years=10)
+        per_stats_10y = compute_metric_stats(
+            [r["per_ttm"] for r in window_10y if r["per_ttm"] is not None],
+            live_per,
         )
 
         us10y_rows = conn.execute(
@@ -82,13 +90,6 @@ def get_index_valuations(
         yield_gap = compute_yield_gap(per_stats["live"], latest_us10y) if sym == "SPX" else None
         annual_yield_gap = compute_annual_yield_gaps(window, us10y_map, per_stats["live"], latest_us10y)
 
-        all_prices = [
-            (r["trade_date"], float(r["close"]))
-            for r in conn.execute(
-                "SELECT trade_date, close FROM daily_prices WHERE symbol = ? ORDER BY trade_date ASC",
-                (sym,),
-            ).fetchall()
-        ]
         if inst.sentiment_key == "CNN_FG":
             sent_rows = conn.execute(
                 """
@@ -103,6 +104,15 @@ def get_index_valuations(
                 (inst.sentiment_key,),
             ).fetchall()
         sent_map = {r["trade_date"]: float(r["value"]) for r in sent_rows}
+        min_dd_start = (date.today() - timedelta(days=400)).isoformat()
+        price_start = min(sent_rows[0]["trade_date"], min_dd_start) if sent_rows else min_dd_start
+        all_prices = [
+            (r["trade_date"], float(r["close"]))
+            for r in conn.execute(
+                "SELECT trade_date, close FROM daily_prices WHERE symbol = ? AND trade_date >= ? ORDER BY trade_date ASC",
+                (sym, price_start),
+            ).fetchall()
+        ]
         fear_backtest = compute_fear_forward_returns(all_prices, sent_map, inst.sentiment_key)
         dd52 = compute_drawdown_52w(all_prices[-270:])
 
@@ -124,6 +134,7 @@ def get_index_valuations(
             "name": inst.name,
             "korean_name": inst.korean_name,
             "market": inst.market,
+            "etf_proxy": inst.etf_proxy,
             "per_methodology": inst.per_methodology,
             "price_as_of_date": latest_price["trade_date"] if latest_price else None,
             "valuation_as_of_date": latest_val["trade_date"] if latest_val else None,
@@ -132,9 +143,9 @@ def get_index_valuations(
             "per_forward_alt": per_fwd_alt,
             "per_forward_ex_semi": per_fwd_ex_semi,
             "per_forward_meta": fwd_meta,
-            "per_forward_analysis": compute_forward_valuation(per_fwd, per_stats, latest_us10y),
-            "per_forward_alt_analysis": compute_forward_valuation(per_fwd_alt, per_stats, latest_us10y),
-            "per_forward_ex_semi_analysis": compute_forward_valuation(per_fwd_ex_semi, per_stats, latest_us10y),
+            "per_forward_analysis": compute_forward_valuation(per_fwd, per_stats_10y, latest_us10y),
+            "per_forward_alt_analysis": compute_forward_valuation(per_fwd_alt, per_stats_10y, latest_us10y),
+            "per_forward_ex_semi_analysis": compute_forward_valuation(per_fwd_ex_semi, per_stats_10y, latest_us10y),
             **dd52,
             "window_years": years,
             "actual_years": len(window),

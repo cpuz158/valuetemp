@@ -6,6 +6,7 @@ import fcntl
 import json
 import os
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
@@ -39,6 +40,10 @@ from .valuations import (
 )
 
 
+_SYNC_DISPATCH_LOCK = threading.Lock()
+_ASYNC_SYNC_PENDING = False
+
+
 class SyncLockedError(RuntimeError):
     """Raised when another sync process holds the lock for the same market scope."""
 
@@ -67,7 +72,9 @@ def acquire_sync_lock(scope: str) -> Iterator[None]:
 
 
 def is_sync_locked() -> bool:
-    """Non-blocking probe to check whether sync_writer.lock is currently held."""
+    """Non-blocking probe to check whether sync_writer.lock is currently held or reserved in-process."""
+    if _ASYNC_SYNC_PENDING:
+        return True
     lock_path = LOCKS_DIR / "sync_writer.lock"
     if not lock_path.exists():
         return False
@@ -81,6 +88,27 @@ def is_sync_locked() -> bool:
             return True
     finally:
         fh.close()
+
+
+def reserve_async_sync_run(market: str, trigger_source: str = "ui", db_path: Path | None = None) -> int:
+    """Atomically verify no sync is active/pending and create a pending sync_runs row."""
+    global _ASYNC_SYNC_PENDING
+    with _SYNC_DISPATCH_LOCK:
+        if is_sync_locked():
+            raise SyncLockedError(f"Another sync is already running (requested scope '{market}')")
+        _ASYNC_SYNC_PENDING = True
+        try:
+            return create_pending_run(market=market, trigger_source=trigger_source, db_path=db_path)
+        except Exception:
+            _ASYNC_SYNC_PENDING = False
+            raise
+
+
+def release_async_sync_reservation() -> None:
+    """Release the in-process async sync dispatch flag once the worker finishes or acquires flock."""
+    global _ASYNC_SYNC_PENDING
+    with _SYNC_DISPATCH_LOCK:
+        _ASYNC_SYNC_PENDING = False
 
 
 def append_run_log(conn: sqlite3.Connection, run_id: int, level: str, source: str, message: str) -> None:
@@ -218,16 +246,23 @@ def _sync_kr(conn: sqlite3.Connection, start_date: date, detail: dict, errors: l
             fwd = fetch_kr_forward_per(inst.symbol)
             if fwd:
                 latest_dt_row = conn.execute(
-                    "SELECT trade_date FROM daily_valuations WHERE symbol = ? ORDER BY trade_date DESC LIMIT 1",
+                    "SELECT trade_date, source FROM daily_valuations WHERE symbol = ? ORDER BY trade_date DESC LIMIT 1",
                     (inst.symbol,),
                 ).fetchone()
+                existing_is_krx_official = bool(
+                    latest_dt_row and latest_dt_row["source"] == "krx_official"
+                )
                 if not latest_dt_row:
                     latest_dt_row = conn.execute(
                         "SELECT trade_date FROM daily_prices WHERE symbol = ? ORDER BY trade_date DESC LIMIT 1",
                         (inst.symbol,),
                     ).fetchone()
                 fwd_date = latest_dt_row["trade_date"] if latest_dt_row else date.today().isoformat()
-                use_live_ttm = (not has_krx_official) and (fwd.get("live_ttm_per") is not None)
+                use_live_ttm = (
+                    (not has_krx_official)
+                    and (not existing_is_krx_official)
+                    and (fwd.get("live_ttm_per") is not None)
+                )
                 n_fwd = _upsert_daily_valuations(
                     conn,
                     [

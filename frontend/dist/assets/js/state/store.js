@@ -28,9 +28,17 @@ import { Marks } from "./marks.js";
 // Controller action hooks populated by main.js to avoid circular imports
 export const actions = {};
 
+export function safeGetStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (_e) {
+    return null;
+  }
+}
+
 export function loadWatchRules() {
   try {
-    const raw = localStorage.getItem("valuetemp_watch_rules");
+    const raw = safeGetStorage("valuetemp_watch_rules");
     if (!raw) return { ...DEFAULT_WATCH_RULES };
     return { ...DEFAULT_WATCH_RULES, ...JSON.parse(raw) };
   } catch (_e) {
@@ -39,15 +47,15 @@ export function loadWatchRules() {
 }
 
 export function storedEnum(key, validSet, fallback) {
-  const val = localStorage.getItem(key);
+  const val = safeGetStorage(key);
   return val && validSet.has(val) ? val : fallback;
 }
 
 export const state = {
-  themePref: localStorage.getItem("valuetemp_theme_pref") || "auto",
+  themePref: safeGetStorage("valuetemp_theme_pref") || "auto",
   theme: "light",
   palette: storedEnum("valuetemp_palette", VALID_PALETTES, "kyoto"),
-  priceConvention: localStorage.getItem("valuetemp_conv") || "KR",
+  priceConvention: safeGetStorage("valuetemp_conv") || "KR",
   baseline: storedEnum("valuetemp_baseline_v2", VALID_BASELINES, "ewma_10y"),
   krFwdMode: storedEnum("valuetemp_kr_fwd", VALID_KR_FWD_MODES, "top_cap"),
   fairMetric: storedEnum("valuetemp_fair_metric", VALID_FAIR_METRICS, "per"),
@@ -58,8 +66,8 @@ export const state = {
   overlayKeys: [...DEFAULT_OVERLAY_KEYS],
   range: "5Y",
   zoomPreset: "all",
-  krwMode: localStorage.getItem("valuetemp_krw_mode") === "1",
-  showMdd: localStorage.getItem("valuetemp_show_mdd") === "1",
+  krwMode: safeGetStorage("valuetemp_krw_mode") === "1",
+  showMdd: safeGetStorage("valuetemp_show_mdd") === "1",
   logScale: false,
   showBands: true,
   showFairBand: true,
@@ -95,7 +103,7 @@ export const state = {
   watchRules: loadWatchRules(),
   watchPanelOpen: false,
   chartMarks: [],
-  showMarks: localStorage.getItem("valuetemp_show_marks") !== "0",
+  showMarks: safeGetStorage("valuetemp_show_marks") !== "0",
   markMode: false,
   pickedPoint: null,
   marksPanelOpen: false,
@@ -260,6 +268,26 @@ export function hydrateStateFromUrl() {
   if (tab && VALID_TABS.has(tab)) state.chartTab = tab;
   const tk = params.get("ticker");
   if (tk && /^[A-Za-z0-9.\-^]{1,12}$/.test(tk.trim())) state.stockTicker = tk.trim().toUpperCase();
+  const srange = params.get("srange");
+  if (srange && (srange === "1Y" || srange === "3Y" || srange === "5Y")) state.stockRange = srange;
+  if (params.get("sbench") === "1") state.stockBenchmark = true;
+  if (params.get("skrw") === "1") state.stockKrw = true;
+  if (params.get("smdd") === "0") state.stockShowMdd = false;
+  const svmetric = params.get("svmetric");
+  if (svmetric === "per" || svmetric === "pbr") state.stockValMetric = svmetric;
+
+  const dsym = params.get("dsym");
+  if (dsym && VALID_SYMBOLS.has(dsym.toUpperCase())) state.dcaSymbol = dsym.toUpperCase();
+  const drange = params.get("drange");
+  if (drange && (drange === "1Y" || drange === "3Y" || drange === "5Y" || drange === "10Y")) state.dcaRange = drange;
+  const dmon = Number(params.get("dmon"));
+  if (Number.isFinite(dmon) && dmon >= 10 && dmon <= 100000) state.dcaMonthly = dmon;
+  const dmult = Number(params.get("dmult"));
+  if (Number.isFinite(dmult) && dmult >= 1 && dmult <= 5) state.dcaMult = dmult;
+  const dtrig = params.get("dtrig");
+  if (dtrig === "either" || dtrig === "fear" || dtrig === "valuation") state.dcaTrigger = dtrig;
+  if (params.get("dkrw") === "0") state.dcaKrw = false;
+  else if (params.get("dkrw") === "1") state.dcaKrw = true;
   const metric = params.get("metric");
   if (metric && VALID_VAL_METRICS.has(metric)) {
     state.valMetric = metric;
@@ -309,9 +337,24 @@ export function buildStateUrl(includeExplicitDefaults = false) {
   if (includeExplicitDefaults || ovStr !== defOvStr) params.set("overlay", ovStr);
   if (state.range !== "5Y") params.set("range", state.range);
   if (state.chartTab !== "overlay") params.set("tab", state.chartTab);
-  if (state.chartTab === "stocks" && state.stockTicker) params.set("ticker", state.stockTicker);
+  if (state.chartTab === "stocks") {
+    if (state.stockTicker) params.set("ticker", state.stockTicker);
+    if (state.stockRange !== "5Y") params.set("srange", state.stockRange);
+    if (state.stockBenchmark) params.set("sbench", "1");
+    if (state.stockKrw) params.set("skrw", "1");
+    if (!state.stockShowMdd) params.set("smdd", "0");
+    if (state.stockValMetric !== "per") params.set("svmetric", state.stockValMetric);
+  }
+  if (state.chartTab === "dca") {
+    if (state.dcaSymbol !== "NDX") params.set("dsym", state.dcaSymbol);
+    if (state.dcaRange !== "5Y") params.set("drange", state.dcaRange);
+    if (state.dcaMonthly !== 100) params.set("dmon", String(state.dcaMonthly));
+    if (state.dcaMult !== 2) params.set("dmult", String(state.dcaMult));
+    if (state.dcaTrigger !== "either") params.set("dtrig", state.dcaTrigger);
+    if (!state.dcaKrw) params.set("dkrw", "0");
+  }
   if (state.valMetric !== "per") params.set("metric", state.valMetric);
-  if (state.valYears !== 20) params.set("vy", String(state.valYears));
+  if (includeExplicitDefaults || state.valYears !== 20) params.set("vy", String(state.valYears));
   if (state.matrixMetric !== "per" || (state.valMetric !== "per" && state.matrixMetric === "per")) {
     params.set("mmetric", state.matrixMetric);
   }
@@ -330,7 +373,9 @@ export function buildStateUrl(includeExplicitDefaults = false) {
   }
   if (state.logScale) params.set("log", "1");
   if (state.krwMode) params.set("krw", "1");
+  else if (includeExplicitDefaults) params.set("krw", "0");
   if (state.showMdd) params.set("mdd", "1");
+  else if (includeExplicitDefaults) params.set("mdd", "0");
   if (!state.showFairBand) params.set("fair", "0");
   if (!state.showBands) params.set("bands", "0");
   if (!state.invertVkospi) params.set("invvk", "0");
@@ -445,8 +490,9 @@ export function computeForwardTarget(idx, px, refPer, ttmPer, fwd) {
 
 export function lookupLatestFx() {
   if (state.overlayData && state.overlayData.fx_latest > 0) return Number(state.overlayData.fx_latest);
-  if (state.overview && Array.isArray(state.overview.macros)) {
-    const fx = state.overview.macros.find((m) => m.key === "USDKRW");
+  if (state.overlayData && state.overlayData.fx_end > 0) return Number(state.overlayData.fx_end);
+  if (state.overview && Array.isArray(state.overview.macro)) {
+    const fx = state.overview.macro.find((m) => m.key === "USDKRW");
     if (fx && fx.latest_value > 0) return Number(fx.latest_value);
   }
   return null;

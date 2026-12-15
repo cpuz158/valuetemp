@@ -19,6 +19,7 @@ from ..services.analytics import (
     align_series_locf,
     compute_metric_stats,
     range_to_start_date,
+    select_completed_window,
 )
 from ..services.dca import run_dca_simulation
 
@@ -54,15 +55,21 @@ def simulate_dca(
         aligned_sent = align_series_locf(dates, sent_map, max_carry_days=7)
 
         fx_values: list[float | None] = [None] * len(dates)
+        latest_fx: float | None = None
         if krw_applied:
             fx_map = load_usdkrw_map(conn, sec_start)
-            aligned_fx = align_series_locf(dates, fx_map, max_carry_days=7)
-            fx_values = [pt["value"] for pt in aligned_fx]
+            if fx_map:
+                aligned_fx = align_series_locf(dates, fx_map, max_carry_days=14)
+                fx_values = [pt["value"] for pt in aligned_fx]
+                latest_fx = fx_map[max(fx_map.keys())]
+            else:
+                krw_applied = False
 
         annual_rows, eps_anchors, _ = load_valuation_anchors(conn, sym)
+        window_10y = select_completed_window(annual_rows, current_year=date.today().year, years=10)
         latest_val = load_latest_valuation(conn, sym)
         live_per = float(latest_val["per_ttm"]) if (latest_val and latest_val.get("per_ttm") is not None) else None
-        per_vals = [float(r["per_ttm"]) for r in annual_rows if r.get("per_ttm") is not None]
+        per_vals = [float(r["per_ttm"]) for r in window_10y if r.get("per_ttm") is not None]
         per_stats = compute_metric_stats(per_vals, live=live_per)
         ref_key_map = {
             "median_5y": "median_5y",
@@ -73,10 +80,15 @@ def simulate_dca(
         ref_per_mult = per_stats.get(ref_key_map[baseline]) or per_stats.get("avg_10y")
 
         daily_points: list[dict] = []
+        last_valid_fx = next((v for v in reversed(fx_values) if v is not None and v > 0), latest_fx)
         for i, dt in enumerate(dates):
             nat_px = native_prices[i]
             fx = fx_values[i]
-            eff_px = (nat_px * fx) if (krw_applied and fx and fx > 0) else nat_px
+            if krw_applied:
+                eff_fx = fx if (fx is not None and fx > 0) else last_valid_fx
+                eff_px = (nat_px * eff_fx) if (eff_fx and eff_fx > 0) else None
+            else:
+                eff_px = nat_px
             daily_points.append(
                 {
                     "date": dt,

@@ -70,6 +70,9 @@ export function computeUnderwaterSeries(dates, values, startIdx = 0, endIdx = nu
 }
 
 export function disposeMdd() {
+  if (window.echarts && typeof window.echarts.disconnect === "function") {
+    try { window.echarts.disconnect("vt-overlay-mdd"); } catch (_e) {}
+  }
   if (instances.mdd && !instances.mdd.isDisposed()) {
     instances.mdd.dispose();
   }
@@ -98,7 +101,7 @@ export function renderMddUnderwater(elId, data, opts = {}) {
   const padNulls = meta.futureSlots > 0 ? Array(meta.futureSlots).fill(null) : [];
   const items = isMulti
     ? data.series.map((s) => ({ symbol: s.symbol, values: s.values, color: symbolColor(s.symbol) }))
-    : [{ symbol: data.symbol, values: data.prices, color: isDark() ? "#F87171" : "#B83B1E" }];
+    : [{ symbol: data.symbol, values: data.prices, color: p.expensive }];
 
   const statsBySymbol = {};
   const seriesList = [];
@@ -158,9 +161,9 @@ export function renderMddUnderwater(elId, data, opts = {}) {
     const dtIdxMap = new Map();
     data.dates.forEach((d, i) => dtIdxMap.set(d, i));
     const markColorMap = {
-      buy: isDark() ? "#4ADE9F" : "#1F6B4E",
-      sell: isDark() ? "#F87171" : "#B83B1E",
-      memo: isDark() ? "#E5A94E" : "#B57214"
+      buy: p.cheap,
+      sell: p.expensive,
+      memo: p.avg5
     };
     const markPts = [];
     rawMarks.forEach((mk) => {

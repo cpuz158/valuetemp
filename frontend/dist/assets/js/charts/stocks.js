@@ -10,6 +10,12 @@ function fmtStockPx(val, currency) {
   if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
   const n = Number(val);
   if (currency === "KRW") return `${Math.round(n).toLocaleString("en-US")}원`;
+  if (currency === "JPY") return `¥${Math.round(n).toLocaleString("en-US")}`;
+  if (currency === "EUR") return `€${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (currency === "GBP") return `£${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (currency === "GBp" || currency === "GBX") return `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })}p`;
+  if (currency === "HKD") return `HK$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (currency && currency !== "USD") return `${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
   return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
@@ -84,14 +90,18 @@ export function renderStockMainChart(elId, data, opts = {}) {
   } else {
     const validPrices = (data.prices || []).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
     const maxPx = validPrices.length ? Math.max(...validPrices) : 0;
-    const yMax = showTarget ? Math.ceil(Math.max(maxPx, Number(data.target_price)) * 1.07) : undefined;
+    const minPx = validPrices.length ? Math.min(...validPrices) : 0;
+    const targetNum = showTarget ? Number(data.target_price) : null;
+    const yMax = showTarget ? Math.ceil(Math.max(maxPx, targetNum) * 1.07) : undefined;
+    const yMin = showTarget && targetNum > 0 && targetNum < minPx ? Math.floor(targetNum * 0.93) : undefined;
     yAxes.push({
       type: "value",
       scale: true,
+      min: yMin,
       max: yMax,
       name: data.currency || "USD",
-      nameGap: 10,
-      nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11 },
+      nameGap: 12,
+      nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11, align: "left" },
       axisLabel: {
         color: p.textMuted,
         fontSize: compact ? 10 : 11,
@@ -115,7 +125,11 @@ export function renderStockMainChart(elId, data, opts = {}) {
             lineStyle: { color: targetCol, type: "dashed", width: 1.5 },
             label: {
               position: "insideEndTop",
+              distance: 4,
               color: targetCol,
+              backgroundColor: p.surface,
+              padding: [2, 5],
+              borderRadius: 3,
               fontSize: compact ? 10 : 11,
               fontFamily: p.mono,
               formatter: `목표가 ${fmtStockPx(data.target_price, data.currency)}`
@@ -247,8 +261,8 @@ export function renderStockMainChart(elId, data, opts = {}) {
         textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 12 }
       },
       grid: compact
-        ? { left: 52, right: overlays.length ? 46 : 14, top: 42, bottom: 30 }
-        : { left: 68, right: overlays.length ? 68 : 24, top: 44, bottom: 32 },
+        ? { left: 52, right: overlays.length ? 46 : 14, top: 54, bottom: 30 }
+        : { left: 68, right: overlays.length ? 68 : 24, top: 48, bottom: 32 },
       xAxis: {
         type: "category",
         data: data.dates,
@@ -274,7 +288,10 @@ export function renderStockMddChart(elId, data) {
   if (!chart) return null;
   const p = palette();
   const compact = isCompactViewport();
-  const ddCol = isDark() ? "#F87161" : "#C43B2B";
+  const ddCol = p.expensive;
+  const hasOverlay = (data.overlays || []).some(
+    (o) => o && o.has_data !== false && Array.isArray(o.values) && o.values.some((v) => v !== null && v !== undefined)
+  );
   const uw = computeUnderwaterSeries(data.dates, data.prices, 0, data.dates.length - 1);
 
   chart.setOption(
@@ -297,8 +314,8 @@ export function renderStockMddChart(elId, data) {
         }
       },
       grid: compact
-        ? { left: 52, right: 14, top: 14, bottom: 24 }
-        : { left: 68, right: 24, top: 14, bottom: 24 },
+        ? { left: 52, right: hasOverlay ? 46 : 14, top: 14, bottom: 24 }
+        : { left: 68, right: hasOverlay ? 68 : 24, top: 14, bottom: 24 },
       xAxis: {
         type: "category",
         data: data.dates,
@@ -337,7 +354,15 @@ export function renderStockMddChart(elId, data) {
 
 export function renderStockAnnualChart(elId, data, metric = "per") {
   const rows = (data && Array.isArray(data.annual)) ? data.annual : [];
-  if (!rows.length) return;
+  if (!rows.length) {
+    if (instances.stockAnnual && !instances.stockAnnual.isDisposed()) {
+      instances.stockAnnual.dispose();
+    }
+    delete instances.stockAnnual;
+    const el = document.getElementById(elId);
+    if (el) el.innerHTML = "";
+    return;
+  }
   const chart = ensure("stockAnnual", elId, true);
   if (!chart) return;
   const p = palette();

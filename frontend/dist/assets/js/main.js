@@ -3,23 +3,11 @@
 import { Charts } from "./charts/index.js";
 import { apiGet, showError, snapshotCache } from "./core/api.js";
 import {
-  DEFAULT_OVERLAY_KEYS,
   DEFAULT_SELECTED_SYMBOLS,
   DEFAULT_WATCH_RULES,
-  HISTORICAL_EVENTS,
-  MACRO_STRIP_KEYS,
-  VALID_BASELINES,
-  VALID_CHART_TYPES,
-  VALID_FAIR_METRICS,
-  VALID_KR_FWD_MODES,
-  VALID_OVERLAYS,
-  VALID_RANGES,
-  VALID_SYMBOLS,
-  VALID_TABS,
-  VALID_VAL_METRICS,
-  VALID_ZOOMS
+  HISTORICAL_EVENTS
 } from "./core/constants.js";
-import { esc, fmtNum, fmtSigned } from "./core/format.js";
+import { computeAutoTheme } from "./core/theme.js";
 import { Dca } from "./features/dca_view.js";
 import { Export } from "./features/export.js";
 import {
@@ -126,6 +114,10 @@ function renderToolbarState() {
 
   const dcaSymEl = document.getElementById("dca-symbol-select");
   if (dcaSymEl) dcaSymEl.value = state.dcaSymbol;
+  const dcaMonthlyInp = document.getElementById("dca-monthly-input");
+  if (dcaMonthlyInp && document.activeElement !== dcaMonthlyInp) {
+    dcaMonthlyInp.value = String(state.dcaMonthly);
+  }
   document.querySelectorAll("[data-dca-range]").forEach((b) => {
     b.setAttribute("aria-pressed", String(b.dataset.dcaRange === state.dcaRange));
   });
@@ -163,7 +155,9 @@ function renderToolbarState() {
     countBadge.textContent =
       state.chartTab === "sectors"
         ? "섹터 분석 보는 중 · 대표 지수 클릭 시 중첩 차트로 이동"
-        : `${state.selectedSymbols.length}개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교`;
+        : state.chartTab === "stocks"
+          ? "개별주 실시간 검색 보는 중 · 대표 지수 클릭 시 중첩 차트로 이동"
+          : `${state.selectedSymbols.length}개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교`;
   }
 
   document.querySelectorAll("[data-range]").forEach((btn) => {
@@ -204,8 +198,6 @@ function renderToolbarState() {
   document.querySelectorAll("[data-fair-metric]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.fairMetric === state.fairMetric));
   });
-  const fedBtn = document.getElementById("toggle-fedfunds");
-  if (fedBtn) fedBtn.setAttribute("aria-pressed", String(state.overlayKeys.includes("FEDFUNDS")));
   document.getElementById("toggle-log").setAttribute("aria-pressed", String(state.logScale));
 
   const loadedOverlays =
@@ -457,25 +449,27 @@ function bindEvents() {
 
   document.getElementById("conv-kr-btn").addEventListener("click", () => {
     state.priceConvention = "KR";
-    localStorage.setItem("valuetemp_conv", "KR");
+    try { localStorage.setItem("valuetemp_conv", "KR"); } catch (_e) {}
     applyTheme();
     renderMacroStrip();
     renderIndexGrid();
+    if (state.chartTab === "stocks" && state.stockData) renderStockSection();
   });
 
   document.getElementById("conv-us-btn").addEventListener("click", () => {
     state.priceConvention = "US";
-    localStorage.setItem("valuetemp_conv", "US");
+    try { localStorage.setItem("valuetemp_conv", "US"); } catch (_e) {}
     applyTheme();
     renderMacroStrip();
     renderIndexGrid();
+    if (state.chartTab === "stocks" && state.stockData) renderStockSection();
   });
 
   // Baseline selector
   document.querySelectorAll("[data-baseline]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       state.baseline = btn.dataset.baseline;
-      localStorage.setItem("valuetemp_baseline_v2", state.baseline);
+      try { localStorage.setItem("valuetemp_baseline_v2", state.baseline); } catch (_e) {}
       syncWatchInputs();
       renderDailyBrief();
       renderSentimentStrip();
@@ -483,7 +477,7 @@ function bindEvents() {
       renderToolbarState();
       if (state.chartTab === "valuations") {
         renderValuationSection();
-      } else if (state.chartTab === "compare") {
+      } else if (state.chartTab === "compare" || state.chartTab === "dca") {
         await loadAndRenderActiveTab();
       } else if (state.chartTab === "overlay") {
         renderOverlaySection();
@@ -514,10 +508,19 @@ function bindEvents() {
     });
   });
 
+  const toolsBtn = document.getElementById("tools-menu-btn");
+  const toolsPop = document.getElementById("tools-menu-popover");
+  const closeToolsMenu = () => {
+    if (toolsPop) toolsPop.classList.add("hidden");
+    if (toolsBtn) toolsBtn.setAttribute("aria-expanded", "false");
+  };
+
   const fairGuideBtn = document.getElementById("fair-guide-btn");
   if (fairGuideBtn) {
     fairGuideBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeToolsMenu();
+      closePaletteMenu();
       showFairGuidePopover(fairGuideBtn);
     });
   }
@@ -526,6 +529,8 @@ function bindEvents() {
   if (criteriaBtn) {
     criteriaBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeToolsMenu();
+      closePaletteMenu();
       showCriteriaModal(criteriaBtn);
     });
   }
@@ -534,6 +539,8 @@ function bindEvents() {
   if (changelogBtn) {
     changelogBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeToolsMenu();
+      closePaletteMenu();
       showChangelogModal(changelogBtn);
     });
   }
@@ -592,6 +599,8 @@ function bindEvents() {
     window.history.replaceState(null, "", sharePath);
     const shareUrl = `${window.location.origin}${sharePath}`;
     const btn = document.getElementById("copy-link-btn");
+    const origLabel = btn.dataset.origLabel || btn.textContent;
+    btn.dataset.origLabel = origLabel;
     try {
       await navigator.clipboard.writeText(shareUrl);
       btn.textContent = "복사됨";
@@ -599,7 +608,7 @@ function bindEvents() {
       btn.textContent = "주소 반영됨";
     }
     setTimeout(() => {
-      btn.textContent = "링크 복사";
+      btn.textContent = origLabel;
     }, 1500);
   });
 
@@ -855,23 +864,11 @@ function bindEvents() {
     await loadAndRenderActiveTab();
   });
 
-  const fedToggleEl = document.getElementById("toggle-fedfunds");
-  if (fedToggleEl) {
-    fedToggleEl.addEventListener("click", async () => {
-      await toggleOverlayKey("FEDFUNDS");
-    });
-  }
-
   // Tools dropdown menu (consolidated utility controls)
-  const toolsBtn = document.getElementById("tools-menu-btn");
-  const toolsPop = document.getElementById("tools-menu-popover");
-  const closeToolsMenu = () => {
-    if (toolsPop) toolsPop.classList.add("hidden");
-    if (toolsBtn) toolsBtn.setAttribute("aria-expanded", "false");
-  };
   if (toolsBtn && toolsPop) {
     toolsBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closePaletteMenu();
       const willOpen = toolsPop.classList.contains("hidden");
       toolsPop.classList.toggle("hidden", !willOpen);
       toolsBtn.setAttribute("aria-expanded", String(willOpen));
@@ -1171,11 +1168,12 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      const palMenu = document.getElementById("palette-menu-popover");
-      if (palMenu && !palMenu.classList.contains("hidden")) {
-        palMenu.classList.add("hidden");
-        const pb = document.getElementById("palette-menu-btn");
-        if (pb) pb.setAttribute("aria-expanded", "false");
+      if (toolsPop && !toolsPop.classList.contains("hidden")) {
+        closeToolsMenu();
+        return;
+      }
+      if (palPop && !palPop.classList.contains("hidden")) {
+        closePaletteMenu();
         return;
       }
       const quickModal = document.getElementById("quick-stock-modal");
@@ -1186,6 +1184,22 @@ function bindEvents() {
       const markModal = document.getElementById("mark-modal");
       if (markModal && !markModal.classList.contains("hidden")) {
         closeMarkModal();
+        return;
+      }
+      if (state.watchPanelOpen) {
+        state.watchPanelOpen = false;
+        const wp = document.getElementById("watch-rules-panel");
+        if (wp) wp.classList.add("hidden");
+        const wb = document.getElementById("watch-rules-btn");
+        if (wb) wb.setAttribute("aria-expanded", "false");
+        return;
+      }
+      if (state.syncDrawerOpen) {
+        state.syncDrawerOpen = false;
+        const sd = document.getElementById("sync-drawer");
+        if (sd) sd.classList.add("hidden");
+        const sb = document.getElementById("sync-status-btn");
+        if (sb) sb.setAttribute("aria-expanded", "false");
         return;
       }
       if (state.markMode) {

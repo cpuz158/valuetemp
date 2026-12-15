@@ -40,7 +40,33 @@ function fmtPrice(val, currency) {
   if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
   const n = Number(val);
   if (currency === "KRW") return `${Math.round(n).toLocaleString("en-US")}원`;
+  if (currency === "JPY") return `¥${Math.round(n).toLocaleString("en-US")}`;
+  if (currency === "EUR") return `€${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (currency === "GBP") return `£${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (currency === "GBp" || currency === "GBX") return `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })}p`;
+  if (currency === "HKD") return `HK$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (currency && currency !== "USD") return `${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
   return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function setStockInlineError(msg) {
+  const pane = document.getElementById("pane-stocks");
+  if (!pane) return;
+  let box = document.getElementById("stock-inline-error");
+  if (!msg) {
+    if (box) box.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "stock-inline-error";
+    box.className = "stock-inline-error";
+    box.setAttribute("role", "alert");
+    const hero = document.getElementById("stock-hero");
+    if (hero && hero.parentNode) hero.parentNode.insertBefore(box, hero);
+    else pane.prepend(box);
+  }
+  box.innerHTML = `<strong>종목 조회 실패</strong> · ${esc(msg)} <span style="color:var(--text-muted)">(예: NVDA, AAPL, MSFT, 005930, 000660)</span>`;
 }
 
 export function renderRecentStockChips() {
@@ -104,12 +130,12 @@ export function renderStockSection() {
     cacheEl.innerHTML = `<span class="source-dot${data.cached ? " is-cached" : ""}"></span>${esc(cacheText)}`;
   }
 
-  const chgCls =
+  const chgStyle =
     data.change_1d_pct === null || data.change_1d_pct === undefined
-      ? "delta-neutral"
-      : data.change_1d_pct >= 0
-        ? "delta-cheap"
-        : "delta-expensive";
+      ? "color:var(--text-muted)"
+      : state.priceConvention === "KR"
+        ? (data.change_1d_pct >= 0 ? "color:var(--kr-up)" : "color:var(--kr-down)")
+        : (data.change_1d_pct >= 0 ? "color:var(--us-up)" : "color:var(--us-down)");
   const upCls =
     data.target_upside_pct === null || data.target_upside_pct === undefined
       ? "delta-neutral"
@@ -134,7 +160,7 @@ export function renderStockSection() {
       </div>
       <div class="stock-price-big tabular">
         ${fmtPrice(data.price, data.currency)}
-        <span class="${chgCls}" style="font-size:14px;margin-left:6px">${fmtSigned(data.change_1d_pct, "%", 2)}</span>
+        <span style="font-size:14px;margin-left:6px;${chgStyle}">${fmtSigned(data.change_1d_pct, "%", 2)}</span>
       </div>
       <div class="stock-kpi-sub">${esc(data.sector || data.exchange)} · 시총 <strong>${esc(data.market_cap_text || "—")}</strong>${esc(fxSub)}</div>
     </div>
@@ -295,6 +321,7 @@ export function bindStockAutocomplete(inputEl, dropdownEl, onPick) {
 
   inputEl.addEventListener("input", () => {
     clearTimeout(timer);
+    hide();
     timer = setTimeout(() => runSearch(inputEl.value), 220);
   });
 
@@ -366,19 +393,28 @@ export function closeQuickStockModal() {
 
 export async function loadActiveStock(reqSeqCheck) {
   const ticker = state.stockTicker || "NVDA";
-  const heroEl = document.getElementById("stock-hero");
   const cacheEl = document.getElementById("stock-cache-pill");
+  setStockInlineError(null);
   if (cacheEl) {
     cacheEl.innerHTML = `<span class="source-dot"></span>${esc(ticker)} 실시간 데이터 조회 중...`;
   }
   const ovParam = state.overlayKeys.length ? state.overlayKeys.join(",") : "none";
   const curParam = state.stockKrw ? "KRW" : "NATIVE";
-  const data = await apiGet(
-    `/api/stocks/${encodeURIComponent(ticker)}?range=${encodeURIComponent(state.stockRange)}&overlay=${encodeURIComponent(ovParam)}&benchmark=${state.stockBenchmark ? "true" : "false"}&currency=${curParam}`
-  );
-  if (reqSeqCheck && !reqSeqCheck()) return;
-  showError(null);
-  state.stockData = data;
-  pushRecentStock(data.ticker, data.name, data.market);
-  renderStockSection();
+  try {
+    const data = await apiGet(
+      `/api/stocks/${encodeURIComponent(ticker)}?range=${encodeURIComponent(state.stockRange)}&overlay=${encodeURIComponent(ovParam)}&benchmark=${state.stockBenchmark ? "true" : "false"}&currency=${curParam}`
+    );
+    if (reqSeqCheck && !reqSeqCheck()) return;
+    showError(null);
+    setStockInlineError(null);
+    state.stockData = data;
+    pushRecentStock(data.ticker, data.name, data.market);
+    renderStockSection();
+  } catch (err) {
+    if (reqSeqCheck && !reqSeqCheck()) return;
+    if (cacheEl) {
+      cacheEl.innerHTML = `<span class="source-dot" style="background:var(--expensive)"></span>${esc(ticker)} 조회 실패 · 티커를 확인해 주세요`;
+    }
+    setStockInlineError(err.message || `종목 '${ticker}'을(를) 찾을 수 없습니다.`);
+  }
 }

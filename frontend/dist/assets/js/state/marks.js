@@ -185,6 +185,20 @@ export function computeAverageCost(marks, symbol, opts) {
     overlayData.dates.forEach((d, i) => dateIdxMap.set(d, i));
   }
 
+  let effectiveLatestFx = latestFx && Number(latestFx) > 0 ? Number(latestFx) : null;
+  if (!effectiveLatestFx && overlayData) {
+    if (overlayData.fx_latest > 0) effectiveLatestFx = Number(overlayData.fx_latest);
+    else if (overlayData.fx_end > 0) effectiveLatestFx = Number(overlayData.fx_end);
+    else if (Array.isArray(overlayData.fx_values)) {
+      for (let i = overlayData.fx_values.length - 1; i >= 0; i--) {
+        if (overlayData.fx_values[i] > 0) {
+          effectiveLatestFx = Number(overlayData.fx_values[i]);
+          break;
+        }
+      }
+    }
+  }
+
   let totalCost = 0;
   let totalWeight = 0;
   for (const mk of cohort) {
@@ -196,7 +210,7 @@ export function computeAverageCost(marks, symbol, opts) {
         const fv = overlayData.fx_values[dateIdxMap.get(mk.date)];
         if (fv > 0) fxAt = Number(fv);
       }
-      if (!fxAt) fxAt = latestFx;
+      if (!fxAt) fxAt = effectiveLatestFx;
       if (!fxAt) return null;
       unitPrice = unitPrice * fxAt;
     }
@@ -206,9 +220,11 @@ export function computeAverageCost(marks, symbol, opts) {
   if (totalWeight <= 0) return null;
   const avgCost = totalCost / totalWeight;
   let latestVal = latestClose;
-  if (useKrw && latestClose && latestFx) latestVal = latestClose * latestFx;
+  if (useKrw) {
+    latestVal = latestClose && effectiveLatestFx ? latestClose * effectiveLatestFx : null;
+  }
   const returnPct = latestVal && avgCost > 0 ? ((latestVal - avgCost) / avgCost) * 100 : null;
-  const mddStats = computeAccountMdd(symbol, cohort, useKrw, latestFx, overlayData);
+  const mddStats = computeAccountMdd(symbol, cohort, useKrw, effectiveLatestFx, overlayData);
   return {
     symbol,
     mode,

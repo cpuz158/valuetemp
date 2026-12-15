@@ -462,7 +462,7 @@
   border: 1px solid var(--border-strong);
   background: var(--surface);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
-  z-index: 950;
+  z-index: var(--z-dropdown, 200);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -492,13 +492,6 @@
 }
 
 /* Chart Screenshot Actions */
-.toolbar-tabs-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
 .chart-capture-actions {
   display: inline-flex;
   align-items: center;
@@ -523,6 +516,10 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
+}
+.dca-amount-label:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 .dca-amount-input {
   width: 62px;
@@ -836,7 +833,22 @@
 .recent-chip.is-active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent-fg);
+}
+
+.stock-inline-error {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--expensive);
+  background: var(--expensive-soft);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.stock-inline-error strong {
+  color: var(--expensive);
 }
 
 .stock-hero {
@@ -911,6 +923,17 @@
   font-size: 11.5px;
   color: var(--text-muted);
   line-height: 1.4;
+  word-break: keep-all;
+}
+
+.dca-card-sub,
+.dca-callout,
+.index-tile,
+.macro-tile {
+  word-break: keep-all;
+}
+.nowrap-metric {
+  white-space: nowrap;
 }
 
 .stock-mdd-wrap {
@@ -978,7 +1001,12 @@
   background: var(--surface);
   border: 1px solid var(--border-strong);
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.24);
-  z-index: 120;
+  z-index: var(--z-modal, 1000);
+}
+.quick-stock-modal .popover-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 @media (max-width: 1080px) {
@@ -1032,7 +1060,7 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 95;
+  z-index: var(--z-dropdown, 200);
   width: min(390px, calc(100vw - 24px));
   padding: 12px;
   border-radius: 10px;

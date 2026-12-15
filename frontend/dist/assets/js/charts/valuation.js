@@ -29,6 +29,7 @@ export function renderValuationsSingle(elId, data, metric, baseline = "ewma_10y"
     ...rows.map((r) => (compact || isLongSpan ? `'${String(r.year).slice(2)}` : `${r.year}말`)),
     compact || isLongSpan ? "현재" : "현재(Live)"
   ];
+  const showAllBarLabels = !compact && !isLongSpan;
   const bars = rows
     .map((r) => {
       const unverified = r.is_verified === 0;
@@ -37,6 +38,10 @@ export function renderValuationsSingle(elId, data, metric, baseline = "ewma_10y"
         value: val,
         isVerified: r.is_verified !== 0,
         meta: r,
+        label: {
+          show: showAllBarLabels,
+          position: val !== null && val < 0 ? "bottom" : "top"
+        },
         itemStyle: {
           color: unverified ? p.grid : p.bar,
           borderColor: unverified ? p.avg5 : "transparent",
@@ -57,6 +62,11 @@ export function renderValuationsSingle(elId, data, metric, baseline = "ewma_10y"
               yield_gap_pct: stats.live
             }
           : null,
+        label: {
+          show: true,
+          position: stats.live !== null && stats.live < 0 ? "bottom" : "top",
+          fontWeight: 700
+        },
         itemStyle: {
           color: symCol,
           borderRadius: stats.live !== null && stats.live < 0 ? [0, 0, 4, 4] : [4, 4, 0, 0]
@@ -165,13 +175,13 @@ export function renderValuationsSingle(elId, data, metric, baseline = "ewma_10y"
         }
       },
       grid: compact
-        ? { left: 42, right: 62, top: 34, bottom: 28 }
-        : { left: 58, right: 98, top: 38, bottom: 32 },
+        ? { left: 44, right: 64, top: 36, bottom: 28 }
+        : { left: 58, right: 102, top: 38, bottom: 32 },
       xAxis: {
         type: "category",
         data: labels,
         axisLine: { lineStyle: { color: p.grid } },
-        axisLabel: { color: p.textMuted, fontSize: compact ? 10 : 11 }
+        axisLabel: { color: p.textMuted, fontSize: compact ? 10 : 11, hideOverlap: true }
       },
       yAxis: {
         type: "value",
@@ -350,10 +360,12 @@ export function renderMatrix(elId, data, scaleMode, baselineLabel = "최근 가�
         textStyle: { color: p.text, fontSize: isCompactViewport() ? 11 : 12, fontFamily: p.mono },
         formatter: (params) => {
           const m = params.data.meta;
+          const gapTxt = m.gap_pct !== null && m.gap_pct !== undefined ? `${m.gap_pct > 0 ? "+" : ""}${m.gap_pct}%` : "—";
+          const zTxt = m.z_score !== null && m.z_score !== undefined ? `${m.z_score > 0 ? "+" : ""}${m.z_score}σ` : "—";
           return [
             `<strong>${esc(m.symbol)} (${esc(m.market)})</strong>`,
             `현재: ${m.live}x (${esc(baselineLabel)} ${m.ref ?? m.avg}x)`,
-            `괴리율: ${m.gap_pct > 0 ? "+" : ""}${m.gap_pct}% · 10Y Z=${m.z_score > 0 ? "+" : ""}${m.z_score}σ`,
+            `괴리율: ${gapTxt} · 10Y Z=${zTxt}`,
             `${esc(m.sentiment_key)}: ${m.sentiment_raw} (표준화 ${m.sentiment_standardized}/100)`
           ].join("<br/>");
         }
@@ -374,8 +386,8 @@ export function renderMatrix(elId, data, scaleMode, baselineLabel = "최근 가�
       yAxis: {
         type: "value",
         name: "심리 (0 공포 → 100 탐욕)",
-        min: -6,
-        max: 106,
+        min: -8,
+        max: 108,
         interval: 25,
         nameTextStyle: { color: p.textMuted, fontSize: 11 },
         axisLabel: {
@@ -520,7 +532,7 @@ export function renderDiscountDumbbell(elId, items, baselineLabel = "최근 가�
             const yIdx = api.value(0);
             const x1 = api.value(1);
             const x2 = api.value(2);
-            if (x1 === null || x2 === null) return null;
+            if (!Number.isFinite(x1) || !Number.isFinite(x2)) return null;
             const pt1 = api.coord([x1, yIdx]);
             const pt2 = api.coord([x2, yIdx]);
             return {

@@ -46,11 +46,18 @@ app.include_router(sync.router)
 
 
 @app.middleware("http")
-async def _no_cache_frontend(request, call_next):
+async def _security_and_cache_headers(request, call_next):
     response = await call_next(request)
     path = request.url.path
-    if path == "/" or path.startswith("/assets/") or path.endswith(".html"):
-        response.headers["Cache-Control"] = "no-cache"
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if path == "/admin" or path.startswith("/admin/") or path.startswith("/api/admin"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    else:
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if path == "/" or path.startswith("/assets/") or path.endswith(".html"):
+            response.headers["Cache-Control"] = "no-cache"
     return response
 
 

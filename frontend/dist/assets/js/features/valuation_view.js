@@ -58,7 +58,9 @@ export function renderForwardPerStrip(data, container) {
     const srcLabel =
       data.symbol === "KOSDAQ" && data.per_forward_meta
         ? `네이버 금융 시총상위 흑자 ${data.per_forward_meta.top_cap_count}개사`
-        : `${data.etf_proxy || fwd.tag} ETF (StockAnalysis)`;
+        : data.etf_proxy
+          ? `${data.etf_proxy} ETF (StockAnalysis)`
+          : "ETF (StockAnalysis)";
     container.innerHTML = `
       <strong>${data.symbol} 12개월 선행 PER (${srcLabel})</strong>
       <div class="yield-gap-metrics tabular">

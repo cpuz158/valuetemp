@@ -7,7 +7,7 @@ import os
 import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
-from threading import Thread
+from threading import Lock, Thread
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
@@ -32,10 +32,17 @@ from ..services.cloud_ops import (
     verify_session_cookie,
 )
 from ..services.health_check import run_pipeline_health_check
-from ..services.sync import SyncLockedError, create_pending_run, is_sync_locked, run_sync
+from ..services.sync import (
+    SyncLockedError,
+    is_sync_locked,
+    release_async_sync_reservation,
+    reserve_async_sync_run,
+    run_sync,
+)
 
 router = APIRouter(tags=["admin"])
 
+_FAILED_LOGINS_LOCK = Lock()
 _FAILED_LOGINS: dict[str, list[float]] = defaultdict(list)
 _RATE_WINDOW_SEC = 60.0
 _RATE_MAX_FAILS = 6
@@ -52,7 +59,7 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _prune_failed_logins(now: float) -> None:
+def _prune_failed_logins_locked(now: float) -> None:
     stale = [k for k, ts_list in _FAILED_LOGINS.items() if not any(now - t < _RATE_WINDOW_SEC for t in ts_list)]
     for k in stale:
         _FAILED_LOGINS.pop(k, None)
@@ -63,19 +70,38 @@ def _prune_failed_logins(now: float) -> None:
 
 def _check_rate_limit(ip: str) -> None:
     now = time.time()
-    recent = [t for t in _FAILED_LOGINS.get(ip, []) if now - t < _RATE_WINDOW_SEC]
-    if recent:
-        _FAILED_LOGINS[ip] = recent
-    else:
-        _FAILED_LOGINS.pop(ip, None)
-    if len(recent) >= _RATE_MAX_FAILS:
-        raise HTTPException(status_code=429, detail="인증 실패 횟수 초과. 1분 후 다시 시도하세요.")
+    with _FAILED_LOGINS_LOCK:
+        recent = [t for t in _FAILED_LOGINS.get(ip, []) if now - t < _RATE_WINDOW_SEC]
+        if recent:
+            _FAILED_LOGINS[ip] = recent
+        else:
+            _FAILED_LOGINS.pop(ip, None)
+        if len(recent) >= _RATE_MAX_FAILS:
+            raise HTTPException(status_code=429, detail="인증 실패 횟수 초과. 1분 후 다시 시도하세요.")
 
 
 def _record_failed_login(ip: str) -> None:
     now = time.time()
-    _prune_failed_logins(now)
-    _FAILED_LOGINS[ip].append(now)
+    with _FAILED_LOGINS_LOCK:
+        _prune_failed_logins_locked(now)
+        _FAILED_LOGINS[ip].append(now)
+
+
+def verify_header_token_with_rate_limit(request: Request) -> str | None:
+    """Validate X-Admin-Token or Authorization: Bearer headers with per-IP brute-force rate limiting."""
+    x_tok = request.headers.get("x-admin-token", "").strip()
+    auth = request.headers.get("authorization", "")
+    bearer_tok = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+    if not x_tok and not bearer_tok:
+        return None
+    ip = _client_ip(request)
+    _check_rate_limit(ip)
+    if x_tok and verify_admin_token(x_tok):
+        return "x_admin_token"
+    if bearer_tok and verify_admin_token(bearer_tok):
+        return "bearer"
+    _record_failed_login(ip)
+    return None
 
 
 def _is_https_request(request: Request) -> bool:
@@ -84,20 +110,15 @@ def _is_https_request(request: Request) -> bool:
 
 
 def _require_admin(request: Request, allow_bearer: bool = True) -> dict:
-    """Validate Admin session cookie OR (optionally) Authorization: Bearer <ADMIN_TOKEN>."""
+    """Validate Admin session cookie OR (optionally) Authorization: Bearer / X-Admin-Token."""
     cookie_val = request.cookies.get(SESSION_COOKIE_NAME)
     exp = verify_session_cookie(cookie_val)
     if exp is not None:
         return {"auth_type": "cookie", "expires_at": exp}
     if allow_bearer:
-        x_tok = request.headers.get("x-admin-token", "").strip()
-        if x_tok and verify_admin_token(x_tok):
-            return {"auth_type": "x_admin_token", "expires_at": None}
-        auth = request.headers.get("authorization", "")
-        if auth.lower().startswith("bearer "):
-            tok = auth[7:].strip()
-            if verify_admin_token(tok):
-                return {"auth_type": "bearer", "expires_at": None}
+        auth_kind = verify_header_token_with_rate_limit(request)
+        if auth_kind:
+            return {"auth_type": auth_kind, "expires_at": None}
     raise HTTPException(status_code=401, detail="관리자 인증이 필요합니다. 관리자 토큰 링크로 접속하세요.")
 
 
@@ -257,7 +278,7 @@ def _load_schedules(conn) -> tuple[str, list[dict]]:
 @router.get("/api/admin/status")
 def admin_status(request: Request) -> dict:
     _require_admin(request)
-    path = init_db()
+    path = DB_PATH
     conn = get_connection(path)
     try:
         mode, schedules = _load_schedules(conn)
@@ -402,17 +423,19 @@ def admin_trigger_run(
 ):
     """Trigger a pipeline sync via Admin UI (async) or Cloud Scheduler webhook (blocking)."""
     _require_admin(request, allow_bearer=True)
-    if is_sync_locked():
-        raise HTTPException(status_code=409, detail="다른 배치가 이미 실행 중입니다 (sync_writer.lock).")
-
     if mode == "blocking":
+        if is_sync_locked():
+            raise HTTPException(status_code=409, detail="다른 배치가 이미 실행 중입니다 (sync_writer.lock).")
         try:
             res = run_sync(job_name="sync", market=market, trigger_source=trigger, include_seeds=False)
             return res
         except SyncLockedError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    run_id = create_pending_run(market=market, trigger_source=trigger)
+    try:
+        run_id = reserve_async_sync_run(market=market, trigger_source=trigger)
+    except SyncLockedError as exc:
+        raise HTTPException(status_code=409, detail="다른 배치가 이미 실행 중입니다 (sync_writer.lock).") from exc
 
     def _worker() -> None:
         try:
@@ -443,6 +466,8 @@ def admin_trigger_run(
                     )
             finally:
                 conn.close()
+        finally:
+            release_async_sync_reservation()
 
     Thread(target=_worker, daemon=True).start()
     return Response(
@@ -508,7 +533,7 @@ def admin_list_runs(
     status: str = Query(default="all", pattern="^(all|success|issues)$"),
 ) -> dict:
     _require_admin(request)
-    conn = get_connection(init_db())
+    conn = get_connection(DB_PATH)
     try:
         where = ""
         if status == "success":

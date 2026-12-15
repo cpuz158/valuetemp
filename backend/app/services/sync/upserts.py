@@ -49,8 +49,16 @@ def _upsert_daily_valuations(conn: sqlite3.Connection, rows: list[ValuationRow])
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(symbol, trade_date) DO UPDATE SET
-                per_ttm = COALESCE(excluded.per_ttm, daily_valuations.per_ttm),
-                pbr = COALESCE(excluded.pbr, daily_valuations.pbr),
+                per_ttm = CASE
+                    WHEN daily_valuations.source = 'krx_official' AND excluded.source != 'krx_official'
+                        THEN daily_valuations.per_ttm
+                    ELSE COALESCE(excluded.per_ttm, daily_valuations.per_ttm)
+                END,
+                pbr = CASE
+                    WHEN daily_valuations.source = 'krx_official' AND excluded.source != 'krx_official'
+                        THEN daily_valuations.pbr
+                    ELSE COALESCE(excluded.pbr, daily_valuations.pbr)
+                END,
                 per_forward = COALESCE(excluded.per_forward, daily_valuations.per_forward),
                 per_forward_alt = CASE
                     WHEN excluded.per_forward_meta IS NOT NULL THEN excluded.per_forward_alt
@@ -58,6 +66,8 @@ def _upsert_daily_valuations(conn: sqlite3.Connection, rows: list[ValuationRow])
                 END,
                 per_forward_meta = COALESCE(excluded.per_forward_meta, daily_valuations.per_forward_meta),
                 source = CASE
+                    WHEN daily_valuations.source = 'krx_official' AND excluded.source != 'krx_official'
+                        THEN daily_valuations.source
                     WHEN excluded.per_ttm IS NOT NULL OR excluded.pbr IS NOT NULL THEN excluded.source
                     ELSE daily_valuations.source
                 END,
@@ -92,8 +102,15 @@ def ensure_annual_seeds_loaded(db_path: Path | None = None, seeds_dir: Path | No
 
     conn = get_connection(db_path or DB_PATH)
     try:
+        existing_keys = {
+            (r["symbol"], int(r["year"]))
+            for r in conn.execute("SELECT symbol, year FROM annual_valuations").fetchall()
+        }
+        missing_rows = [r for r in seed_rows if (r.symbol, int(r.year)) not in existing_keys]
+        if not missing_rows:
+            return 0
         now = utc_now_iso()
-        before = conn.execute("SELECT COUNT(*) FROM annual_valuations").fetchone()[0]
+        before = len(existing_keys)
         with write_transaction(conn):
             conn.executemany(
                 """
@@ -115,7 +132,7 @@ def ensure_annual_seeds_loaded(db_path: Path | None = None, seeds_dir: Path | No
                         r.is_verified,
                         now,
                     )
-                    for r in seed_rows
+                    for r in missing_rows
                 ],
             )
         after = conn.execute("SELECT COUNT(*) FROM annual_valuations").fetchone()[0]
@@ -279,49 +296,4 @@ def _upsert_sector_snapshots(conn: sqlite3.Connection, rows: list[SectorSnapshot
         )
     return len(rows)
 
-
-def ensure_annual_seeds_loaded(db_path: Path | None = None, seeds_dir: Path | None = None) -> int:
-    """Idempotently insert any missing annual seed years (e.g. 2006..2015) without overwriting existing rows."""
-    base_seeds = seeds_dir or SEEDS_DIR
-    seed_rows: list[AnnualValuationRow] = []
-    for fname in ("us_annual_valuations.csv", "kr_annual_valuations.csv"):
-        seed_rows.extend(load_annual_seed_csv(base_seeds / fname))
-    if not seed_rows:
-        return 0
-
-    conn = get_connection(db_path or DB_PATH)
-    try:
-        now = utc_now_iso()
-        before = conn.execute("SELECT COUNT(*) FROM annual_valuations").fetchone()[0]
-        with write_transaction(conn):
-            conn.executemany(
-                """
-                INSERT OR IGNORE INTO annual_valuations (
-                    symbol, year, as_of_date, close_price, per_ttm, pbr, source, source_url, is_verified, updated_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                [
-                    (
-                        r.symbol,
-                        r.year,
-                        r.as_of_date,
-                        r.close_price,
-                        r.per_ttm,
-                        r.pbr,
-                        r.source,
-                        r.source_url,
-                        r.is_verified,
-                        now,
-                    )
-                    for r in seed_rows
-                ],
-            )
-        after = conn.execute("SELECT COUNT(*) FROM annual_valuations").fetchone()[0]
-        inserted = max(0, int(after) - int(before))
-        if inserted > 0:
-            _backfill_annual_close_prices(conn)
-        return inserted
-    finally:
-        conn.close()
 

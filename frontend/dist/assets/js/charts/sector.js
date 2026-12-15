@@ -44,8 +44,8 @@ export function renderSectorValuation(elId, data, onSelectSector, onHoverSector)
   const dec = data.metric === "pbr" ? 2 : 1;
 
   const gaps = ordered.map((s) => Number(s.gap_pct));
-  const minG = Math.min(-30, Math.floor((Math.min(...gaps) - 18) / 10) * 10);
-  const maxG = Math.max(30, Math.ceil((Math.max(...gaps) + 16) / 10) * 10);
+  const minG = Math.min(-30, Math.floor((Math.min(...gaps) - 24) / 10) * 10);
+  const maxG = Math.max(30, Math.ceil((Math.max(...gaps) + 18) / 10) * 10);
 
   const bars = ordered.map((s) => {
     const g = Number(s.gap_pct);
@@ -97,8 +97,8 @@ export function renderSectorValuation(elId, data, onSelectSector, onHoverSector)
         }
       },
       grid: compact
-        ? { left: 54, right: 56, top: 14, bottom: 30 }
-        : { left: 132, right: 86, top: 16, bottom: 32 },
+        ? { left: 56, right: 56, top: 14, bottom: 30 }
+        : { left: 156, right: 92, top: 16, bottom: 32 },
       xAxis: {
         type: "value",
         min: minG,
@@ -469,6 +469,13 @@ export function highlightSector(ticker, source = "table") {
       rotChart.dispatchAction({ type: "highlight", seriesIndex: loc.seriesIndex, dataIndex: loc.dataIndex });
     }
   }
+}
+
+export function disposeSectorSpark() {
+  if (instances.sectorSpark && !instances.sectorSpark.isDisposed()) {
+    instances.sectorSpark.dispose();
+  }
+  delete instances.sectorSpark;
 }
 
 export function renderSectorSparkline(elId, sectorObj) {

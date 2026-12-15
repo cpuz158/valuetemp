@@ -59,13 +59,18 @@ export function renderDcaChart(elId, data) {
         }
       },
       legend: {
+        type: compact ? "scroll" : "plain",
         top: 0,
         left: "center",
-        textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 12 }
+        itemWidth: compact ? 14 : 22,
+        pageIconColor: p.text,
+        pageIconInactiveColor: p.border,
+        pageTextStyle: { color: p.textMuted, fontSize: 10 },
+        textStyle: { color: p.textMuted, fontSize: compact ? 10 : 12 }
       },
       grid: compact
-        ? { left: 46, right: 16, top: 44, bottom: 34 }
-        : { left: 58, right: 24, top: 46, bottom: 36 },
+        ? { left: 48, right: 16, top: 56, bottom: 34 }
+        : { left: 60, right: 24, top: 50, bottom: 36 },
       xAxis: {
         type: "category",
         data: data.dates,
@@ -79,9 +84,9 @@ export function renderDcaChart(elId, data) {
       },
       yAxis: {
         type: "value",
-        name: "누적 수익률 (%)",
-        nameGap: 12,
-        nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11 },
+        name: compact ? "수익률(%)" : "누적 수익률 (%)",
+        nameGap: 14,
+        nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11, align: "left", padding: [0, 0, 0, -24] },
         axisLabel: { color: p.textMuted, fontSize: compact ? 10 : 11, formatter: "{value}%" },
         splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
       },

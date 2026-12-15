@@ -6,7 +6,8 @@
   box-shadow: var(--shadow);
   padding: 16px 18px;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .section-toolbar {

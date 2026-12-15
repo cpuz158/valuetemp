@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Query
@@ -203,13 +204,22 @@ def get_index_overlay(
         )
 
         _, eps_anchors, bps_anchors = load_valuation_anchors(conn, sym)
-        if krw_applied:
+        if krw_applied and (eps_anchors or bps_anchors):
+            all_anchor_dates = [a["date"] for a in eps_anchors] + [a["date"] for a in bps_anchors]
+            anchor_min = (date.fromisoformat(min(all_anchor_dates)) - timedelta(days=30)).isoformat()
+            anchor_fx_map = load_usdkrw_map(conn, anchor_min)
+            sorted_fx_dates = sorted(anchor_fx_map.keys())
+
+            def _batch_fx_lookup(dt_str: str) -> float | None:
+                pos = bisect_right(sorted_fx_dates, dt_str) - 1
+                return anchor_fx_map[sorted_fx_dates[pos]] if pos >= 0 else None
+
             for a in eps_anchors:
-                fx_a = lookup_usdkrw_on_or_before(conn, a["date"])
+                fx_a = _batch_fx_lookup(a["date"])
                 if fx_a:
                     a["implied_eps"] = round(float(a["implied_eps"]) * fx_a, 4)
             for a in bps_anchors:
-                fx_a = lookup_usdkrw_on_or_before(conn, a["date"])
+                fx_a = _batch_fx_lookup(a["date"])
                 if fx_a:
                     a["implied_bps"] = round(float(a["implied_bps"]) * fx_a, 4)
 

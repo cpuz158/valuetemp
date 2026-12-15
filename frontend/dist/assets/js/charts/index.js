@@ -6,7 +6,7 @@ import { renderDcaChart } from "./dca.js";
 import { computeUnderwaterSeries, disposeMdd, renderMddUnderwater } from "./mdd.js";
 import { renderOverlay } from "./overlay.js";
 import { getInstance, resizeAll } from "./registry.js";
-import { highlightSector, renderSectorRotation, renderSectorSparkline, renderSectorValuation } from "./sector.js";
+import { disposeSectorSpark, highlightSector, renderSectorRotation, renderSectorSparkline, renderSectorValuation } from "./sector.js";
 import {
   disposeStockCharts,
   renderStockAnnualChart,
@@ -40,6 +40,7 @@ export const Charts = {
   renderSectorRotation,
   highlightSector,
   renderSectorSparkline,
+  disposeSectorSpark,
   renderStockMainChart,
   renderStockMddChart,
   renderStockAnnualChart,
@@ -67,6 +68,7 @@ export {
   renderSectorRotation,
   highlightSector,
   renderSectorSparkline,
+  disposeSectorSpark,
   renderStockMainChart,
   renderStockMddChart,
   renderStockAnnualChart,

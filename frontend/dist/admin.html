@@ -7,7 +7,12 @@
   <script>
     (function () {
       var sun = [[465,1055],[440,1090],[400,1120],[355,1145],[325,1175],[310,1195],[325,1190],[350,1160],[375,1115],[400,1070],[430,1040],[460,1035]];
-      var pref = localStorage.getItem("valuetemp_theme_pref") || "auto";
+      var pref = "auto";
+      var pal = "kyoto";
+      try {
+        pref = localStorage.getItem("valuetemp_theme_pref") || "auto";
+        pal = localStorage.getItem("valuetemp_palette") || "kyoto";
+      } catch (_) {}
       var mode = pref;
       if (pref === "auto") {
         var now = new Date();
@@ -15,65 +20,37 @@
         var pair = sun[now.getMonth()];
         mode = (mins < pair[0] || mins >= pair[1]) ? "dark" : "light";
       }
+      document.documentElement.setAttribute("data-palette", pal);
       document.documentElement.setAttribute("data-theme", mode);
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216c" />
   <style>
     :root,
     [data-theme="light"] {
-      --bg: #F2EFE7;
-      --surface: #FAF8F3;
-      --surface-alt: #EAE4D7;
-      --text: #1B211E;
-      --text-muted: #58635D;
-      --border: #D9D3C4;
-      --border-strong: #C2BA9F;
-      --accent: #2D5A45;
-      --accent-soft: #E1ECE6;
-      --accent-ink: #FAF8F3;
-      --cheap: #266A4A;
-      --cheap-bg: #E2EFE8;
-      --expensive: #A83E1C;
-      --expensive-bg: #F7E5DF;
-      --warn: #805712;
-      --warn-bg: #F6ECD4;
-      --macro: #25687A;
-      --macro-bg: #E1EEF2;
+      --accent-ink: var(--accent-fg, #FAF8F3);
+      --cheap-bg: var(--cheap-soft, #E2EFE8);
+      --expensive-bg: var(--expensive-soft, #F7E5DF);
+      --warn-bg: var(--warn-soft, #F6ECD4);
+      --macro-bg: var(--macro-soft, #E1EEF2);
       --log-bg: #181D1A;
       --log-text: #E6E3DA;
       --log-muted: #93A099;
       --log-ok: #71C29B;
       --log-warn: #E2B660;
       --log-err: #E68167;
-      --radius: 8px;
-      --radius-sm: 5px;
-      --font-display: "Spectral", "Noto Sans KR", Georgia, serif;
-      --font-sans: "Work Sans", "Noto Sans KR", system-ui, sans-serif;
-      --font-mono: "Fira Code", ui-monospace, monospace;
+      --font-sans: var(--font-body, "Work Sans", "Noto Sans KR", system-ui, sans-serif);
     }
 
     [data-theme="dark"] {
-      --bg: #121714;
-      --surface: #1A211D;
-      --surface-alt: #232C27;
-      --text: #EBE8DF;
-      --text-muted: #9AA79F;
-      --border: #2C3731;
-      --border-strong: #3E4D45;
-      --accent: #68B08E;
-      --accent-soft: #1E3329;
-      --accent-ink: #101613;
-      --cheap: #6EC199;
-      --cheap-bg: #1B3328;
-      --expensive: #E27A58;
-      --expensive-bg: #36201A;
-      --warn: #DFB15B;
-      --warn-bg: #332A19;
-      --macro: #65B2C6;
-      --macro-bg: #1A2E35;
+      --accent-ink: var(--accent-fg, #101613);
+      --cheap-bg: var(--cheap-soft, #1B3328);
+      --expensive-bg: var(--expensive-soft, #36201A);
+      --warn-bg: var(--warn-soft, #332A19);
+      --macro-bg: var(--macro-soft, #1A2E35);
       --log-bg: #0E1210;
       --log-text: #E5E2D9;
       --log-muted: #829088;
@@ -830,9 +807,11 @@
             body: JSON.stringify({ mode: btn.dataset.mode })
           });
           state.scheduleMode = res.schedule_mode;
-          state.status.schedule_mode = res.schedule_mode;
+          if (state.status) {
+            state.status.schedule_mode = res.schedule_mode;
+            state.status.schedules = res.schedules;
+          }
           state.schedules = res.schedules;
-          state.status.schedules = res.schedules;
           renderStatus();
           showToast(res.schedule_mode === "once" ? "하루 1회 통합 모드로 전환했습니다." : "하루 2회 시장별 분리 모드로 전환했습니다.");
         } catch (err) {
@@ -854,18 +833,26 @@
     });
 
     document.getElementById("btn-health-recheck").addEventListener("click", async () => {
-      await loadHealthCheck();
-      showToast("파이프라인 상태 진단을 새로 완료했습니다.");
+      try {
+        await loadHealthCheck();
+        showToast("파이프라인 상태 진단을 새로 완료했습니다.");
+      } catch (err) {
+        showToast(`상태 진단 실패: ${err.message}`);
+      }
     });
 
-    document.getElementById("btn-refresh-runs").addEventListener("click", () => refreshAll(true));
-    document.getElementById("btn-run-all").addEventListener("click", () => triggerRun("all"));
+    document.getElementById("btn-refresh-runs").addEventListener("click", () => {
+      refreshAll(true).catch((err) => showToast(err.message));
+    });
+    document.getElementById("btn-run-all").addEventListener("click", () => {
+      triggerRun("all").catch((err) => showToast(err.message));
+    });
 
     document.getElementById("btn-theme").addEventListener("click", () => {
       const html = document.documentElement;
       const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
       html.setAttribute("data-theme", next);
-      localStorage.setItem("valuetemp_theme_pref", next);
+      try { localStorage.setItem("valuetemp_theme_pref", next); } catch (_) {}
     });
 
     async function copyToClipboard(text, successMsg) {
@@ -889,6 +876,7 @@
       if (!window.confirm("관리자 토큰을 재발급하면 기존 매직 링크가 즉시 무효화됩니다. 계속할까요?")) return;
       try {
         const res = await api("/api/admin/rotate-token", { method: "POST" });
+        if (!state.me) state.me = {};
         state.me.magic_url = res.magic_url;
         state.me.masked_magic_url = res.masked_magic_url;
         renderMe();

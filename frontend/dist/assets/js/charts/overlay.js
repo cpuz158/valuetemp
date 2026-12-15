@@ -721,9 +721,9 @@ export function renderOverlay(elId, data, opts) {
 
   // User Target Markings (_userMarks) — 1st click drops clean marker, clicking within 24px edits memo
   const MARK_STYLES = {
-    buy: { label: "매수", color: isDark() ? "#4ADE9F" : "#1F6B4E", symbol: "triangle", rotate: 0, size: compact ? 11 : 12, pos: "bottom" },
-    sell: { label: "매도", color: isDark() ? "#F87171" : "#B83B1E", symbol: "triangle", rotate: 180, size: compact ? 11 : 12, pos: "top" },
-    memo: { label: "", color: isDark() ? "#E5A94E" : "#B57214", symbol: "circle", rotate: 0, size: compact ? 11 : 10, pos: "top" }
+    buy: { label: "매수", color: p.cheap, symbol: "triangle", rotate: 0, size: compact ? 11 : 12, pos: "bottom" },
+    sell: { label: "매도", color: p.expensive, symbol: "triangle", rotate: 180, size: compact ? 11 : 12, pos: "top" },
+    memo: { label: "", color: p.avg5, symbol: "circle", rotate: 0, size: compact ? 11 : 10, pos: "top" }
   };
   const showMarks = opts.showMarks !== false;
   const rawMarks = showMarks && Array.isArray(opts.userMarks) ? opts.userMarks : [];
@@ -849,7 +849,7 @@ export function renderOverlay(elId, data, opts) {
 
   // Weighted average buy/target cost horizontal reference line (when >= 2 marks exist for single index)
   if (showMarks && avgCostLine && (!opts.logScale || Number(avgCostLine.value) > 0)) {
-    const avgCol = avgCostLine.mode === "buy" ? (isDark() ? "#4ADE9F" : "#1F6B4E") : (isDark() ? "#E5A94E" : "#B57214");
+    const avgCol = avgCostLine.mode === "buy" ? p.cheap : p.avg5;
     const prefix = avgCostLine.label || "매수 평단";
     const retTxt =
       avgCostLine.returnPct !== null && avgCostLine.returnPct !== undefined
@@ -892,15 +892,15 @@ export function renderOverlay(elId, data, opts) {
   }
 
   const leftAxisName = isMulti
-    ? (isKrwMode ? "Base=100 (KRW)" : "Base=100")
+    ? (isKrwMode ? "Base=100·KRW" : "Base=100")
     : isKrwMode
       ? "KRW (환산)"
       : data.symbol === "KOSPI" || data.symbol === "KOSDAQ"
         ? "pt"
         : data.currency;
 
-  const gridLeft = compact ? 46 : 64;
-  const gridRight = compact ? (hasOverlayData ? 42 : 16) : (hasOverlayData ? 66 : 24);
+  const gridLeft = compact ? 50 : 68;
+  const gridRight = compact ? (hasOverlayData ? 44 : 16) : (hasOverlayData ? 66 : 24);
   const builtDataZoom = (() => {
     const dzList = buildDataZoom(plotDates, opts.zoomWindow, p, compact, showFuture);
     if (preservedZoom) {
@@ -1113,7 +1113,7 @@ export function renderOverlay(elId, data, opts) {
           logBase: 10,
           minorTick: opts.logScale ? { show: true } : undefined,
           minorSplitLine: opts.logScale ? { show: true, lineStyle: { color: p.grid, opacity: 0.45, type: "dotted" } } : undefined,
-          nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11, align: compact ? "left" : "right" },
+          nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11, align: "left", padding: [0, 0, 0, -24] },
           axisLabel: {
             color: p.textMuted,
             fontSize: compact ? 10 : 11,
@@ -1190,7 +1190,7 @@ export function renderOverlay(elId, data, opts) {
     const zr = chart.getZr && chart.getZr();
     if (zr) {
       const hitRadius = compact ? 34 : 28;
-      const defaultAccent = isDark() ? "#E5A94E" : "#B57214";
+      const defaultAccent = p.avg5 || (isDark() ? "#E5A94E" : "#B57214");
       const hexToRgba = (hex, alpha) => {
         const clean = String(hex || "").replace("#", "");
         if (clean.length !== 6) return `rgba(181,114,20,${alpha})`;

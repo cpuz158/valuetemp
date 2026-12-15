@@ -6,6 +6,7 @@ import math
 import re
 import threading
 import time
+import zlib
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
@@ -14,7 +15,7 @@ from typing import Any
 import httpx
 import yfinance as yf
 
-TICKER_RE = re.compile(r"^[A-Z0-9.\-^]{1,12}$")
+TICKER_RE = re.compile(r"^(?:\^[A-Z0-9]{1,8}|[A-Z0-9]{1,8}(?:[.-][A-Z0-9]{1,4})?)$")
 KR_CODE_RE = re.compile(r"^(\d{6})(?:\.(KS|KQ))?$")
 HANGUL_RE = re.compile(r"[\uac00-\ud7a3]")
 
@@ -22,8 +23,11 @@ USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 
 STOCK_CACHE_TTL_SEC = 900  # 15 minutes
 STOCK_CACHE_MAX = 200
+NOT_FOUND_CACHE_TTL_SEC = 60  # 1 minute negative cache
+NOT_FOUND_CACHE_MAX = 256
 SEARCH_CACHE_TTL_SEC = 120  # 2 minutes
 SEARCH_CACHE_MAX = 300
+INFLIGHT_LOCK_STRIPES = 64
 
 
 class StockNotFoundError(ValueError):
@@ -67,18 +71,14 @@ class _TTLLRUCache:
 
 
 _stock_cache = _TTLLRUCache(maxsize=STOCK_CACHE_MAX, ttl_sec=STOCK_CACHE_TTL_SEC)
+_not_found_cache = _TTLLRUCache(maxsize=NOT_FOUND_CACHE_MAX, ttl_sec=NOT_FOUND_CACHE_TTL_SEC)
 _search_cache = _TTLLRUCache(maxsize=SEARCH_CACHE_MAX, ttl_sec=SEARCH_CACHE_TTL_SEC)
-_inflight_lock = threading.Lock()
-_inflight_locks: dict[str, threading.Lock] = {}
+_INFLIGHT_LOCKS = [threading.Lock() for _ in range(INFLIGHT_LOCK_STRIPES)]
 
 
 def _get_inflight_lock(key: str) -> threading.Lock:
-    with _inflight_lock:
-        lk = _inflight_locks.get(key)
-        if lk is None:
-            lk = threading.Lock()
-            _inflight_locks[key] = lk
-        return lk
+    """Return a bounded striped lock so arbitrary invalid tickers can never leak memory."""
+    return _INFLIGHT_LOCKS[zlib.crc32(key.encode("utf-8")) % INFLIGHT_LOCK_STRIPES]
 
 
 def normalize_ticker(raw: str) -> str:
@@ -92,12 +92,20 @@ def normalize_ticker(raw: str) -> str:
 
 
 def _parse_float(val: Any) -> float | None:
-    if val is None or val == "" or val == "-":
+    if val is None or isinstance(val, bool) or val == "" or val == "-":
         return None
     if isinstance(val, (int, float)):
         f = float(val)
         return f if math.isfinite(f) else None
-    s = re.sub(r"[^0-9.\-]", "", str(val).replace(",", ""))
+    raw_s = str(val).strip().replace(",", "")
+    if not raw_s or raw_s in ("-", ".", "-.", "N/A", "nan", "NaN", "inf", "-inf"):
+        return None
+    try:
+        f = float(raw_s)
+        return f if math.isfinite(f) else None
+    except ValueError:
+        pass
+    s = re.sub(r"[^0-9.\-eE+]", "", raw_s)
     if not s or s in ("-", ".", "-."):
         return None
     try:
@@ -107,18 +115,50 @@ def _parse_float(val: Any) -> float | None:
         return None
 
 
-def _fmt_usd_compact(num: float | None) -> str:
+_CURRENCY_SYMBOL = {
+    "USD": "$",
+    "EUR": "€",
+    "GBP": "£",
+    "JPY": "¥",
+    "KRW": "₩",
+    "CNY": "¥",
+    "HKD": "HK$",
+    "TWD": "NT$",
+}
+
+
+def _fmt_money_compact(num: float | None, currency: str = "USD") -> str:
     if num is None or not math.isfinite(num):
         return "—"
     sign = "-" if num < 0 else ""
     a = abs(num)
+    curr = (currency or "USD").upper()
+    sym = _CURRENCY_SYMBOL.get(curr)
+    prefix = sym if sym else ""
+    suffix = "" if sym else f" {curr}"
     if a >= 1e12:
-        return f"{sign}${a / 1e12:.2f}T"
+        return f"{sign}{prefix}{a / 1e12:.2f}T{suffix}"
     if a >= 1e9:
-        return f"{sign}${a / 1e9:.1f}B"
+        return f"{sign}{prefix}{a / 1e9:.1f}B{suffix}"
     if a >= 1e6:
-        return f"{sign}${a / 1e6:.1f}M"
-    return f"{sign}${a:,.0f}"
+        return f"{sign}{prefix}{a / 1e6:.1f}M{suffix}"
+    return f"{sign}{prefix}{a:,.0f}{suffix}"
+
+
+def _fmt_eps_money(eps: float | None, currency: str = "USD") -> str:
+    if eps is None or not math.isfinite(eps):
+        return "—"
+    curr = (currency or "USD").upper()
+    sym = _CURRENCY_SYMBOL.get(curr)
+    if curr in ("JPY", "KRW"):
+        return f"{sym}{round(eps):,}"
+    if sym:
+        return f"{sym}{eps:.2f}"
+    return f"{eps:.2f} {curr}"
+
+
+def _fmt_usd_compact(num: float | None) -> str:
+    return _fmt_money_compact(num, "USD")
 
 
 def _fmt_krw_eok(num_eok: float | None) -> str:
@@ -260,6 +300,8 @@ def _fetch_kr_stock(code: str) -> dict:
     if not history:
         alt_suffix = "KS" if yf_suffix == "KQ" else "KQ"
         history = _fetch_yf_daily_history(f"{code}.{alt_suffix}")
+    if not history:
+        raise StockNotFoundError(f"종목 '{code}'의 주가 이력을 가져올 수 없습니다.")
 
     infos = {str(x.get("code")): x.get("value") for x in (integ.get("totalInfos") or [])}
     cons = integ.get("consensusInfo") or {}
@@ -411,8 +453,17 @@ def _fetch_us_stock(ticker: str) -> dict:
     analyst_cnt = int(analysts) if isinstance(analysts, (int, float)) and analysts > 0 else None
 
     div_raw = _parse_float(info.get("dividendYield"))
+    if div_raw is None:
+        etf_yield = _parse_float(info.get("yield"))
+        if etf_yield is not None and etf_yield >= 0:
+            div_raw = etf_yield * 100.0 if etf_yield <= 1.0 else etf_yield
     # yfinance >= 0.2.5x returns dividendYield already in percentage (e.g. 0.42 for 0.42%)
     div_yield = round(div_raw, 2) if div_raw is not None and div_raw >= 0 else None
+
+    raw_curr = str(info.get("currency") or "USD").strip() or "USD"
+    display_curr = raw_curr if raw_curr in ("GBp", "GBX") else raw_curr.upper()
+    fin_curr = str(info.get("financialCurrency") or display_curr).strip().upper()
+    same_fin_currency = (fin_curr == display_curr.upper()) and display_curr not in ("GBp", "GBX")
 
     mcap = _parse_float(info.get("marketCap"))
     sector_parts = [p for p in [info.get("sector"), info.get("industry")] if p]
@@ -448,7 +499,7 @@ def _fetch_us_stock(ticker: str) -> dict:
                 if eps is None and net_inc is not None and shares and shares > 0:
                     eps = net_inc / shares
 
-                px_yr = _lookup_price_near(history, dt_str)
+                px_yr = _lookup_price_near(history, dt_str) if same_fin_currency else None
                 yr_per = (px_yr / eps) if (px_yr and eps and eps > 0) else None
                 bps = (eq / shares) if (eq and shares and shares > 0) else None
                 yr_pbr = (px_yr / bps) if (px_yr and bps and bps > 0) else None
@@ -462,9 +513,9 @@ def _fetch_us_stock(ticker: str) -> dict:
                     {
                         "label": yr,
                         "is_estimate": False,
-                        "revenue_text": _fmt_usd_compact(rev),
-                        "op_income_text": _fmt_usd_compact(op),
-                        "eps_text": f"${eps:.2f}" if eps is not None else "—",
+                        "revenue_text": _fmt_money_compact(rev, fin_curr),
+                        "op_income_text": _fmt_money_compact(op, fin_curr),
+                        "eps_text": _fmt_eps_money(eps, fin_curr),
                         "per": round(yr_per, 2) if yr_per is not None else None,
                         "pbr": round(yr_pbr, 2) if yr_pbr is not None else None,
                     }
@@ -480,7 +531,7 @@ def _fetch_us_stock(ticker: str) -> dict:
             "is_live": True,
             "revenue_text": "TTM",
             "op_income_text": "실시간",
-            "eps_text": f"${live_eps:.2f}" if live_eps is not None else "—",
+            "eps_text": _fmt_eps_money(live_eps, display_curr),
             "per": round(per_ttm, 2) if per_ttm is not None else None,
             "pbr": round(pbr, 2) if pbr is not None else None,
         }
@@ -491,14 +542,14 @@ def _fetch_us_stock(ticker: str) -> dict:
         "name": str(info.get("shortName") or info.get("longName") or ticker),
         "market": "US",
         "exchange": exch_name,
-        "currency": str(info.get("currency") or "USD").upper(),
+        "currency": display_curr,
         "sector": sector_text,
         "benchmark_symbol": "NDX" if exch_name == "NASDAQ" else "SPX",
         "sentiment_key": "CNN_FG",
         "source_label": "Yahoo Finance",
         "price": round(live_price, 2),
         "change_1d_pct": round(chg_pct, 2) if chg_pct is not None else None,
-        "market_cap_text": _fmt_usd_compact(mcap),
+        "market_cap_text": _fmt_money_compact(mcap, display_curr),
         "per_ttm": round(per_ttm, 2) if per_ttm is not None else None,
         "per_forward": round(per_fwd, 2) if per_fwd is not None else None,
         "pbr": round(pbr, 2) if pbr is not None else None,
@@ -516,21 +567,32 @@ def fetch_stock_raw(raw_ticker: str) -> tuple[dict, bool, int]:
     cached_val, age = _stock_cache.get(norm)
     if cached_val is not None:
         return cached_val, True, int(age or 0)
+    nf_msg, _nf_age = _not_found_cache.get(norm)
+    if nf_msg is not None:
+        raise StockNotFoundError(nf_msg)
 
     lk = _get_inflight_lock(norm)
     with lk:
         cached_val, age = _stock_cache.get(norm)
         if cached_val is not None:
             return cached_val, True, int(age or 0)
+        nf_msg, _nf_age = _not_found_cache.get(norm)
+        if nf_msg is not None:
+            raise StockNotFoundError(nf_msg)
 
-        if re.match(r"^\d{6}$", norm):
-            data = _fetch_kr_stock(norm)
-        else:
-            data = _fetch_us_stock(norm)
+        try:
+            if re.match(r"^\d{6}$", norm):
+                data = _fetch_kr_stock(norm)
+            else:
+                data = _fetch_us_stock(norm)
+        except StockNotFoundError as exc:
+            _not_found_cache.set(norm, str(exc))
+            raise
         _stock_cache.set(norm, data)
         return data, False, 0
 
 
 def clear_stock_caches() -> None:
     _stock_cache.clear()
+    _not_found_cache.clear()
     _search_cache.clear()

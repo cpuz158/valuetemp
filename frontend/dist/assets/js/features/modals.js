@@ -16,7 +16,16 @@ import {
   state
 } from "../state/store.js";
 
+let popoverSeq = 0;
+
+function fmtInlineMd(str) {
+  return esc(str || "")
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
 export function positionPopover(pop, anchorEl, pinned, asModal = false, isWide = false) {
+  popoverSeq++;
   const useSheet = window.innerWidth <= 780;
   const useModal = Boolean(asModal && !useSheet);
   const backdrop = document.getElementById("macro-popover-backdrop");
@@ -28,6 +37,13 @@ export function positionPopover(pop, anchorEl, pinned, asModal = false, isWide =
   pop.classList.toggle("is-pinned", !useSheet && !useModal && Boolean(pinned));
   pop.classList.toggle("has-rich-body", Boolean(asModal));
   pop.setAttribute("role", state.popoverPinned ? "dialog" : "tooltip");
+  if (useModal || useSheet) {
+    pop.setAttribute("aria-modal", "true");
+    pop.setAttribute("aria-labelledby", "pop-title");
+  } else {
+    pop.removeAttribute("aria-modal");
+    pop.removeAttribute("aria-labelledby");
+  }
   if (backdrop) backdrop.classList.toggle("hidden", !(useSheet || useModal));
   pop.classList.add("visible");
 
@@ -59,6 +75,9 @@ export function positionPopover(pop, anchorEl, pinned, asModal = false, isWide =
 }
 
 export function hidePopExtras() {
+  if (typeof Charts.disposeSectorSpark === "function") {
+    Charts.disposeSectorSpark();
+  }
   const wrap = document.getElementById("pop-spark-wrap");
   if (wrap) wrap.classList.add("hidden");
   const metaBar = document.getElementById("pop-meta-bar");
@@ -324,9 +343,11 @@ export async function showChangelogModal(anchorEl) {
   document.getElementById("pop-plain").textContent = "최근 업데이트 이력을 불러오는 중입니다...";
   document.getElementById("pop-example").innerHTML = "";
   positionPopover(pop, anchorEl, true, true, true);
+  const reqSeq = popoverSeq;
 
   try {
     const data = await apiGet("/api/changelog");
+    if (reqSeq !== popoverSeq) return;
     const entries = Array.isArray(data.entries) ? data.entries : [];
     document.getElementById("pop-plain").textContent =
       `총 ${entries.length}개 버전의 주요 기능 추가·데이터 보정·UI 개선 기록입니다. 모든 업데이트는 changes.md에 자동 기록됩니다.`;
@@ -380,10 +401,10 @@ export async function showChangelogModal(anchorEl) {
                     ${(entry.items || [])
                       .map((line) => {
                         if (line && typeof line === "object") {
-                          const leadHtml = line.lead ? `<strong>${esc(line.lead)}</strong> ` : "";
-                          return `<li>${leadHtml}${esc(line.body || "")}</li>`;
+                          const leadHtml = line.lead ? `<strong>${fmtInlineMd(line.lead)}</strong> ` : "";
+                          return `<li>${leadHtml}${fmtInlineMd(line.body || "")}</li>`;
                         }
-                        return `<li>${esc(line)}</li>`;
+                        return `<li>${fmtInlineMd(line)}</li>`;
                       })
                       .join("")}
                   </ul>
@@ -407,11 +428,13 @@ export async function showChangelogModal(anchorEl) {
 
     renderChangelogPage(1);
   } catch (err) {
+    if (reqSeq !== popoverSeq) return;
     document.getElementById("pop-plain").textContent = `변경사항을 불러오지 못했습니다 (${err.message}).`;
   }
 }
 
 export function hideMacroPopover(restoreFocus = false) {
+  popoverSeq++;
   const wasPinned = state.popoverPinned;
   state.popoverPinned = false;
   const pop = document.getElementById("macro-popover");
@@ -424,6 +447,8 @@ export function hideMacroPopover(restoreFocus = false) {
     pop.classList.remove("is-pinned");
     pop.classList.remove("has-rich-body");
     pop.setAttribute("role", "tooltip");
+    pop.removeAttribute("aria-modal");
+    pop.removeAttribute("aria-labelledby");
   }
   if (backdrop) backdrop.classList.add("hidden");
   hidePopExtras();
@@ -434,22 +459,29 @@ export function hideMacroPopover(restoreFocus = false) {
 }
 
 export async function loadSyncHistory() {
-  const data = await apiGet("/api/sync/runs?limit=10");
   const tbody = document.getElementById("sync-runs-tbody");
-  tbody.innerHTML = data.runs
-    .map(
-      (r) => `
-        <tr>
-          <td class="tabular">#${esc(r.id)}</td>
-          <td>${esc(r.job_name)} (${esc(r.market)})</td>
-          <td>${esc(r.trigger_source)}</td>
-          <td class="tabular">${esc(fmtKst(r.started_at, true))}</td>
-          <td class="tabular">${esc(r.rows_upserted ?? 0)}</td>
-          <td><span class="badge ${r.status === "success" ? "cheap" : r.status === "failed" ? "expensive" : "warn"}">${esc(r.status)}</span></td>
-        </tr>
-      `
-    )
-    .join("");
+  try {
+    const data = await apiGet("/api/sync/runs?limit=10");
+    if (!tbody) return;
+    tbody.innerHTML = data.runs
+      .map(
+        (r) => `
+          <tr>
+            <td class="tabular">#${esc(r.id)}</td>
+            <td>${esc(r.job_name)} (${esc(r.market)})</td>
+            <td>${esc(r.trigger_source)}</td>
+            <td class="tabular">${esc(fmtKst(r.started_at, true))}</td>
+            <td class="tabular">${esc(r.rows_upserted ?? 0)}</td>
+            <td><span class="badge ${r.status === "success" ? "cheap" : r.status === "failed" ? "expensive" : "warn"}">${esc(r.status)}</span></td>
+          </tr>
+        `
+      )
+      .join("");
+  } catch (err) {
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--expensive)">동기화 이력을 불러오지 못했습니다 (${esc(err.message)}).</td></tr>`;
+    }
+  }
 }
 
 export async function triggerManualSync() {

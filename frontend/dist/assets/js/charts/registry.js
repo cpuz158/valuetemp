@@ -35,7 +35,11 @@ export function getInstance(key) {
 
 export function resizeAll() {
   Object.values(instances).forEach((inst) => {
-    if (inst && !inst.isDisposed()) inst.resize();
+    if (!inst || inst.isDisposed()) return;
+    const dom = inst.getDom && inst.getDom();
+    if (dom && dom.offsetWidth > 0 && dom.offsetHeight > 0) {
+      inst.resize();
+    }
   });
 }
 

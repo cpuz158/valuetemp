@@ -6,14 +6,14 @@ import os
 from datetime import date
 from pathlib import Path
 
-from ..config import INSTRUMENTS, MACRO_INDICATORS
-from ..db import get_connection, init_db, utc_now_iso
+from ..config import DB_PATH, INSTRUMENTS, MACRO_INDICATORS
+from ..db import get_connection, utc_now_iso
 from .cloud_ops import GCP_PROJECT, GCS_BUCKET, is_token_env_pinned
 
 
 def run_pipeline_health_check(is_locked: bool, db_path: Path | None = None) -> dict:
     """Run 5-point live pipeline diagnostics and return structured status payload."""
-    path = init_db(db_path)
+    path = db_path or DB_PATH
     conn = get_connection(path)
     try:
         checks = []
