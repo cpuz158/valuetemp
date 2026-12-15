@@ -49,13 +49,23 @@ import {
 } from "./features/overlay_view.js";
 import { renderSectorSection } from "./features/sector_view.js";
 import {
+  bindStockAutocomplete,
+  closeQuickStockModal,
+  loadActiveStock,
+  openQuickStockModal,
+  renderRecentStockChips,
+  renderStockSection,
+  selectAndLoadStock
+} from "./features/stocks_view.js";
+import {
   applyTheme,
   renderDailyBrief,
   renderIndexGrid,
   renderMacroStrip,
   renderSentimentStrip,
   renderSyncStatus,
-  syncWatchInputs
+  syncWatchInputs,
+  updateIndexCollapseBar
 } from "./features/summary.js";
 import { renderCompareSection, renderValuationSection } from "./features/valuation_view.js";
 import { Marks } from "./state/marks.js";
@@ -96,6 +106,8 @@ function renderToolbarState() {
   if (paneSec) paneSec.classList.toggle("hidden", state.chartTab !== "sectors");
   const paneDca = document.getElementById("pane-dca");
   if (paneDca) paneDca.classList.toggle("hidden", state.chartTab !== "dca");
+  const paneStocks = document.getElementById("pane-stocks");
+  if (paneStocks) paneStocks.classList.toggle("hidden", state.chartTab !== "stocks");
 
   document.getElementById("controls-overlay").classList.toggle("hidden", state.chartTab !== "overlay");
   document.getElementById("controls-valuations").classList.toggle("hidden", state.chartTab !== "valuations");
@@ -104,6 +116,13 @@ function renderToolbarState() {
   if (ctrlSec) ctrlSec.classList.toggle("hidden", state.chartTab !== "sectors");
   const ctrlDca = document.getElementById("controls-dca");
   if (ctrlDca) ctrlDca.classList.toggle("hidden", state.chartTab !== "dca");
+  const ctrlStocks = document.getElementById("controls-stocks");
+  if (ctrlStocks) ctrlStocks.classList.toggle("hidden", state.chartTab !== "stocks");
+
+  document.querySelectorAll("[data-stock-range]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.stockRange === state.stockRange));
+  });
+  updateIndexCollapseBar();
 
   const dcaSymEl = document.getElementById("dca-symbol-select");
   if (dcaSymEl) dcaSymEl.value = state.dcaSymbol;
@@ -309,6 +328,8 @@ async function loadAndRenderActiveTab() {
       state.dcaData = dData;
       if (Dca) Dca.render(dData);
       syncUrlFromState();
+    } else if (state.chartTab === "stocks") {
+      await loadActiveStock(() => reqId === activeTabReqSeq);
     } else {
       const mData = await apiGet(`/api/matrix?metric=${state.matrixMetric}&baseline=${state.baseline}`);
       if (reqId !== activeTabReqSeq) return;
@@ -356,14 +377,18 @@ function rerenderThemeSensitive() {
   else if (state.chartTab === "sectors") renderSectorSection();
   else if (state.chartTab === "dca") {
     if (state.dcaData && Dca) Dca.render(state.dcaData);
+  } else if (state.chartTab === "stocks") {
+    if (state.stockData) renderStockSection();
   } else renderCompareSection();
 }
 
 async function toggleSymbol(sym) {
-  // #6 When browsing S&P 500 Sectors, clicking a top equity index card jumps cleanly to Tab 1 focusing it
-  if (state.chartTab === "sectors") {
+  // When browsing Sectors or Stocks, clicking a top equity index card jumps cleanly to Tab 1 focusing it
+  if (state.chartTab === "sectors" || state.chartTab === "stocks") {
     state.selectedSymbols = [sym];
     state.chartTab = "overlay";
+    state.indexExpandedInStocks = false;
+    renderSentimentStrip();
     renderMacroStrip();
     renderIndexGrid();
     renderToolbarState();
@@ -598,7 +623,7 @@ function bindEvents() {
   });
 
   async function toggleOverlayKey(key) {
-    state.chartTab = "overlay";
+    if (state.chartTab !== "stocks") state.chartTab = "overlay";
     const primInst = state.overview ? state.overview.indices.find((i) => i.symbol === primarySymbol()) : null;
     const primSentKey = primInst ? primInst.sentiment_key : "CNN_FG";
     const expanded = Array.from(
@@ -767,6 +792,7 @@ function bindEvents() {
   tabBtns.forEach((btn, idx) => {
     btn.addEventListener("click", async () => {
       state.chartTab = btn.dataset.chartTab;
+      if (state.chartTab === "stocks") state.indexExpandedInStocks = false;
       renderSentimentStrip();
       renderMacroStrip();
       renderToolbarState();
@@ -1113,6 +1139,11 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      const quickModal = document.getElementById("quick-stock-modal");
+      if (quickModal && !quickModal.classList.contains("hidden")) {
+        closeQuickStockModal();
+        return;
+      }
       const markModal = document.getElementById("mark-modal");
       if (markModal && !markModal.classList.contains("hidden")) {
         closeMarkModal();
@@ -1128,10 +1159,101 @@ function bindEvents() {
       return;
     }
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+    if (e.key === "/") {
+      e.preventDefault();
+      openQuickStockModal();
+      return;
+    }
     if (e.key === "d" || e.key === "D") {
       state.themePref = state.theme === "light" ? "dark" : "light";
       rerenderThemeSensitive();
     }
+  });
+
+  // Individual Stock Real-Time Search & 6-Index Collapse Bar Bindings (v1.18)
+  const quickSearchBtn = document.getElementById("quick-stock-search-btn");
+  if (quickSearchBtn) quickSearchBtn.addEventListener("click", openQuickStockModal);
+  const quickCloseBtn = document.getElementById("quick-stock-close");
+  if (quickCloseBtn) quickCloseBtn.addEventListener("click", closeQuickStockModal);
+  const quickBackdrop = document.getElementById("quick-stock-backdrop");
+  if (quickBackdrop) quickBackdrop.addEventListener("click", closeQuickStockModal);
+
+  bindStockAutocomplete(
+    document.getElementById("quick-stock-input"),
+    document.getElementById("quick-stock-ac"),
+    (sym) => {
+      closeQuickStockModal();
+      selectAndLoadStock(sym);
+    }
+  );
+  bindStockAutocomplete(
+    document.getElementById("stock-search-input"),
+    document.getElementById("stock-search-ac"),
+    (sym) => selectAndLoadStock(sym)
+  );
+
+  const stockRecentWrap = document.getElementById("stock-recent-chips");
+  if (stockRecentWrap) {
+    stockRecentWrap.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-stock-pick]");
+      if (chip) selectAndLoadStock(chip.dataset.stockPick);
+    });
+  }
+  renderRecentStockChips();
+
+  const indexExpandBtn = document.getElementById("index-expand-btn");
+  if (indexExpandBtn) {
+    indexExpandBtn.addEventListener("click", () => {
+      state.indexExpandedInStocks = true;
+      updateIndexCollapseBar();
+    });
+  }
+
+  document.querySelectorAll("[data-stock-range]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      state.stockRange = btn.dataset.stockRange;
+      renderToolbarState();
+      await loadAndRenderActiveTab();
+    });
+  });
+
+  const stockBenchBtn = document.getElementById("stock-bench-toggle");
+  if (stockBenchBtn) {
+    stockBenchBtn.addEventListener("click", async () => {
+      state.stockBenchmark = !state.stockBenchmark;
+      await loadAndRenderActiveTab();
+    });
+  }
+
+  const stockTargetBtn = document.getElementById("stock-target-toggle");
+  if (stockTargetBtn) {
+    stockTargetBtn.addEventListener("click", () => {
+      state.stockShowTarget = !state.stockShowTarget;
+      renderStockSection();
+    });
+  }
+
+  const stockKrwBtn = document.getElementById("stock-krw-toggle");
+  if (stockKrwBtn) {
+    stockKrwBtn.addEventListener("click", async () => {
+      state.stockKrw = !state.stockKrw;
+      await loadAndRenderActiveTab();
+    });
+  }
+
+  const stockMddBtn = document.getElementById("stock-mdd-toggle");
+  if (stockMddBtn) {
+    stockMddBtn.addEventListener("click", () => {
+      state.stockShowMdd = !state.stockShowMdd;
+      renderStockSection();
+    });
+  }
+
+  document.querySelectorAll("[data-stock-vmetric]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.stockValMetric = btn.dataset.stockVmetric;
+      renderStockSection();
+    });
   });
 
   // Target Markings & Notes modal + drawer bindings
@@ -1394,6 +1516,8 @@ function bindEvents() {
         else if (state.chartTab === "sectors") renderSectorSection();
         else if (state.chartTab === "dca") {
           if (state.dcaData && Dca) Dca.render(state.dcaData);
+        } else if (state.chartTab === "stocks") {
+          if (state.stockData) renderStockSection();
         } else renderCompareSection();
       } else {
         Charts.resizeAll();

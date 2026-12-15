@@ -33,12 +33,12 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261215p" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261215p" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261215p" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261215p" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216a" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216a" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216a" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216a" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/main.js?v=20261215p"></script>
+    <script type="module" src="/assets/js/main.js?v=20261216a"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -49,6 +49,12 @@
         </div>
 
         <div class="masthead-controls">
+          <button id="quick-stock-search-btn" type="button" class="btn compact quick-search-trigger" title="개별주 실시간 티커·종목명 검색 (단축키 /)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <span>종목 검색</span>
+            <kbd class="kbd-hint">/</kbd>
+          </button>
+
           <button id="sync-status-btn" type="button" class="status-pill" aria-expanded="false" aria-controls="sync-drawer" title="동기화 이력 열기">
             <span id="sync-status-dot" class="status-dot" aria-hidden="true"></span>
             <span id="sync-status-label">불러오는 중...</span>
@@ -229,54 +235,65 @@
         <div class="skeleton"></div>
       </section>
 
-      <!-- Equity Index Valuation Strip + Baseline & KR Forward Controls -->
-      <div class="section-head-row">
-        <div class="section-title-group">
-          <svg class="section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3v18" />
-            <path d="M5 7h14" />
-            <path d="M5 7l-2.5 5h5L5 7z" />
-            <path d="M19 7l-2.5 5h5L19 7z" />
-            <path d="M8 21h8" />
-          </svg>
-          <h2>대표 지수 밸류에이션 (6종)</h2>
+      <!-- Collapsed 1-line summary bar shown automatically while browsing individual stocks -->
+      <div id="index-collapsed-bar" class="index-collapsed-bar hidden">
+        <div class="index-collapsed-left">
+          <strong class="index-collapsed-title">대표 지수 6종</strong>
+          <div id="index-collapsed-summary" class="index-collapsed-items tabular"></div>
         </div>
-        <div class="section-right-group">
-          <span id="selected-count-hint" class="section-hint">2개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교</span>
-          <button id="select-all-indices" type="button" class="btn compact">전체 선택</button>
-          <button id="reset-ndx-only" type="button" class="btn compact">기본 (SPX·NDX)</button>
-        </div>
+        <button id="index-expand-btn" type="button" class="btn compact">지수 카드 펼치기 ▾</button>
       </div>
 
-      <div class="valuation-control-bar" aria-label="밸류에이션 비교 기준 및 코스피 선행 PER 기준 선택">
-        <div class="vctrl-group">
-          <span class="vctrl-label">비교 기준</span>
-          <div class="seg-group" role="group" aria-label="밸류에이션 비교 기준선">
-            <button type="button" class="seg-btn" data-baseline="ewma_10y" aria-pressed="true" title="최근 연도에 더 큰 가중치를 둔 지수가중평균(EWMA) · 기본 기준">최근 가중</button>
-            <button type="button" class="seg-btn" data-baseline="median_5y" aria-pressed="false" title="최근 5개년(2021~2025) 말일 중앙값. 고물가·AI 이후 최근 체제 반영">5년 중앙값</button>
-            <button type="button" class="seg-btn" data-baseline="median_10y" aria-pressed="false" title="최근 10개년(2016~2025) 말일 중앙값. 이상치 왜곡 완화">10년 중앙값</button>
-            <button type="button" class="seg-btn" data-baseline="mean_10y" aria-pressed="false" title="과거 10개년 말일 단순 산술평균">10년 평균</button>
+      <div id="index-collapsible-body">
+        <!-- Equity Index Valuation Strip + Baseline & KR Forward Controls -->
+        <div class="section-head-row">
+          <div class="section-title-group">
+            <svg class="section-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v18" />
+              <path d="M5 7h14" />
+              <path d="M5 7l-2.5 5h5L5 7z" />
+              <path d="M19 7l-2.5 5h5L19 7z" />
+              <path d="M8 21h8" />
+            </svg>
+            <h2>대표 지수 밸류에이션 (6종)</h2>
+          </div>
+          <div class="section-right-group">
+            <span id="selected-count-hint" class="section-hint">2개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교</span>
+            <button id="select-all-indices" type="button" class="btn compact">전체 선택</button>
+            <button id="reset-ndx-only" type="button" class="btn compact">기본 (SPX·NDX)</button>
           </div>
         </div>
 
-        <div class="vctrl-group">
-          <span class="vctrl-label">KOSPI 집계 기준</span>
-          <div class="seg-group" role="group" aria-label="KOSPI 확정·선행 PER 집계 기준">
-            <button type="button" class="seg-btn" data-kr-fwd="top_cap" aria-pressed="true" title="삼성전자·SK하이닉스 포함 시총 상위 28개사 전체 (지주사 중복 제외·적자 반영)">시총상위 전체</button>
-            <button type="button" class="seg-btn" data-kr-fwd="ex_semi" aria-pressed="false" title="삼성전자·SK하이닉스·지주사를 제외한 비반도체 대형주 26개사 기준">반도체 제외</button>
-            <button type="button" class="seg-btn" data-kr-fwd="semi" aria-pressed="false" title="삼성전자 + SK하이닉스 2개 종목 시총가중 조화평균">삼전·하닉 2강</button>
+        <div class="valuation-control-bar" aria-label="밸류에이션 비교 기준 및 코스피 선행 PER 기준 선택">
+          <div class="vctrl-group">
+            <span class="vctrl-label">비교 기준</span>
+            <div class="seg-group" role="group" aria-label="밸류에이션 비교 기준선">
+              <button type="button" class="seg-btn" data-baseline="ewma_10y" aria-pressed="true" title="최근 연도에 더 큰 가중치를 둔 지수가중평균(EWMA) · 기본 기준">최근 가중</button>
+              <button type="button" class="seg-btn" data-baseline="median_5y" aria-pressed="false" title="최근 5개년(2021~2025) 말일 중앙값. 고물가·AI 이후 최근 체제 반영">5년 중앙값</button>
+              <button type="button" class="seg-btn" data-baseline="median_10y" aria-pressed="false" title="최근 10개년(2016~2025) 말일 중앙값. 이상치 왜곡 완화">10년 중앙값</button>
+              <button type="button" class="seg-btn" data-baseline="mean_10y" aria-pressed="false" title="과거 10개년 말일 단순 산술평균">10년 평균</button>
+            </div>
+          </div>
+
+          <div class="vctrl-group">
+            <span class="vctrl-label">KOSPI 집계 기준</span>
+            <div class="seg-group" role="group" aria-label="KOSPI 확정·선행 PER 집계 기준">
+              <button type="button" class="seg-btn" data-kr-fwd="top_cap" aria-pressed="true" title="삼성전자·SK하이닉스 포함 시총 상위 28개사 전체 (지주사 중복 제외·적자 반영)">시총상위 전체</button>
+              <button type="button" class="seg-btn" data-kr-fwd="ex_semi" aria-pressed="false" title="삼성전자·SK하이닉스·지주사를 제외한 비반도체 대형주 26개사 기준">반도체 제외</button>
+              <button type="button" class="seg-btn" data-kr-fwd="semi" aria-pressed="false" title="삼성전자 + SK하이닉스 2개 종목 시총가중 조화평균">삼전·하닉 2강</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <section id="index-grid" class="index-grid" aria-label="대상 6개 지수">
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
-      </section>
+        <section id="index-grid" class="index-grid" aria-label="대상 6개 지수">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </section>
+      </div>
 
       <!-- Main Analytical Workspace -->
       <section class="workspace-section" aria-label="핵심 차트 분석">
@@ -288,6 +305,7 @@
               <button id="tab-compare" type="button" class="view-btn" role="tab" data-chart-tab="compare" aria-controls="pane-compare" aria-selected="false">4사분면 매트릭스 &amp; 스코어카드</button>
               <button id="tab-sectors" type="button" class="view-btn" role="tab" data-chart-tab="sectors" aria-controls="pane-sectors" aria-selected="false">S&amp;P 500 섹터 분석</button>
               <button id="tab-dca" type="button" class="view-btn" role="tab" data-chart-tab="dca" aria-controls="pane-dca" aria-selected="false">적립식 백테스트</button>
+              <button id="tab-stocks" type="button" class="view-btn" role="tab" data-chart-tab="stocks" aria-controls="pane-stocks" aria-selected="false">개별주 검색</button>
             </div>
             <div class="chart-capture-actions" aria-label="차트 이미지 캡처">
               <button id="capture-copy-btn" type="button" class="btn compact capture-btn" title="현재 차트 이미지를 고해상도로 클립보드에 복사">
@@ -427,6 +445,18 @@
                 <button type="button" class="seg-btn" data-dca-trigger="valuation" aria-pressed="false">저평가만</button>
               </div>
               <button id="dca-krw-toggle" type="button" class="toggle-btn" aria-pressed="true" title="미국 지수에 당일 원/달러 환율을 반영한 원화 수익률 기준">원화 환산</button>
+            </div>
+
+            <div id="controls-stocks" class="control-cluster hidden">
+              <div class="seg-group" role="group" aria-label="개별주 조회 기간">
+                <button type="button" class="seg-btn" data-stock-range="1Y" aria-pressed="false">1Y</button>
+                <button type="button" class="seg-btn" data-stock-range="3Y" aria-pressed="false">3Y</button>
+                <button type="button" class="seg-btn" data-stock-range="5Y" aria-pressed="true">5Y</button>
+              </div>
+              <button id="stock-bench-toggle" type="button" class="toggle-btn" aria-pressed="false" title="소속 대표 지수(NDX/SPX/KOSPI/KOSDAQ)와 시작일 Base=100 기준 상대 수익률 비교">지수 대비 비교</button>
+              <button id="stock-target-toggle" type="button" class="toggle-btn" aria-pressed="true" title="증권사 컨센서스 평균 목표가 점선 표시">목표가 선</button>
+              <button id="stock-krw-toggle" type="button" class="toggle-btn" aria-pressed="false" title="미국 종목 주가·목표가에 당일 원/달러 환율(USDKRW) 적용">원화 환산</button>
+              <button id="stock-mdd-toggle" type="button" class="toggle-btn" aria-pressed="true" title="주가 아래에 고점 대비 낙폭(Underwater MDD) 차트 표시">MDD 보기</button>
             </div>
           </div>
         </div>
@@ -652,6 +682,83 @@
             </div>
           </div>
         </div>
+
+        <div id="pane-stocks" class="hidden" role="tabpanel" aria-labelledby="tab-stocks">
+          <div class="stock-search-bar-wrap">
+            <div class="stock-search-row">
+              <div class="stock-search-box">
+                <svg class="stock-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input
+                  id="stock-search-input"
+                  type="text"
+                  class="stock-search-input"
+                  placeholder="미국 티커(AAPL, NVDA, MSFT) 또는 한국 종목명·코드(삼성전자, 000660) 입력 후 Enter..."
+                  autocomplete="off"
+                />
+                <div id="stock-search-ac" class="stock-ac-dropdown hidden"></div>
+              </div>
+              <span id="stock-cache-pill" class="stock-source-pill tabular">
+                <span class="source-dot"></span>실시간 조회 · 메모리 캐시 15분 TTL (DB 미저장)
+              </span>
+            </div>
+            <div id="stock-recent-chips" class="stock-recent-row"></div>
+          </div>
+
+          <div id="stock-hero" class="stock-hero"></div>
+
+          <div class="chart-header" style="margin-top: 12px">
+            <h2 id="stock-chart-title"></h2>
+            <span id="stock-chart-sub" class="chart-caption"></span>
+          </div>
+          <div id="chart-stock-main" class="chart-canvas"></div>
+          <div id="stock-mdd-wrap" class="stock-mdd-wrap">
+            <div class="stock-mdd-head">
+              <strong>고점 대비 낙폭 (Underwater MDD)</strong>
+              <span id="stock-mdd-text" class="tabular"></span>
+            </div>
+            <div id="chart-stock-mdd" class="chart-mdd-sm"></div>
+          </div>
+
+          <div class="stock-split-grid">
+            <div class="stock-sub-card">
+              <div class="stock-sub-head">
+                <div>
+                  <h3>연도별 밸류에이션 추이 (최근 실적 + 현재)</h3>
+                  <p class="chart-caption" style="margin: 2px 0 0">연간 확정 재무제표·컨센서스(점선) 기준 PER · PBR</p>
+                </div>
+                <div class="seg-group" role="group" aria-label="개별주 연간 지표">
+                  <button type="button" class="seg-btn" data-stock-vmetric="per" aria-pressed="true">PER</button>
+                  <button type="button" class="seg-btn" data-stock-vmetric="pbr" aria-pressed="false">PBR</button>
+                </div>
+              </div>
+              <div id="chart-stock-annual" class="chart-stock-annual"></div>
+            </div>
+
+            <div class="stock-sub-card">
+              <div class="stock-sub-head">
+                <div>
+                  <h3>최근 연간 실적 요약</h3>
+                  <p class="chart-caption" style="margin: 2px 0 0">미국 Yahoo Finance / 한국 네이버 금융 실시간 조회</p>
+                </div>
+              </div>
+              <div class="stats-table-wrap">
+                <table class="stats-table">
+                  <thead>
+                    <tr>
+                      <th>연도</th>
+                      <th>매출</th>
+                      <th>영업이익</th>
+                      <th>EPS</th>
+                      <th>PER</th>
+                      <th>PBR</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stock-fin-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="sync-drawer" class="sync-drawer hidden" aria-label="배치 동기화 이력">
@@ -751,6 +858,29 @@
           </div>
         </div>
       </form>
+    </div>
+    <!-- Quick Stock Search Modal (Masthead 🔍 / '/' shortcut) -->
+    <div id="quick-stock-backdrop" class="mark-modal-backdrop hidden" aria-hidden="true"></div>
+    <div id="quick-stock-modal" class="quick-stock-modal hidden" role="dialog" aria-modal="true" aria-labelledby="quick-stock-title">
+      <div class="mark-modal-head">
+        <strong id="quick-stock-title">개별주 실시간 검색</strong>
+        <button id="quick-stock-close" type="button" class="pop-close-btn" aria-label="검색 창 닫기">×</button>
+      </div>
+      <div class="stock-search-box">
+        <svg class="stock-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input
+          id="quick-stock-input"
+          type="text"
+          class="stock-search-input"
+          placeholder="티커(NVDA, AAPL, MSFT) 또는 종목명·코드(삼성전자, 000660)..."
+          autocomplete="off"
+        />
+        <div id="quick-stock-ac" class="stock-ac-dropdown hidden"></div>
+      </div>
+      <div style="margin-top: 10px">
+        <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px">최근 · 빠른 검색</div>
+        <div id="quick-stock-recent" class="stock-recent-row"></div>
+      </div>
     </div>
   </body>
 </html>

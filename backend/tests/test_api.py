@@ -447,9 +447,11 @@ def test_v116_modular_frontend_assets_served():
         "/assets/js/charts/index.js",
         "/assets/js/charts/overlay.js",
         "/assets/js/charts/dca.js",
+        "/assets/js/charts/stocks.js",
         "/assets/js/state/store.js",
         "/assets/js/state/marks.js",
         "/assets/js/features/dca_view.js",
+        "/assets/js/features/stocks_view.js",
         "/assets/js/features/export.js",
         "/assets/css/tokens.css",
         "/assets/css/layout.css",
@@ -500,10 +502,10 @@ def test_v117_20y_annual_valuations_and_yield_gap():
     assert ds["actual_years"] == 14
     assert ds["annual"][0]["year"] == 2012
 
-    # Interactive stock search preview HTML is served
+    # Legacy preview HTML redirects cleanly to live stocks tab
     r_prev = client.get("/preview-stocks.html")
     assert r_prev.status_code == 200
-    assert "개별주 실시간 검색" in r_prev.text
+    assert "/?tab=stocks" in r_prev.text
 
 
 

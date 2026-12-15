@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import FRONTEND_DIST_DIR
 from .db import init_db
-from .routers import admin, changelog, dca, overview, sectors, series, sync, valuations
+from .routers import admin, changelog, dca, overview, sectors, series, stocks, sync, valuations
 from .services.cloud_ops import get_or_create_admin_token, restore_db_from_gcs_if_needed
 from .services.sync import ensure_annual_seeds_loaded
 
@@ -40,6 +40,7 @@ app.include_router(dca.router)
 app.include_router(overview.router)
 app.include_router(sectors.router)
 app.include_router(series.router)
+app.include_router(stocks.router)
 app.include_router(valuations.router)
 app.include_router(sync.router)
 

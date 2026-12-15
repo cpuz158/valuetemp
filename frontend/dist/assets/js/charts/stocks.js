@@ -1,0 +1,411 @@
+/* Individual stock price x macro/sentiment/benchmark chart, synced MDD, and annual PER/PBR bar chart */
+
+import { MACRO_DASHES } from "../core/constants.js";
+import { esc } from "../core/format.js";
+import { isDark, macroColor, palette } from "../core/theme.js";
+import { computeUnderwaterSeries } from "./mdd.js";
+import { ensure, formatXAxisDate, instances, isCompactViewport } from "./registry.js";
+
+function fmtStockPx(val, currency) {
+  if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
+  const n = Number(val);
+  if (currency === "KRW") return `${Math.round(n).toLocaleString("en-US")}원`;
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export function disposeStockCharts() {
+  ["stockMain", "stockMdd", "stockAnnual"].forEach((k) => {
+    if (instances[k] && !instances[k].isDisposed()) {
+      instances[k].dispose();
+    }
+    delete instances[k];
+  });
+}
+
+export function renderStockMainChart(elId, data, opts = {}) {
+  if (!data || !Array.isArray(data.dates) || !data.dates.length) return;
+  const chart = ensure("stockMain", elId, true);
+  if (!chart) return;
+  const p = palette();
+  const compact = isCompactViewport();
+  const dark = isDark();
+  const accentCol = dark ? "#4CD49A" : "#1E6B4B";
+  const benchCol = dark ? "#94A3B8" : "#64748B";
+  const targetCol = dark ? "#FBBF24" : "#B45309";
+
+  const useBench = Boolean(opts.benchmark && data.benchmark && Array.isArray(data.benchmark.stock_indexed));
+  const showTarget = Boolean(opts.showTarget && !useBench && data.target_price && data.target_price > 0);
+  const overlays = (data.overlays || []).filter(
+    (o) => o && o.has_data !== false && Array.isArray(o.values) && o.values.some((v) => v !== null && v !== undefined)
+  );
+
+  const series = [];
+  const yAxes = [];
+
+  if (useBench) {
+    const b = data.benchmark;
+    yAxes.push({
+      type: "value",
+      scale: true,
+      name: "Base=100",
+      nameGap: 10,
+      nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11 },
+      axisLabel: { color: p.textMuted, fontSize: compact ? 10 : 11 },
+      splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
+    });
+    series.push({
+      name: `${data.name} (${data.ticker})`,
+      type: "line",
+      progressive: 0,
+      showSymbol: false,
+      smooth: 0.1,
+      data: b.stock_indexed,
+      lineStyle: { color: accentCol, width: 2.0 },
+      itemStyle: { color: accentCol },
+      areaStyle: { color: accentCol, opacity: dark ? 0.12 : 0.08 },
+      markLine: {
+        symbol: "none",
+        silent: true,
+        lineStyle: { color: p.textMuted, type: "dotted", width: 1 },
+        label: { show: false },
+        data: [{ yAxis: 100 }]
+      }
+    });
+    series.push({
+      name: `${b.name} (${b.symbol})`,
+      type: "line",
+      progressive: 0,
+      showSymbol: false,
+      smooth: 0.1,
+      data: b.bench_indexed,
+      lineStyle: { color: benchCol, width: 1.5, type: [5, 4] },
+      itemStyle: { color: benchCol }
+    });
+  } else {
+    const validPrices = (data.prices || []).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
+    const maxPx = validPrices.length ? Math.max(...validPrices) : 0;
+    const yMax = showTarget ? Math.ceil(Math.max(maxPx, Number(data.target_price)) * 1.07) : undefined;
+    yAxes.push({
+      type: "value",
+      scale: true,
+      max: yMax,
+      name: data.currency || "USD",
+      nameGap: 10,
+      nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11 },
+      axisLabel: {
+        color: p.textMuted,
+        fontSize: compact ? 10 : 11,
+        formatter: (v) => (data.currency === "KRW" ? Number(v).toLocaleString("en-US") : v)
+      },
+      splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
+    });
+    series.push({
+      name: `${data.name} (${data.ticker})`,
+      type: "line",
+      progressive: 0,
+      showSymbol: false,
+      smooth: 0.1,
+      data: data.prices,
+      lineStyle: { color: accentCol, width: 2.0 },
+      itemStyle: { color: accentCol },
+      areaStyle: { color: accentCol, opacity: dark ? 0.12 : 0.08 },
+      markLine: showTarget
+        ? {
+            symbol: "none",
+            lineStyle: { color: targetCol, type: "dashed", width: 1.5 },
+            label: {
+              position: "insideEndTop",
+              color: targetCol,
+              fontSize: compact ? 10 : 11,
+              fontFamily: p.mono,
+              formatter: `목표가 ${fmtStockPx(data.target_price, data.currency)}`
+            },
+            data: [{ yAxis: Number(data.target_price) }]
+          }
+        : undefined
+    });
+  }
+
+  // Right-axis macro / sentiment overlay(s)
+  if (overlays.length === 1) {
+    const ov = overlays[0];
+    const col = macroColor(ov.key);
+    const dash = MACRO_DASHES[ov.key] || [5, 3];
+    const isVk = ov.key === "VKOSPI";
+    yAxes.push({
+      type: "value",
+      scale: ov.key !== "CNN_FG",
+      min: ov.key === "CNN_FG" ? 0 : undefined,
+      max: ov.key === "CNN_FG" ? 100 : undefined,
+      inverse: isVk,
+      name: compact ? "" : `${ov.name} (${ov.unit || ""})`,
+      nameGap: 10,
+      nameTextStyle: { color: col, fontSize: 11 },
+      axisLabel: { color: col, fontSize: compact ? 10 : 11 },
+      splitLine: { show: false }
+    });
+    series.push({
+      name: ov.name,
+      type: "line",
+      yAxisIndex: 1,
+      progressive: 0,
+      showSymbol: false,
+      step: ov.key === "FEDFUNDS" ? "end" : false,
+      data: ov.values,
+      lineStyle: { color: col, width: 1.4, type: dash === "solid" ? "solid" : dash },
+      itemStyle: { color: col }
+    });
+  } else if (overlays.length > 1) {
+    // Normalize multiple overlays onto 0..100 scale on right axis
+    yAxes.push({
+      type: "value",
+      min: 0,
+      max: 100,
+      name: compact ? "" : "중첩 지표 (상대위치)",
+      nameGap: 10,
+      nameTextStyle: { color: p.textMuted, fontSize: 10.5 },
+      axisLabel: { color: p.textMuted, fontSize: 10, formatter: "{value}%" },
+      splitLine: { show: false }
+    });
+    overlays.forEach((ov) => {
+      const col = macroColor(ov.key);
+      const dash = MACRO_DASHES[ov.key] || [5, 3];
+      const nums = ov.values.filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+      const lo = nums.length ? Math.min(...nums) : 0;
+      const hi = nums.length ? Math.max(...nums) : 1;
+      const span = hi - lo || 1;
+      const norm = ov.values.map((v) => (v !== null && v !== undefined ? Number((((Number(v) - lo) / span) * 100).toFixed(1)) : null));
+      series.push({
+        name: ov.name,
+        type: "line",
+        yAxisIndex: 1,
+        progressive: 0,
+        showSymbol: false,
+        step: ov.key === "FEDFUNDS" ? "end" : false,
+        data: norm,
+        lineStyle: { color: col, width: 1.35, type: dash === "solid" ? "solid" : dash },
+        itemStyle: { color: col }
+      });
+    });
+  }
+
+  chart.setOption(
+    {
+      animation: false,
+      backgroundColor: p.surface,
+      tooltip: {
+        trigger: "axis",
+        transitionDuration: 0,
+        confine: true,
+        backgroundColor: p.surface,
+        borderColor: p.border,
+        borderWidth: 1,
+        textStyle: { color: p.text, fontSize: compact ? 11 : 12, fontFamily: p.mono },
+        formatter: (params) => {
+          if (!params || !params.length) return "";
+          const idx = params[0].dataIndex;
+          const dt = data.dates[idx];
+          const lines = [`<strong>${esc(dt)}</strong>`];
+          if (useBench) {
+            const b = data.benchmark;
+            const sv = b.stock_indexed[idx];
+            const bv = b.bench_indexed[idx];
+            const sRet = sv !== null && sv !== undefined ? sv - 100 : null;
+            const bRet = bv !== null && bv !== undefined ? bv - 100 : null;
+            lines.push(
+              `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${accentCol}"></span>${esc(data.ticker)}: <strong>${sv !== null ? sv.toFixed(1) : "—"}</strong> (${sRet !== null ? `${sRet >= 0 ? "+" : ""}${sRet.toFixed(1)}%` : "—"})`
+            );
+            lines.push(
+              `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${benchCol}"></span>${esc(b.symbol)}: <strong>${bv !== null ? bv.toFixed(1) : "—"}</strong> (${bRet !== null ? `${bRet >= 0 ? "+" : ""}${bRet.toFixed(1)}%` : "—"})`
+            );
+          } else {
+            const px = data.prices[idx];
+            let extra = "";
+            if (data.currency_mode === "KRW" && data.native_prices && data.fx_values && data.fx_values[idx]) {
+              extra = ` <span style="color:${p.textMuted}">($${Number(data.native_prices[idx]).toFixed(2)} × ${Math.round(data.fx_values[idx]).toLocaleString("en-US")})</span>`;
+            }
+            lines.push(
+              `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${accentCol}"></span>${esc(data.name)}: <strong>${fmtStockPx(px, data.currency)}</strong>${extra}`
+            );
+          }
+          overlays.forEach((ov) => {
+            const v = ov.values[idx];
+            const col = macroColor(ov.key);
+            if (v !== null && v !== undefined) {
+              lines.push(
+                `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${col}"></span>${esc(ov.name)}: <strong>${Number(v).toFixed(ov.key === "USDKRW" ? 1 : 2)} ${esc(ov.unit || "")}</strong>`
+              );
+            }
+          });
+          return lines.join("<br/>");
+        }
+      },
+      legend: {
+        type: "scroll",
+        top: 0,
+        left: "center",
+        textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 12 }
+      },
+      grid: compact
+        ? { left: 52, right: overlays.length ? 46 : 14, top: 42, bottom: 30 }
+        : { left: 68, right: overlays.length ? 68 : 24, top: 44, bottom: 32 },
+      xAxis: {
+        type: "category",
+        data: data.dates,
+        axisLine: { lineStyle: { color: p.grid } },
+        axisLabel: {
+          color: p.textMuted,
+          fontSize: compact ? 10 : 11,
+          hideOverlap: true,
+          formatter: (v) => formatXAxisDate(v, data.range, false)
+        }
+      },
+      yAxis: yAxes,
+      series
+    },
+    true
+  );
+  chart.resize();
+}
+
+export function renderStockMddChart(elId, data) {
+  if (!data || !Array.isArray(data.dates) || !data.dates.length) return null;
+  const chart = ensure("stockMdd", elId, true);
+  if (!chart) return null;
+  const p = palette();
+  const compact = isCompactViewport();
+  const ddCol = isDark() ? "#F87161" : "#C43B2B";
+  const uw = computeUnderwaterSeries(data.dates, data.prices, 0, data.dates.length - 1);
+
+  chart.setOption(
+    {
+      animation: false,
+      backgroundColor: p.surface,
+      tooltip: {
+        trigger: "axis",
+        transitionDuration: 0,
+        confine: true,
+        backgroundColor: p.surface,
+        borderColor: p.border,
+        borderWidth: 1,
+        textStyle: { color: p.text, fontSize: compact ? 10.5 : 11.5, fontFamily: p.mono },
+        formatter: (params) => {
+          if (!params || !params.length) return "";
+          const i = params[0].dataIndex;
+          const dd = uw.series[i];
+          return `<strong>${esc(data.dates[i])}</strong><br/>고점 대비 낙폭: <strong style="color:${ddCol}">${dd !== null ? `${dd.toFixed(1)}%` : "—"}</strong>`;
+        }
+      },
+      grid: compact
+        ? { left: 52, right: 14, top: 14, bottom: 24 }
+        : { left: 68, right: 24, top: 14, bottom: 24 },
+      xAxis: {
+        type: "category",
+        data: data.dates,
+        axisLine: { lineStyle: { color: p.grid } },
+        axisLabel: {
+          color: p.textMuted,
+          fontSize: compact ? 9.5 : 10.5,
+          hideOverlap: true,
+          formatter: (v) => formatXAxisDate(v, data.range, false)
+        }
+      },
+      yAxis: {
+        type: "value",
+        max: 0,
+        axisLabel: { color: p.textMuted, fontSize: compact ? 9.5 : 10.5, formatter: "{value}%" },
+        splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
+      },
+      series: [
+        {
+          name: "MDD",
+          type: "line",
+          progressive: 0,
+          showSymbol: false,
+          data: uw.series,
+          lineStyle: { color: ddCol, width: 1.4 },
+          itemStyle: { color: ddCol },
+          areaStyle: { color: ddCol, opacity: isDark() ? 0.2 : 0.14 }
+        }
+      ]
+    },
+    true
+  );
+  chart.resize();
+  return uw;
+}
+
+export function renderStockAnnualChart(elId, data, metric = "per") {
+  const rows = (data && Array.isArray(data.annual)) ? data.annual : [];
+  if (!rows.length) return;
+  const chart = ensure("stockAnnual", elId, true);
+  if (!chart) return;
+  const p = palette();
+  const compact = isCompactViewport();
+  const accentCol = isDark() ? "#4CD49A" : "#1E6B4B";
+  const isPer = metric === "per";
+
+  const labels = rows.map((r) => r.label);
+  const bars = rows.map((r) => ({
+    value: isPer ? r.per : r.pbr,
+    itemStyle: {
+      color: r.is_live ? accentCol : r.is_estimate ? p.grid : p.bar,
+      borderColor: r.is_estimate ? p.avg5 : "transparent",
+      borderWidth: r.is_estimate ? 1.5 : 0,
+      borderType: r.is_estimate ? "dashed" : "solid",
+      borderRadius: [4, 4, 0, 0]
+    }
+  }));
+
+  chart.setOption(
+    {
+      animation: false,
+      backgroundColor: p.surface,
+      tooltip: {
+        trigger: "axis",
+        confine: true,
+        backgroundColor: p.surface,
+        borderColor: p.border,
+        borderWidth: 1,
+        textStyle: { color: p.text, fontSize: compact ? 11 : 12, fontFamily: p.mono },
+        formatter: (params) => {
+          if (!params || !params.length) return "";
+          const i = params[0].dataIndex;
+          const r = rows[i];
+          const val = isPer ? r.per : r.pbr;
+          return `<strong>${esc(r.label)}</strong><br/>${isPer ? "PER" : "PBR"}: <strong>${val !== null && val !== undefined ? `${val.toFixed(2)}x` : "적자/미집계"}</strong><br/>매출 ${esc(r.revenue_text)} · EPS ${esc(r.eps_text)}`;
+        }
+      },
+      grid: { left: 48, right: 16, top: 20, bottom: 28 },
+      xAxis: {
+        type: "category",
+        data: labels,
+        axisLine: { lineStyle: { color: p.grid } },
+        axisLabel: { color: p.textMuted, fontSize: compact ? 10.5 : 11.5 }
+      },
+      yAxis: {
+        type: "value",
+        axisLabel: { color: p.textMuted, fontSize: compact ? 10 : 11, formatter: "{value}x" },
+        splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
+      },
+      series: [
+        {
+          name: isPer ? "PER" : "PBR",
+          type: "bar",
+          barMaxWidth: 42,
+          data: bars,
+          label: {
+            show: true,
+            position: "top",
+            color: p.textMuted,
+            fontSize: 10.5,
+            fontFamily: p.mono,
+            formatter: (param) => (param.value !== null && param.value !== undefined ? `${Number(param.value).toFixed(1)}x` : "")
+          }
+        }
+      ]
+    },
+    true
+  );
+  chart.resize();
+}

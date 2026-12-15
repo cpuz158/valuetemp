@@ -81,6 +81,23 @@ function resolveTargetsForTab(tabName) {
       fileSlug: "dca"
     };
   }
+
+  if (tabName === "stocks") {
+    const main = getInstance("stockMain");
+    if (!main) return null;
+    const mddWrap = document.getElementById("stock-mdd-wrap");
+    const mdd = mddWrap && !mddWrap.classList.contains("hidden") ? getInstance("stockMdd") : null;
+    const title = (document.getElementById("stock-chart-title")?.textContent || "개별주 분석").trim();
+    const sub = (document.getElementById("stock-chart-sub")?.textContent || "").trim();
+    const mddSub = mdd ? (document.getElementById("stock-mdd-text")?.textContent || "").trim() : "";
+    return {
+      charts: mdd ? [main, mdd] : [main],
+      layout: "stack",
+      title,
+      subtitle: mddSub ? `${sub}  |  ${mddSub}` : sub,
+      fileSlug: "stock"
+    };
+  }
   return null;
 }
 

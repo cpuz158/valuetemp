@@ -8,6 +8,12 @@ import { renderOverlay } from "./overlay.js";
 import { getInstance, resizeAll } from "./registry.js";
 import { highlightSector, renderSectorRotation, renderSectorSparkline, renderSectorValuation } from "./sector.js";
 import {
+  disposeStockCharts,
+  renderStockAnnualChart,
+  renderStockMainChart,
+  renderStockMddChart
+} from "./stocks.js";
+import {
   renderDiscountDumbbell,
   renderMatrix,
   renderValuationsMulti,
@@ -34,6 +40,10 @@ export const Charts = {
   renderSectorRotation,
   highlightSector,
   renderSectorSparkline,
+  renderStockMainChart,
+  renderStockMddChart,
+  renderStockAnnualChart,
+  disposeStockCharts,
   resizeAll
 };
 
@@ -57,5 +67,9 @@ export {
   renderSectorRotation,
   highlightSector,
   renderSectorSparkline,
+  renderStockMainChart,
+  renderStockMddChart,
+  renderStockAnnualChart,
+  disposeStockCharts,
   resizeAll
 };

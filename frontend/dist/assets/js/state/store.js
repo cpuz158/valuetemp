@@ -81,6 +81,15 @@ export const state = {
   dcaTrigger: "either",
   dcaKrw: true,
   dcaData: null,
+  stockTicker: "NVDA",
+  stockRange: "5Y",
+  stockBenchmark: false,
+  stockShowTarget: true,
+  stockKrw: false,
+  stockShowMdd: true,
+  stockValMetric: "per",
+  stockData: null,
+  indexExpandedInStocks: false,
   watchRules: loadWatchRules(),
   watchPanelOpen: false,
   chartMarks: [],
@@ -247,6 +256,8 @@ export function hydrateStateFromUrl() {
   if (rg && VALID_RANGES.has(rg.toUpperCase())) state.range = rg.toUpperCase();
   const tab = params.get("tab");
   if (tab && VALID_TABS.has(tab)) state.chartTab = tab;
+  const tk = params.get("ticker");
+  if (tk && /^[A-Za-z0-9.\-^]{1,12}$/.test(tk.trim())) state.stockTicker = tk.trim().toUpperCase();
   const metric = params.get("metric");
   if (metric && VALID_VAL_METRICS.has(metric)) {
     state.valMetric = metric;
@@ -296,6 +307,7 @@ export function buildStateUrl(includeExplicitDefaults = false) {
   if (includeExplicitDefaults || ovStr !== defOvStr) params.set("overlay", ovStr);
   if (state.range !== "5Y") params.set("range", state.range);
   if (state.chartTab !== "overlay") params.set("tab", state.chartTab);
+  if (state.chartTab === "stocks" && state.stockTicker) params.set("ticker", state.stockTicker);
   if (state.valMetric !== "per") params.set("metric", state.valMetric);
   if (state.valYears !== 20) params.set("vy", String(state.valYears));
   if (state.matrixMetric !== "per" || (state.valMetric !== "per" && state.matrixMetric === "per")) {

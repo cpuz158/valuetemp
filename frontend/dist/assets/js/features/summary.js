@@ -121,7 +121,7 @@ export function renderSentimentStrip() {
   const vk = ov.sentiment.VKOSPI;
   const hits = evaluateWatchHits();
 
-  const isOverlayTab = state.chartTab === "overlay";
+  const isOverlayTab = state.chartTab === "overlay" || state.chartTab === "stocks";
   const primInst = ov.indices.find((i) => i.symbol === primarySymbol());
   const fgActive =
     isOverlayTab &&
@@ -201,7 +201,7 @@ export function renderMacroStrip() {
   const activeMacroKeys = state.overlayKeys.filter((k) => k !== "sentiment" && k !== "CNN_FG" && k !== "VKOSPI");
   grid.innerHTML = stripMacros
     .map((m) => {
-      const active = state.chartTab === "overlay" && state.overlayKeys.includes(m.key);
+      const active = (state.chartTab === "overlay" || state.chartTab === "stocks") && state.overlayKeys.includes(m.key);
       const dec = m.key === "USDKRW" ? 1 : 2;
       const deltaVal = m.change_1d;
       const isUp = deltaVal !== null && deltaVal >= 0;
@@ -266,8 +266,9 @@ export function renderMacroStrip() {
     new Set(state.overlayKeys.map((k) => (k === "sentiment" ? primSentKey : k)))
   );
   const SENT_NAMES = { CNN_FG: "CNN F&G", VKOSPI: "VKOSPI" };
+  const supportsOverlayStrip = state.chartTab === "overlay" || state.chartTab === "stocks";
   if (mHint) {
-    if (state.chartTab === "overlay" && resolvedOverlayKeys.length > 0) {
+    if (supportsOverlayStrip && resolvedOverlayKeys.length > 0) {
       const names = resolvedOverlayKeys
         .map((k) => {
           if (SENT_NAMES[k]) return SENT_NAMES[k];
@@ -281,7 +282,7 @@ export function renderMacroStrip() {
     }
   }
   if (mReset) {
-    mReset.classList.toggle("hidden", !(state.chartTab === "overlay" && state.overlayKeys.length > 0));
+    mReset.classList.toggle("hidden", !(supportsOverlayStrip && state.overlayKeys.length > 0));
   }
 }
 
@@ -375,7 +376,34 @@ export function renderIndexGrid() {
     countBadge.textContent =
       state.chartTab === "sectors"
         ? "섹터 분석 보는 중 · 대표 지수 클릭 시 중첩 차트로 이동"
-        : `${state.selectedSymbols.length}개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교`;
+        : state.chartTab === "stocks"
+          ? "개별주 분석 중 · 대표 지수 클릭 시 지수 중첩 차트로 복귀"
+          : `${state.selectedSymbols.length}개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교`;
+  }
+  updateIndexCollapseBar();
+}
+
+export function updateIndexCollapseBar() {
+  const bar = document.getElementById("index-collapsed-bar");
+  const body = document.getElementById("index-collapsible-body");
+  const summaryEl = document.getElementById("index-collapsed-summary");
+  if (!bar || !body) return;
+
+  const shouldCollapse = state.chartTab === "stocks" && !state.indexExpandedInStocks;
+  bar.classList.toggle("hidden", !shouldCollapse);
+  body.classList.toggle("hidden", shouldCollapse);
+
+  if (summaryEl && state.overview && Array.isArray(state.overview.indices)) {
+    const picks = ["SPX", "NDX", "KOSPI", "KOSDAQ"]
+      .map((sym) => state.overview.indices.find((x) => x.symbol === sym))
+      .filter(Boolean)
+      .map((idx) => {
+        const px = fmtNum(idx.latest_close, idx.market === "KR" ? 0 : 1);
+        const chg = fmtSigned(idx.change_1d_pct, "%", 1);
+        return `<span><strong>${esc(idx.symbol)}</strong> ${px} <span class="tabular" style="opacity:0.8">(${chg})</span></span>`;
+      })
+      .join(`<span class="collapsed-sep">·</span>`);
+    summaryEl.innerHTML = picks;
   }
 }
 
