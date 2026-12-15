@@ -100,6 +100,7 @@ export const state = {
   stockValMetric: "per",
   stockData: null,
   indexExpandedInStocks: false,
+  stripsCollapsed: safeGetStorage("valuetemp_strips_collapsed") === "1",
   watchRules: loadWatchRules(),
   watchPanelOpen: false,
   chartMarks: [],

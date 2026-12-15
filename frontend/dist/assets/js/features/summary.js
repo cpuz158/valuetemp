@@ -17,7 +17,7 @@ import {
 import { hideMacroPopover, showIndexPopover, showMacroPopover } from "./modals.js";
 
 export function renderPaletteMenu() {
-  const pop = document.getElementById("palette-menu-popover");
+  const mount = document.getElementById("palette-presets-mount") || document.getElementById("palette-menu-popover");
   const curName = document.getElementById("palette-active-name");
   const curSwatch = document.getElementById("palette-active-swatch");
   const meta = getPaletteMeta(state.palette);
@@ -30,8 +30,8 @@ export function renderPaletteMenu() {
     curSwatch.style.boxShadow = `0 0 0 2px ${sw[0]}`;
   }
 
-  if (!pop) return;
-  pop.innerHTML = `
+  if (!mount) return;
+  mount.innerHTML = `
     <div class="palette-menu-head">
       <strong>색상 테마 프리셋</strong>
       <span class="palette-mode-pill">${state.theme === "dark" ? "다크" : "라이트"} 모드 적용 중</span>
@@ -239,9 +239,11 @@ export function renderMacroStrip() {
   const fedObj = ov.macro.find((m) => m.key === "FEDFUNDS");
   const fedBtn = document.getElementById("toggle-fedfunds");
   if (fedBtn) {
+    const fedActive = (state.chartTab === "overlay" || state.chartTab === "stocks") && state.overlayKeys.includes("FEDFUNDS");
+    fedBtn.setAttribute("aria-pressed", String(fedActive));
     fedBtn.textContent =
       fedObj && fedObj.latest_value !== null
-        ? `미국 기준금리 ${fedObj.latest_value.toFixed(2)}%`
+        ? `기준금리 ${fedObj.latest_value.toFixed(2)}%`
         : "미국 기준금리";
   }
 
@@ -423,10 +425,10 @@ export function renderIndexGrid() {
   if (countBadge) {
     countBadge.textContent =
       state.chartTab === "sectors"
-        ? "섹터 분석 보는 중 · 대표 지수 클릭 시 중첩 차트로 이동"
+        ? "섹터 보는 중 · 지수 클릭 시 차트 복귀"
         : state.chartTab === "stocks"
-          ? "개별주 분석 중 · 대표 지수 클릭 시 지수 중첩 차트로 복귀"
-          : `${state.selectedSymbols.length}개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교`;
+          ? "개별주 보는 중 · 지수 클릭 시 차트 복귀"
+          : `${state.selectedSymbols.length}개 선택`;
   }
   updateIndexCollapseBar();
 }

@@ -1153,16 +1153,132 @@
   color: var(--text-muted);
 }
 
+/* v1.21 UI/UX Consolidation: Display Settings, Inline Select Pills, Chart Options Popover */
+.display-settings-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.display-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.display-setting-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.inline-select-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.inline-select-pill > span {
+  font-weight: 600;
+}
+
+.inline-select-pill select {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 2px;
+  cursor: pointer;
+}
+
+.inline-select-pill:focus-within {
+  border-color: var(--accent);
+}
+
+.index-inline-ctrls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.compact-pill {
+  padding: 3px 9px;
+  font-size: 11px;
+}
+
+.chart-opts-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.chart-opts-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-opts-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.chart-opts-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-dropdown, 200);
+  min-width: 280px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chart-opts-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 @media (max-width: 520px) {
-  .palette-menu-popover {
+  .palette-menu-popover,
+  .chart-opts-popover {
     position: fixed;
     top: auto;
     bottom: 0;
     left: 0;
     right: 0;
+    z-index: var(--z-modal, 1000);
     width: 100%;
+    max-height: 82vh;
+    overflow-y: auto;
     border-radius: 14px 14px 0 0;
     border-bottom: none;
     padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .inline-select-pill {
+    max-width: 100%;
   }
 }

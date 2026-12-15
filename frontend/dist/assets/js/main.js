@@ -74,6 +74,10 @@ import {
 function renderToolbarState() {
   const bInfo = baselineInfo();
 
+  const baseSel = document.getElementById("baseline-select");
+  if (baseSel) baseSel.value = state.baseline;
+  const krFwdSel = document.getElementById("kr-fwd-select");
+  if (krFwdSel) krFwdSel.value = state.krFwdMode;
   document.querySelectorAll("[data-baseline]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.baseline === state.baseline));
   });
@@ -83,6 +87,14 @@ function renderToolbarState() {
   document.querySelectorAll("[data-chart-type]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.chartType === state.chartType));
   });
+
+  const stripsBody = document.getElementById("market-strips-body");
+  const stripsBtn = document.getElementById("toggle-strips-btn");
+  if (stripsBody) stripsBody.classList.toggle("hidden", state.stripsCollapsed);
+  if (stripsBtn) {
+    stripsBtn.setAttribute("aria-expanded", String(!state.stripsCollapsed));
+    stripsBtn.textContent = state.stripsCollapsed ? "심리·매크로 펼치기 ▾" : "심리·매크로 접기 ▴";
+  }
 
   document.querySelectorAll("[data-chart-tab]").forEach((btn) => {
     btn.setAttribute("aria-selected", String(btn.dataset.chartTab === state.chartTab));
@@ -154,10 +166,10 @@ function renderToolbarState() {
   if (countBadge) {
     countBadge.textContent =
       state.chartTab === "sectors"
-        ? "섹터 분석 보는 중 · 대표 지수 클릭 시 중첩 차트로 이동"
+        ? "섹터 보는 중 · 지수 클릭 시 차트 복귀"
         : state.chartTab === "stocks"
-          ? "개별주 실시간 검색 보는 중 · 대표 지수 클릭 시 중첩 차트로 이동"
-          : `${state.selectedSymbols.length}개 선택됨 · 클릭해 여러 지수를 다른 색으로 중첩 비교`;
+          ? "개별주 보는 중 · 지수 클릭 시 차트 복귀"
+          : `${state.selectedSymbols.length}개 선택`;
   }
 
   document.querySelectorAll("[data-range]").forEach((btn) => {
@@ -198,7 +210,18 @@ function renderToolbarState() {
   document.querySelectorAll("[data-fair-metric]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.fairMetric === state.fairMetric));
   });
-  document.getElementById("toggle-log").setAttribute("aria-pressed", String(state.logScale));
+  const fedBtn = document.getElementById("toggle-fedfunds");
+  if (fedBtn) {
+    const fedActive = (state.chartTab === "overlay" || state.chartTab === "stocks") && state.overlayKeys.includes("FEDFUNDS");
+    fedBtn.setAttribute("aria-pressed", String(fedActive));
+  }
+  const logBtn = document.getElementById("toggle-log");
+  if (logBtn) logBtn.setAttribute("aria-pressed", String(state.logScale));
+  const optsDot = document.getElementById("chart-opts-badge");
+  if (optsDot) {
+    const hasCustomOpts = state.chartType !== "line" || state.logScale || !state.showBands;
+    optsDot.classList.toggle("hidden", !hasCustomOpts);
+  }
 
   const loadedOverlays =
     state.chartTab === "overlay" && state.overlayData && Array.isArray(state.overlayData.overlays)
@@ -246,7 +269,7 @@ function renderToolbarState() {
     btn.setAttribute("aria-pressed", String(Number(btn.dataset.valYears) === state.valYears));
   });
   const valTabBtn = document.getElementById("tab-valuations");
-  if (valTabBtn) valTabBtn.textContent = `연말 ${state.valYears}년 밸류·일드갭`;
+  if (valTabBtn) valTabBtn.textContent = `${state.valYears}년 밸류`;
 
   document.getElementById("matrix-per-btn").setAttribute("aria-pressed", String(state.matrixMetric === "per"));
   document.getElementById("matrix-pbr-btn").setAttribute("aria-pressed", String(state.matrixMetric === "pbr"));
@@ -418,16 +441,30 @@ function bindEvents() {
     rerenderThemeSensitive();
   });
 
-  // IDE Color Theme Preset Picker
+  // IDE Color Theme, Display Settings, Tools & Chart Options Popovers
   const palBtn = document.getElementById("palette-menu-btn");
   const palPop = document.getElementById("palette-menu-popover");
+  const toolsBtn = document.getElementById("tools-menu-btn");
+  const toolsPop = document.getElementById("tools-menu-popover");
+  const chartOptsBtn = document.getElementById("chart-opts-btn");
+  const chartOptsPop = document.getElementById("chart-opts-popover");
   const closePaletteMenu = () => {
     if (palPop) palPop.classList.add("hidden");
     if (palBtn) palBtn.setAttribute("aria-expanded", "false");
   };
+  const closeToolsMenu = () => {
+    if (toolsPop) toolsPop.classList.add("hidden");
+    if (toolsBtn) toolsBtn.setAttribute("aria-expanded", "false");
+  };
+  const closeChartOptsMenu = () => {
+    if (chartOptsPop) chartOptsPop.classList.add("hidden");
+    if (chartOptsBtn) chartOptsBtn.setAttribute("aria-expanded", "false");
+  };
   if (palBtn && palPop) {
     palBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeToolsMenu();
+      closeChartOptsMenu();
       const willOpen = palPop.classList.contains("hidden");
       palPop.classList.toggle("hidden", !willOpen);
       palBtn.setAttribute("aria-expanded", String(willOpen));
@@ -444,6 +481,37 @@ function bindEvents() {
       if (!palPop.classList.contains("hidden") && !palPop.contains(e.target) && !palBtn.contains(e.target)) {
         closePaletteMenu();
       }
+    });
+  }
+  if (chartOptsBtn && chartOptsPop) {
+    chartOptsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeToolsMenu();
+      closePaletteMenu();
+      const willOpen = chartOptsPop.classList.contains("hidden");
+      chartOptsPop.classList.toggle("hidden", !willOpen);
+      chartOptsBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!chartOptsPop.classList.contains("hidden") && !chartOptsPop.contains(e.target) && !chartOptsBtn.contains(e.target)) {
+        closeChartOptsMenu();
+      }
+    });
+  }
+
+  const toggleStripsBtn = document.getElementById("toggle-strips-btn");
+  if (toggleStripsBtn) {
+    toggleStripsBtn.addEventListener("click", () => {
+      state.stripsCollapsed = !state.stripsCollapsed;
+      try { localStorage.setItem("valuetemp_strips_collapsed", state.stripsCollapsed ? "1" : "0"); } catch (_e) {}
+      renderToolbarState();
+    });
+  }
+
+  const fedToggleBtn = document.getElementById("toggle-fedfunds");
+  if (fedToggleBtn) {
+    fedToggleBtn.addEventListener("click", async () => {
+      await toggleOverlayKey("FEDFUNDS");
     });
   }
 
@@ -465,37 +533,47 @@ function bindEvents() {
     if (state.chartTab === "stocks" && state.stockData) renderStockSection();
   });
 
-  // Baseline selector
+  // Baseline selector (inline select + legacy button compatibility)
+  const applyBaselineChange = async (nextBase) => {
+    state.baseline = nextBase;
+    try { localStorage.setItem("valuetemp_baseline_v2", state.baseline); } catch (_e) {}
+    syncWatchInputs();
+    renderDailyBrief();
+    renderSentimentStrip();
+    renderIndexGrid();
+    renderToolbarState();
+    if (state.chartTab === "valuations") {
+      renderValuationSection();
+    } else if (state.chartTab === "compare" || state.chartTab === "dca") {
+      await loadAndRenderActiveTab();
+    } else if (state.chartTab === "overlay") {
+      renderOverlaySection();
+    }
+  };
+  const baseSelEl = document.getElementById("baseline-select");
+  if (baseSelEl) {
+    baseSelEl.addEventListener("change", () => applyBaselineChange(baseSelEl.value));
+  }
   document.querySelectorAll("[data-baseline]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      state.baseline = btn.dataset.baseline;
-      try { localStorage.setItem("valuetemp_baseline_v2", state.baseline); } catch (_e) {}
-      syncWatchInputs();
-      renderDailyBrief();
-      renderSentimentStrip();
-      renderIndexGrid();
-      renderToolbarState();
-      if (state.chartTab === "valuations") {
-        renderValuationSection();
-      } else if (state.chartTab === "compare" || state.chartTab === "dca") {
-        await loadAndRenderActiveTab();
-      } else if (state.chartTab === "overlay") {
-        renderOverlaySection();
-      }
-    });
+    btn.addEventListener("click", () => applyBaselineChange(btn.dataset.baseline));
   });
 
   // KR Forward PER mode selector (top_cap | ex_semi | semi)
+  const applyKrFwdChange = (nextMode) => {
+    state.krFwdMode = nextMode;
+    try { localStorage.setItem("valuetemp_kr_fwd", state.krFwdMode); } catch (_e) {}
+    renderIndexGrid();
+    renderToolbarState();
+    if (state.chartTab === "valuations") renderValuationSection();
+    else if (state.chartTab === "compare") renderCompareSection();
+    else if (state.chartTab === "overlay") renderOverlaySection();
+  };
+  const krFwdSelEl = document.getElementById("kr-fwd-select");
+  if (krFwdSelEl) {
+    krFwdSelEl.addEventListener("change", () => applyKrFwdChange(krFwdSelEl.value));
+  }
   document.querySelectorAll("[data-kr-fwd]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.krFwdMode = btn.dataset.krFwd;
-      localStorage.setItem("valuetemp_kr_fwd", state.krFwdMode);
-      renderIndexGrid();
-      renderToolbarState();
-      if (state.chartTab === "valuations") renderValuationSection();
-      else if (state.chartTab === "compare") renderCompareSection();
-      else if (state.chartTab === "overlay") renderOverlaySection();
-    });
+    btn.addEventListener("click", () => applyKrFwdChange(btn.dataset.krFwd));
   });
 
   // Fair-value PER / PBR basis selector
@@ -507,13 +585,6 @@ function bindEvents() {
       renderOverlaySection();
     });
   });
-
-  const toolsBtn = document.getElementById("tools-menu-btn");
-  const toolsPop = document.getElementById("tools-menu-popover");
-  const closeToolsMenu = () => {
-    if (toolsPop) toolsPop.classList.add("hidden");
-    if (toolsBtn) toolsBtn.setAttribute("aria-expanded", "false");
-  };
 
   const fairGuideBtn = document.getElementById("fair-guide-btn");
   if (fairGuideBtn) {
@@ -848,27 +919,31 @@ function bindEvents() {
     });
   });
 
-  document.getElementById("overlay-select").addEventListener("change", async (e) => {
-    const val = e.target.value;
-    if (val === "__multi__") return;
-    if (val === "none") {
-      state.overlayKeys = [];
-      state.overlayKey = "none";
-    } else {
-      state.overlayKeys = [val];
-      state.overlayKey = val;
-    }
-    renderSentimentStrip();
-    renderMacroStrip();
-    renderToolbarState();
-    await loadAndRenderActiveTab();
-  });
+  const ovSelEl = document.getElementById("overlay-select");
+  if (ovSelEl) {
+    ovSelEl.addEventListener("change", async (e) => {
+      const val = e.target.value;
+      if (val === "__multi__") return;
+      if (val === "none") {
+        state.overlayKeys = [];
+        state.overlayKey = "none";
+      } else {
+        state.overlayKeys = [val];
+        state.overlayKey = val;
+      }
+      renderSentimentStrip();
+      renderMacroStrip();
+      renderToolbarState();
+      await loadAndRenderActiveTab();
+    });
+  }
 
   // Tools dropdown menu (consolidated utility controls)
   if (toolsBtn && toolsPop) {
     toolsBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closePaletteMenu();
+      closeChartOptsMenu();
       const willOpen = toolsPop.classList.contains("hidden");
       toolsPop.classList.toggle("hidden", !willOpen);
       toolsBtn.setAttribute("aria-expanded", String(willOpen));
@@ -1168,6 +1243,10 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (chartOptsPop && !chartOptsPop.classList.contains("hidden")) {
+        closeChartOptsMenu();
+        return;
+      }
       if (toolsPop && !toolsPop.classList.contains("hidden")) {
         closeToolsMenu();
         return;
