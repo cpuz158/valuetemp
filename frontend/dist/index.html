@@ -33,10 +33,10 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261215h" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215i" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261215h" defer></script>
-    <script src="/assets/app.js?v=20261215h" defer></script>
+    <script src="/assets/charts.js?v=20261215i" defer></script>
+    <script src="/assets/app.js?v=20261215i" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -110,6 +110,7 @@
             <span id="watch-hit-count">관심 기준</span>
           </button>
           <button id="copy-link-btn" type="button" class="btn compact" title="현재 선택 상태를 URL로 복사">링크 복사</button>
+          <button id="reset-user-data-btn" type="button" class="btn compact mark-delete-btn" title="이 브라우저에 저장된 내 타점·관심 기준·화면 설정을 모두 초기화">내 데이터 초기화</button>
         </div>
       </section>
 
@@ -431,6 +432,7 @@
                 <button id="marks-scope-btn" type="button" class="btn compact" aria-pressed="false" title="현재 선택 지수만 보기 / 전체 6개 지수 보기">전체 지수 보기</button>
                 <button id="marks-export-btn" type="button" class="btn compact" title="타점 메모를 JSON 파일로 백업">JSON 백업</button>
                 <button id="marks-import-btn" type="button" class="btn compact" title="백업한 JSON 파일에서 타점 메모 불러오기">복원</button>
+                <button id="marks-clear-btn" type="button" class="btn compact mark-delete-btn" title="저장된 내 타점과 메모를 모두 초기화">타점 초기화</button>
                 <input id="marks-import-input" type="file" accept="application/json,.json" class="hidden" />
               </div>
             </div>

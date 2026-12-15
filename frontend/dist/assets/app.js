@@ -3958,6 +3958,50 @@
     const marksExportBtn = document.getElementById("marks-export-btn");
     if (marksExportBtn) marksExportBtn.addEventListener("click", exportMarksJson);
 
+    const marksClearBtn = document.getElementById("marks-clear-btn");
+    if (marksClearBtn) {
+      marksClearBtn.addEventListener("click", () => {
+        const total = state.chartMarks.length;
+        if (!total) {
+          flashMarkClickHint("초기화할 저장 타점이 없습니다");
+          return;
+        }
+        const ok = window.confirm(
+          `저장된 내 타점·메모 ${total}건을 모두 삭제할까요?\n(필요하면 먼저 'JSON 백업'으로 저장해 두세요.)`
+        );
+        if (!ok) return;
+        state.chartMarks = [];
+        try { localStorage.removeItem(CHART_MARKS_KEY); } catch (_e) {}
+        renderMarksPanel();
+        if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection({ preserveZoom: true });
+        flashMarkClickHint(`내 타점 ${total}건 초기화 완료`);
+      });
+    }
+
+    const resetUserDataBtn = document.getElementById("reset-user-data-btn");
+    if (resetUserDataBtn) {
+      resetUserDataBtn.addEventListener("click", () => {
+        const markCnt = state.chartMarks.length;
+        const ok = window.confirm(
+          `이 브라우저에 저장된 개인 데이터를 모두 초기화할까요?\n\n` +
+          `• 내 타점·메모 (${markCnt}건)\n` +
+          `• 개인 관심 기준 설정\n` +
+          `• 화면 표시 설정 (테마·원화 환산·MDD·비교 기준 등)\n\n` +
+          `※ 서버의 시장 데이터는 그대로 유지됩니다.`
+        );
+        if (!ok) return;
+        try {
+          const toRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("valuetemp_")) toRemove.push(k);
+          }
+          toRemove.forEach((k) => localStorage.removeItem(k));
+        } catch (_e) {}
+        window.location.replace(window.location.pathname);
+      });
+    }
+
     const marksImportBtn = document.getElementById("marks-import-btn");
     const marksImportInput = document.getElementById("marks-import-input");
     if (marksImportBtn && marksImportInput) {
