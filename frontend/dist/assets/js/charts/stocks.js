@@ -2,7 +2,7 @@
 
 import { MACRO_DASHES } from "../core/constants.js";
 import { esc } from "../core/format.js";
-import { isDark, macroColor, palette } from "../core/theme.js";
+import { cssVar, isDark, macroColor, palette } from "../core/theme.js";
 import { computeUnderwaterSeries } from "./mdd.js";
 import { ensure, formatXAxisDate, instances, isCompactViewport } from "./registry.js";
 
@@ -29,9 +29,9 @@ export function renderStockMainChart(elId, data, opts = {}) {
   const p = palette();
   const compact = isCompactViewport();
   const dark = isDark();
-  const accentCol = dark ? "#4CD49A" : "#1E6B4B";
-  const benchCol = dark ? "#94A3B8" : "#64748B";
-  const targetCol = dark ? "#FBBF24" : "#B45309";
+  const accentCol = cssVar("--accent") || (dark ? "#4CD49A" : "#1E6B4B");
+  const benchCol = p.textMuted;
+  const targetCol = p.avg5 || (dark ? "#FBBF24" : "#B45309");
 
   const useBench = Boolean(opts.benchmark && data.benchmark && Array.isArray(data.benchmark.stock_indexed));
   const showTarget = Boolean(opts.showTarget && !useBench && data.target_price && data.target_price > 0);
@@ -342,7 +342,7 @@ export function renderStockAnnualChart(elId, data, metric = "per") {
   if (!chart) return;
   const p = palette();
   const compact = isCompactViewport();
-  const accentCol = isDark() ? "#4CD49A" : "#1E6B4B";
+  const accentCol = cssVar("--accent") || (isDark() ? "#4CD49A" : "#1E6B4B");
   const isPer = metric === "per";
 
   const labels = rows.map((r) => r.label);

@@ -1,6 +1,7 @@
 /* Central client state, URL query sync, valuation target math, and mark selectors */
 
 import { showError } from "../core/api.js";
+import { VALID_PALETTES } from "../core/theme.js";
 import {
   BASELINE_META,
   DEFAULT_OVERLAY_KEYS,
@@ -45,6 +46,7 @@ export function storedEnum(key, validSet, fallback) {
 export const state = {
   themePref: localStorage.getItem("valuetemp_theme_pref") || "auto",
   theme: "light",
+  palette: storedEnum("valuetemp_palette", VALID_PALETTES, "kyoto"),
   priceConvention: localStorage.getItem("valuetemp_conv") || "KR",
   baseline: storedEnum("valuetemp_baseline_v2", VALID_BASELINES, "ewma_10y"),
   krFwdMode: storedEnum("valuetemp_kr_fwd", VALID_KR_FWD_MODES, "top_cap"),

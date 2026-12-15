@@ -15,6 +15,7 @@
       (function () {
         var sun = [[465,1055],[440,1090],[400,1120],[355,1145],[325,1175],[310,1195],[325,1190],[350,1160],[375,1115],[400,1070],[430,1040],[460,1035]];
         var pref = localStorage.getItem("valuetemp_theme_pref") || "auto";
+        var pal = localStorage.getItem("valuetemp_palette") || "kyoto";
         var mode = pref;
         if (pref === "auto") {
           var now = new Date();
@@ -22,6 +23,7 @@
           var pair = sun[now.getMonth()];
           mode = (mins < pair[0] || mins >= pair[1]) ? "dark" : "light";
         }
+        document.documentElement.setAttribute("data-palette", pal);
         document.documentElement.setAttribute("data-theme", mode);
         var meta = document.getElementById("meta-theme-color");
         if (meta) meta.setAttribute("content", mode === "dark" ? "#151816" : "#F2EFE7");
@@ -33,12 +35,12 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216a" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216a" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216a" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216a" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216b" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216b" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216b" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216b" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/main.js?v=20261216a"></script>
+    <script type="module" src="/assets/js/main.js?v=20261216b"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -60,7 +62,7 @@
             <span id="sync-status-label">불러오는 중...</span>
           </button>
 
-          <button id="sync-now-btn" type="button" class="btn primary">지금 동기화</button>
+          <button id="sync-now-btn" type="button" class="btn primary hidden" title="관리자 세션이 활성화된 경우에만 표시됩니다">지금 동기화</button>
           <a id="admin-nav-link" class="btn compact hidden" href="/admin" title="관리자 세션이 활성화된 경우에만 표시됩니다">파이프라인 관리</a>
 
           <div class="seg-group" role="group" aria-label="등락 색상 기준">
@@ -95,6 +97,15 @@
               </svg>
               <span>Dark</span>
             </button>
+          </div>
+
+          <div class="palette-menu-wrap">
+            <button id="palette-menu-btn" type="button" class="btn compact palette-trigger-btn" aria-expanded="false" aria-haspopup="menu" aria-controls="palette-menu-popover" title="IDE 색상 테마 프리셋 선택 (라이트·다크 모두 지원)">
+              <span id="palette-active-swatch" class="palette-btn-dot" aria-hidden="true"></span>
+              <span id="palette-active-name">Kyoto Cedar</span>
+              <span aria-hidden="true" style="opacity:0.65">▾</span>
+            </button>
+            <div id="palette-menu-popover" class="palette-menu-popover hidden" role="menu" aria-label="색상 테마 프리셋 선택"></div>
           </div>
         </div>
       </header>

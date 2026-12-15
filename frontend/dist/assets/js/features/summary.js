@@ -3,7 +3,7 @@
 import { Charts } from "../charts/index.js";
 import { INDEX_ICONS, MACRO_ICONS, MACRO_STRIP_KEYS, MACRO_TEACH } from "../core/constants.js";
 import { esc, fmtKst, fmtNum, fmtSigned, zScoreClass } from "../core/format.js";
-import { computeAutoTheme } from "../core/theme.js";
+import { THEME_PALETTES, computeAutoTheme, cssVar, getPaletteMeta } from "../core/theme.js";
 import {
   actions,
   baselineInfo,
@@ -16,13 +16,60 @@ import {
 } from "../state/store.js";
 import { hideMacroPopover, showIndexPopover, showMacroPopover } from "./modals.js";
 
+export function renderPaletteMenu() {
+  const pop = document.getElementById("palette-menu-popover");
+  const curName = document.getElementById("palette-active-name");
+  const curSwatch = document.getElementById("palette-active-swatch");
+  const meta = getPaletteMeta(state.palette);
+  const modeKey = state.theme === "dark" ? "dark" : "light";
+
+  if (curName) curName.textContent = meta.name;
+  if (curSwatch) {
+    const sw = meta[modeKey];
+    curSwatch.style.background = sw[1];
+    curSwatch.style.boxShadow = `0 0 0 2px ${sw[0]}`;
+  }
+
+  if (!pop) return;
+  pop.innerHTML = `
+    <div class="palette-menu-head">
+      <strong>색상 테마 프리셋</strong>
+      <span class="palette-mode-pill">${state.theme === "dark" ? "다크" : "라이트"} 모드 적용 중</span>
+    </div>
+    <div class="palette-grid">
+      ${THEME_PALETTES.map((p) => {
+        const sw = p[modeKey];
+        const active = p.id === state.palette;
+        return `
+          <button type="button" class="palette-opt${active ? " is-active" : ""}" role="menuitemradio" aria-checked="${active}" data-palette-id="${esc(p.id)}">
+            <span class="palette-swatches" aria-hidden="true">
+              <span class="pal-dot" style="background:${sw[0]};border-color:var(--border-strong)"></span>
+              <span class="pal-dot" style="background:${sw[1]}"></span>
+              <span class="pal-dot" style="background:${sw[2]}"></span>
+            </span>
+            <span class="palette-opt-text">
+              <span class="palette-opt-name">${esc(p.name)}</span>
+              <span class="palette-opt-tag">${esc(p.tag)}</span>
+            </span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
 export function applyTheme() {
   const autoInfo = computeAutoTheme();
   state.theme = state.themePref === "auto" ? autoInfo.resolved : state.themePref;
+  document.documentElement.setAttribute("data-palette", state.palette || "kyoto");
   document.documentElement.setAttribute("data-theme", state.theme);
   const metaTheme = document.getElementById("meta-theme-color");
-  if (metaTheme) metaTheme.setAttribute("content", state.theme === "dark" ? "#151816" : "#F2EFE7");
-  localStorage.setItem("valuetemp_theme_pref", state.themePref);
+  const resolvedBg = cssVar("--bg") || (state.theme === "dark" ? "#151816" : "#F2EFE7");
+  if (metaTheme) metaTheme.setAttribute("content", resolvedBg);
+  try {
+    localStorage.setItem("valuetemp_theme_pref", state.themePref);
+    localStorage.setItem("valuetemp_palette", state.palette || "kyoto");
+  } catch (_e) {}
 
   const autoBtn = document.getElementById("theme-auto-btn");
   autoBtn.setAttribute("aria-pressed", String(state.themePref === "auto"));
@@ -31,6 +78,7 @@ export function applyTheme() {
   document.getElementById("theme-dark-btn").setAttribute("aria-pressed", String(state.themePref === "dark"));
   document.getElementById("conv-kr-btn").setAttribute("aria-pressed", String(state.priceConvention === "KR"));
   document.getElementById("conv-us-btn").setAttribute("aria-pressed", String(state.priceConvention === "US"));
+  renderPaletteMenu();
 }
 
 export function evaluateWatchHits() {
@@ -420,6 +468,6 @@ export function renderSyncStatus() {
     return;
   }
   const ts = fmtKst(latest.finished_at || latest.started_at, false);
-  label.textContent = `최근 동기화 ${ts} KST (${latest.status})`;
+  label.textContent = `최근 동기화 ${ts} (${latest.status})`;
   dot.className = `status-dot ${latest.status === "success" ? "" : latest.status === "failed" ? "error" : "warn"}`;
 }

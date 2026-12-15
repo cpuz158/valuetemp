@@ -354,11 +354,14 @@ async function bootstrap() {
     renderSyncStatus();
     renderToolbarState();
     await loadAndRenderActiveTab();
-    // Silently reveal Admin console link only when a valid HttpOnly admin session cookie exists
+    // Silently reveal Admin-only controls (pipeline link & manual sync) when a valid HttpOnly admin session exists
     fetch("/api/admin/me", { credentials: "same-origin" })
       .then((r) => {
+        const isAdmin = Boolean(r.ok);
         const link = document.getElementById("admin-nav-link");
-        if (link) link.classList.toggle("hidden", !r.ok);
+        if (link) link.classList.toggle("hidden", !isAdmin);
+        const syncBtn = document.getElementById("sync-now-btn");
+        if (syncBtn) syncBtn.classList.toggle("hidden", !isAdmin);
       })
       .catch(() => {});
   } catch (err) {
@@ -422,6 +425,35 @@ function bindEvents() {
     state.themePref = "dark";
     rerenderThemeSensitive();
   });
+
+  // IDE Color Theme Preset Picker
+  const palBtn = document.getElementById("palette-menu-btn");
+  const palPop = document.getElementById("palette-menu-popover");
+  const closePaletteMenu = () => {
+    if (palPop) palPop.classList.add("hidden");
+    if (palBtn) palBtn.setAttribute("aria-expanded", "false");
+  };
+  if (palBtn && palPop) {
+    palBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = palPop.classList.contains("hidden");
+      palPop.classList.toggle("hidden", !willOpen);
+      palBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    palPop.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-palette-id]");
+      if (!opt) return;
+      e.stopPropagation();
+      state.palette = opt.dataset.paletteId;
+      closePaletteMenu();
+      rerenderThemeSensitive();
+    });
+    document.addEventListener("click", (e) => {
+      if (!palPop.classList.contains("hidden") && !palPop.contains(e.target) && !palBtn.contains(e.target)) {
+        closePaletteMenu();
+      }
+    });
+  }
 
   document.getElementById("conv-kr-btn").addEventListener("click", () => {
     state.priceConvention = "KR";
@@ -1139,6 +1171,13 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      const palMenu = document.getElementById("palette-menu-popover");
+      if (palMenu && !palMenu.classList.contains("hidden")) {
+        palMenu.classList.add("hidden");
+        const pb = document.getElementById("palette-menu-btn");
+        if (pb) pb.setAttribute("aria-expanded", "false");
+        return;
+      }
       const quickModal = document.getElementById("quick-stock-modal");
       if (quickModal && !quickModal.classList.contains("hidden")) {
         closeQuickStockModal();

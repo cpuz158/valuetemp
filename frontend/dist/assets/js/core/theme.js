@@ -2,6 +2,27 @@
 
 import { fmtMins } from "./format.js";
 
+// Default Kyoto Cedar + 10 Popular Developer IDE Color Themes (all supporting Light & Dark)
+export const THEME_PALETTES = [
+  { id: "kyoto", name: "Kyoto Cedar", tag: "기본", light: ["#F2EFE7", "#2A6049", "#A83E1C"], dark: ["#151816", "#6DC19B", "#E7825E"] },
+  { id: "onedark", name: "One Dark Pro", tag: "IDE", light: ["#F3F4F6", "#4078F2", "#3D8B40"], dark: ["#282C34", "#61AFEF", "#98C379"] },
+  { id: "dracula", name: "Dracula", tag: "IDE", light: ["#F4F3F8", "#7C3AED", "#D62849"], dark: ["#282A36", "#BD93F9", "#50FA7B"] },
+  { id: "catppuccin", name: "Catppuccin", tag: "Latte·Mocha", light: ["#EFF1F5", "#8839EF", "#40A02B"], dark: ["#1E1E2E", "#CBA6F7", "#A6E3A1"] },
+  { id: "tokyonight", name: "Tokyo Night", tag: "Day·Night", light: ["#E6E7ED", "#2E7DE9", "#D42254"], dark: ["#1A1B26", "#7AA2F7", "#9ECE6A"] },
+  { id: "github", name: "GitHub Theme", tag: "IDE", light: ["#F6F8FA", "#0969DA", "#1A7F37"], dark: ["#0D1117", "#58A6FF", "#3FB950"] },
+  { id: "nord", name: "Nord", tag: "Snow·Polar", light: ["#ECEFF4", "#4C6E96", "#4F7B4A"], dark: ["#2E3440", "#88C0D0", "#A3BE8C"] },
+  { id: "gruvbox", name: "Gruvbox", tag: "Retro", light: ["#FBF1C7", "#AF3A03", "#427B58"], dark: ["#282828", "#FABD2F", "#B8BB26"] },
+  { id: "monokai", name: "Monokai Pro", tag: "IDE", light: ["#FCFBF8", "#A8406E", "#54822B"], dark: ["#2D2A2E", "#FFD866", "#FF6188"] },
+  { id: "solarized", name: "Solarized", tag: "Classic", light: ["#FDF6E3", "#268BD2", "#2AA198"], dark: ["#002B36", "#2AA198", "#9BB410"] },
+  { id: "nightowl", name: "Night Owl", tag: "Owl", light: ["#FBFBFB", "#4876D6", "#0C969B"], dark: ["#011627", "#82AAFF", "#ADDB67"] }
+];
+
+export const VALID_PALETTES = new Set(THEME_PALETTES.map((p) => p.id));
+
+export function getPaletteMeta(id) {
+  return THEME_PALETTES.find((p) => p.id === id) || THEME_PALETTES[0];
+}
+
 // 6 maximally separated hue families (zero overlap with Sentiment ink/bone or Macro cyan)
 export const SYMBOL_COLORS = {
   light: {

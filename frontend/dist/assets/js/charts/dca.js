@@ -1,7 +1,7 @@
 /* DCA Backtest cumulative return & boost-month scatter chart */
 
 import { esc, fmtKrwMan } from "../core/format.js";
-import { isDark, palette } from "../core/theme.js";
+import { cssVar, isDark, palette } from "../core/theme.js";
 import { ensure, isCompactViewport } from "./registry.js";
 
 export function renderDcaChart(elId, data) {
@@ -11,8 +11,8 @@ export function renderDcaChart(elId, data) {
   const p = palette();
   const compact = isCompactViewport();
   const flatCol = p.textMuted;
-  const boostCol = isDark() ? "#4ADE9F" : "#1F6B4E";
-  const trigCol = isDark() ? "#E5A94E" : "#B57214";
+  const boostCol = cssVar("--accent") || (isDark() ? "#4ADE9F" : "#1F6B4E");
+  const trigCol = p.avg5 || (isDark() ? "#E5A94E" : "#B57214");
 
   const boostPts = [];
   data.dates.forEach((dt, i) => {
