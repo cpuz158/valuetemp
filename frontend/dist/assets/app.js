@@ -1608,7 +1608,7 @@
     }
   }
 
-  function renderOverlaySection() {
+  function renderOverlaySection(renderOpts = {}) {
     const data = state.overlayData;
     if (!data) return;
     const titleEl = document.getElementById("overlay-title");
@@ -1867,15 +1867,37 @@
       invertVkospi: state.invertVkospi,
       fairBand,
       zoomWindow: computeZoomWindow(data.dates),
+      preserveZoom: Boolean(renderOpts.preserveZoom),
       userMarks: activeMarks,
       showMarks: state.showMarks,
       onChartPointClick: ({ symbol, date, price }) => {
         const existing = state.chartMarks.find((m) => m.symbol === symbol && m.date === date);
         if (existing) {
           openMarkModal(existing);
-        } else {
-          openMarkModal({ id: null, symbol, date, price, type: "buy", memo: "" });
+          return;
         }
+        // 1st click: drop a target pin immediately without interrupting with a modal
+        const nowIso = new Date().toISOString();
+        const created = normalizeMarkItem({
+          id: `mk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          symbol,
+          date,
+          price,
+          type: "memo",
+          memo: "",
+          createdAt: nowIso,
+          updatedAt: nowIso
+        });
+        if (!created) return;
+        state.chartMarks.push(created);
+        saveChartMarks();
+        if (!state.showMarks) {
+          state.showMarks = true;
+          try { localStorage.setItem("valuetemp_show_marks", "1"); } catch (_e) {}
+        }
+        flashMarkClickHint(`${symbol} ${date} 타점 저장됨 · 핀을 다시 클릭해 메모 편집`);
+        renderMarksPanel();
+        renderOverlaySection({ preserveZoom: true });
       },
       onMarkClick: (mark) => {
         if (mark) openMarkModal(mark);
@@ -1888,7 +1910,20 @@
   const CHART_MARKS_KEY = "valuetemp_chart_marks_v1";
   const VALID_MARK_SYMS = new Set(["SPX", "NDX", "SOX", "SCHD", "KOSPI", "KOSDAQ"]);
   const VALID_MARK_TYPES = new Set(["buy", "sell", "memo"]);
-  const MARK_TYPE_LABELS = { buy: "▲ 매수", sell: "▼ 매도", memo: "● 메모" };
+  const MARK_TYPE_LABELS = { buy: "▲ 매수", sell: "▼ 매도", memo: "● 타점" };
+  let markHintTimer = null;
+
+  function flashMarkClickHint(msg) {
+    const el = document.getElementById("marks-click-hint");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("is-flash");
+    if (markHintTimer) clearTimeout(markHintTimer);
+    markHintTimer = setTimeout(() => {
+      el.textContent = "1번 클릭: 타점 찍기 · 다시 클릭: 메모 편집";
+      el.classList.remove("is-flash");
+    }, 3200);
+  }
 
   function normalizeMarkItem(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -2100,7 +2135,7 @@
     state.chartMarks = state.chartMarks.filter((m) => m.id !== id);
     saveChartMarks();
     renderMarksPanel();
-    if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection();
+    if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection({ preserveZoom: true });
   }
 
   function exportMarksJson() {
@@ -3566,7 +3601,7 @@
         }
         closeMarkModal();
         renderMarksPanel();
-        if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection();
+        if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection({ preserveZoom: true });
       });
     }
 

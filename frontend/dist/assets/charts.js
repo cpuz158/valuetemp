@@ -466,6 +466,16 @@ window.ValueTempCharts = (function () {
   }
 
   function renderOverlay(elId, data, opts) {
+    let preservedZoom = null;
+    if (opts && opts.preserveZoom && instances.overlay && !instances.overlay.isDisposed()) {
+      try {
+        const curOpt = instances.overlay.getOption();
+        const dz = curOpt && Array.isArray(curOpt.dataZoom) ? curOpt.dataZoom[0] : null;
+        if (dz && (dz.start !== undefined || dz.startValue !== undefined)) {
+          preservedZoom = { start: dz.start, end: dz.end, startValue: dz.startValue, endValue: dz.endValue };
+        }
+      } catch (_e) {}
+    }
     // Recreate canvas cleanly on every overlay render so ECharts 5.6 never leaves ghost layers on log/baseline switches
     const chart = ensure("overlay", elId, true);
     if (!chart) return;
@@ -1029,11 +1039,11 @@ window.ValueTempCharts = (function () {
       });
     }
 
-    // User Target Markings (_userMarks) — click-to-mark entry/exit/memo pins persisted in localStorage
+    // User Target Markings (_userMarks) — 1st click drops clean marker, clicking within 24px edits memo
     const MARK_STYLES = {
-      buy: { label: "매수", color: isDark() ? "#4ADE9F" : "#1F6B4E", symbol: "triangle", rotate: 0, size: compact ? 10 : 12, pos: "bottom" },
-      sell: { label: "매도", color: isDark() ? "#F87171" : "#B83B1E", symbol: "triangle", rotate: 180, size: compact ? 10 : 12, pos: "top" },
-      memo: { label: "메모", color: isDark() ? "#E5A94E" : "#A66B14", symbol: "pin", rotate: 0, size: compact ? 15 : 18, pos: "top" }
+      buy: { label: "매수", color: isDark() ? "#4ADE9F" : "#1F6B4E", symbol: "triangle", rotate: 0, size: compact ? 11 : 12, pos: "bottom" },
+      sell: { label: "매도", color: isDark() ? "#F87171" : "#B83B1E", symbol: "triangle", rotate: 180, size: compact ? 11 : 12, pos: "top" },
+      memo: { label: "", color: isDark() ? "#E5A94E" : "#B57214", symbol: "circle", rotate: 0, size: compact ? 11 : 10, pos: "top" }
     };
     const showMarks = opts.showMarks !== false;
     const rawMarks = showMarks && Array.isArray(opts.userMarks) ? opts.userMarks : [];
@@ -1085,9 +1095,15 @@ window.ValueTempCharts = (function () {
 
         const st = MARK_STYLES[mk.type] || MARK_STYLES.memo;
         const memoTrim = (mk.memo || "").trim();
-        const shortMemo = memoTrim.length > 9 ? `${memoTrim.slice(0, 9)}…` : memoTrim;
-        const baseTag = isMulti ? `${mk.symbol} ${st.label}` : st.label;
-        const badgeText = !compact && shortMemo ? `${baseTag} · ${shortMemo}` : baseTag;
+        const shortMemo = memoTrim.length > 10 ? `${memoTrim.slice(0, 10)}…` : memoTrim;
+        let badgeText = "";
+        if (mk.type === "buy" || mk.type === "sell") {
+          const baseTag = isMulti ? `${mk.symbol} ${st.label}` : st.label;
+          badgeText = !compact && shortMemo ? `${baseTag} · ${shortMemo}` : baseTag;
+        } else if (shortMemo) {
+          badgeText = isMulti && !compact ? `${mk.symbol} · ${shortMemo}` : shortMemo;
+        }
+        const showLabel = Boolean(badgeText);
 
         if (!marksByDate.has(plottedDate)) marksByDate.set(plottedDate, []);
         marksByDate.get(plottedDate).push(mk);
@@ -1101,14 +1117,17 @@ window.ValueTempCharts = (function () {
           itemStyle: {
             color: st.color,
             borderColor: p.surface,
-            borderWidth: 1.5,
-            shadowBlur: 4,
-            shadowColor: isDark() ? "rgba(0,0,0,0.45)" : "rgba(31,26,22,0.2)"
+            borderWidth: 2,
+            shadowBlur: 5,
+            shadowColor: isDark() ? "rgba(0,0,0,0.5)" : "rgba(31,26,22,0.24)"
+          },
+          emphasis: {
+            scale: 1.35
           },
           label: {
-            show: true,
+            show: showLabel,
             position: st.pos,
-            distance: 6,
+            distance: 7,
             formatter: badgeText,
             color: st.color,
             backgroundColor: p.surface,
@@ -1230,15 +1249,19 @@ window.ValueTempCharts = (function () {
               lines.push(`<div style="margin-top:5px;padding-top:4px;border-top:1px dashed ${p.borderStrong}">`);
               dateMarks.forEach((mk) => {
                 const st = MARK_STYLES[mk.type] || MARK_STYLES.memo;
+                const badgeLbl = st.label || "메모";
                 const pxTxt = mk.price !== null && mk.price !== undefined && Number(mk.price) > 0
                   ? ` @ ${Number(mk.price).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
                   : "";
                 const memoTxt = (mk.memo || "").trim();
+                const memoLine = memoTxt
+                  ? `<div style="color:${p.textMuted};font-size:11px;margin-top:1px">${escapeHtml(memoTxt)}</div>`
+                  : `<div style="color:${p.textMuted};font-size:10.5px;margin-top:1px">클릭 시 메모·구분 편집</div>`;
                 lines.push(
                   `<div style="max-width:260px;white-space:normal;line-height:1.35;margin-top:2px">` +
-                  `<span style="display:inline-block;padding:0 4px;border-radius:3px;font-size:10px;font-weight:700;color:${p.surface};background:${st.color};margin-right:4px">${escapeHtml(st.label)}</span>` +
+                  `<span style="display:inline-block;padding:0 4px;border-radius:3px;font-size:10px;font-weight:700;color:${p.surface};background:${st.color};margin-right:4px">${escapeHtml(badgeLbl)}</span>` +
                   `<strong>${escapeHtml(mk.symbol)}</strong>${escapeHtml(pxTxt)}` +
-                  `${memoTxt ? `<div style="color:${p.textMuted};font-size:11px;margin-top:1px">${escapeHtml(memoTxt)}</div>` : ""}` +
+                  memoLine +
                   `</div>`
                 );
               });
@@ -1261,7 +1284,20 @@ window.ValueTempCharts = (function () {
         grid: compact
           ? { left: 46, right: hasOverlayData ? 42 : 16, top: 54, bottom: 56 }
           : { left: 64, right: hasOverlayData ? 66 : 24, top: 56, bottom: 64 },
-        dataZoom: buildDataZoom(plotDates, opts.zoomWindow, p, compact, showFuture),
+        dataZoom: (() => {
+          const dzList = buildDataZoom(plotDates, opts.zoomWindow, p, compact, showFuture);
+          if (preservedZoom) {
+            dzList.forEach((dz) => {
+              delete dz.startValue;
+              delete dz.endValue;
+              if (preservedZoom.start !== undefined && preservedZoom.end !== undefined) {
+                dz.start = preservedZoom.start;
+                dz.end = preservedZoom.end;
+              }
+            });
+          }
+          return dzList;
+        })(),
         xAxis: {
           type: "category",
           data: plotDates,
@@ -1325,17 +1361,49 @@ window.ValueTempCharts = (function () {
 
       const zr = chart.getZr && chart.getZr();
       if (zr) {
+        const hitRadius = compact ? 28 : 24;
+        const findNearestVisibleMark = (clickX, clickY) => {
+          if (!userMarkPoints.length) return null;
+          let bestMark = null;
+          let bestDist = Infinity;
+          for (let i = 0; i < userMarkPoints.length; i++) {
+            const mp = userMarkPoints[i];
+            const px = chart.convertToPixel({ seriesIndex: 0 }, mp.value);
+            if (!Array.isArray(px) || !Number.isFinite(px[0]) || !Number.isFinite(px[1])) continue;
+            const dist = Math.hypot(clickX - px[0], clickY - px[1]);
+            if (dist <= hitRadius && dist < bestDist) {
+              bestDist = dist;
+              bestMark = mp._mark;
+            }
+          }
+          return bestMark;
+        };
+
         zr.on("mousedown", (ev) => {
           pointerDown = { x: ev.offsetX, y: ev.offsetY };
+        });
+        zr.on("mousemove", (ev) => {
+          if (!userMarkPoints.length) return;
+          const near = findNearestVisibleMark(ev.offsetX, ev.offsetY);
+          const dom = chart.getDom && chart.getDom();
+          if (dom) dom.style.cursor = near ? "pointer" : "";
         });
         zr.on("click", (ev) => {
           if (pinClickConsumed) return;
           if (pointerDown && Math.hypot(ev.offsetX - pointerDown.x, ev.offsetY - pointerDown.y) > 6) {
             return;
           }
-          if (typeof opts.onChartPointClick !== "function") return;
           const pt = [ev.offsetX, ev.offsetY];
           if (!chart.containPixel("grid", pt)) return;
+
+          // Generous pixel-proximity hit-test (24px desktop / 28px mobile) prevents misclicks on dense timelines
+          const nearestMark = findNearestVisibleMark(ev.offsetX, ev.offsetY);
+          if (nearestMark && typeof opts.onMarkClick === "function") {
+            opts.onMarkClick(nearestMark);
+            return;
+          }
+
+          if (typeof opts.onChartPointClick !== "function") return;
           const coord = chart.convertFromPixel({ seriesIndex: 0 }, pt);
           if (!Array.isArray(coord) || !Number.isFinite(coord[0])) return;
           const dIdx = Math.round(coord[0]);

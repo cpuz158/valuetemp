@@ -33,10 +33,10 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261215b" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215d" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261215b" defer></script>
-    <script src="/assets/app.js?v=20261215b" defer></script>
+    <script src="/assets/charts.js?v=20261215d" defer></script>
+    <script src="/assets/app.js?v=20261215d" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -393,7 +393,7 @@
             </select>
             <span id="event-context-pill" class="event-context-pill hidden"></span>
             <div class="marks-bar-actions">
-              <span class="marks-click-hint">차트 클릭 → 타점 마킹</span>
+              <span id="marks-click-hint" class="marks-click-hint">1번 클릭: 타점 찍기 · 다시 클릭: 메모 편집</span>
               <button id="toggle-marks-pins" type="button" class="zoom-chip" aria-pressed="true" title="차트 위 내 타점 핀 표시/숨김">핀 표시</button>
               <button id="toggle-marks-panel" type="button" class="zoom-chip marks-toggle-chip" aria-pressed="false" title="저장된 타점 메모 목록 열기/닫기">
                 내 타점 <span id="marks-count-badge" class="marks-count-badge tabular">0</span>
@@ -632,9 +632,9 @@
         <div class="mark-field">
           <span>구분</span>
           <div class="mark-type-group" role="group" aria-label="타점 구분">
-            <button type="button" class="mark-type-btn" data-mark-type="buy" aria-pressed="true">▲ 매수 타점</button>
+            <button type="button" class="mark-type-btn" data-mark-type="memo" aria-pressed="true">● 타점·메모</button>
+            <button type="button" class="mark-type-btn" data-mark-type="buy" aria-pressed="false">▲ 매수 타점</button>
             <button type="button" class="mark-type-btn" data-mark-type="sell" aria-pressed="false">▼ 매도 타점</button>
-            <button type="button" class="mark-type-btn" data-mark-type="memo" aria-pressed="false">● 관찰 메모</button>
           </div>
         </div>
         <label class="mark-field">
