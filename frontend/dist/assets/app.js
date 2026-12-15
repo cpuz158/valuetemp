@@ -1402,6 +1402,18 @@
     }
   }
 
+  function fmtKst(isoStr, includeSeconds = false) {
+    if (!isoStr) return "—";
+    const s = String(isoStr).trim();
+    const normalized = /([zZ]|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s.replace(" ", "T")}Z`;
+    const ms = Date.parse(normalized);
+    if (!Number.isFinite(ms)) return s.replace("T", " ").slice(0, includeSeconds ? 19 : 16);
+    const kst = new Date(ms + 9 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    const base = `${kst.getUTCFullYear()}-${p(kst.getUTCMonth() + 1)}-${p(kst.getUTCDate())} ${p(kst.getUTCHours())}:${p(kst.getUTCMinutes())}`;
+    return includeSeconds ? `${base}:${p(kst.getUTCSeconds())}` : base;
+  }
+
   function renderSyncStatus() {
     const ov = state.overview;
     if (!ov) return;
@@ -1414,8 +1426,8 @@
       dot.className = "status-dot warn";
       return;
     }
-    const ts = (latest.finished_at || latest.started_at || "").replace("T", " ").slice(0, 16);
-    label.textContent = `최근 동기화 ${ts} UTC (${latest.status})`;
+    const ts = fmtKst(latest.finished_at || latest.started_at, false);
+    label.textContent = `최근 동기화 ${ts} KST (${latest.status})`;
     dot.className = `status-dot ${latest.status === "success" ? "" : latest.status === "failed" ? "error" : "warn"}`;
   }
 
@@ -2963,7 +2975,7 @@
             <td class="tabular">#${esc(r.id)}</td>
             <td>${esc(r.job_name)} (${esc(r.market)})</td>
             <td>${esc(r.trigger_source)}</td>
-            <td class="tabular">${esc((r.started_at || "").replace("T", " ").slice(0, 19))}</td>
+            <td class="tabular">${esc(fmtKst(r.started_at, true))}</td>
             <td class="tabular">${esc(r.rows_upserted ?? 0)}</td>
             <td><span class="badge ${r.status === "success" ? "cheap" : r.status === "failed" ? "expensive" : "warn"}">${esc(r.status)}</span></td>
           </tr>
