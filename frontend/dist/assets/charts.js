@@ -1230,12 +1230,16 @@ window.ValueTempCharts = (function () {
           ? "pt"
           : data.currency;
 
+    // Shared hover lock state so tooltip smoothly displays locked mark without fighting ECharts position
+    let lockedHit = null;
+
     chart.setOption(
       {
         animation: false,
         backgroundColor: p.surface,
         tooltip: {
           trigger: "axis",
+          transitionDuration: 0,
           confine: true,
           backgroundColor: p.surface,
           borderColor: p.border,
@@ -1243,8 +1247,10 @@ window.ValueTempCharts = (function () {
           textStyle: { color: p.text, fontSize: compact ? 11 : 12, fontFamily: p.mono },
           formatter: (params) => {
             if (!params || !params.length) return "";
-            const idx = params[0].dataIndex;
-            if (idx > lastRealIdx && showFuture) {
+            const rawIdx = params[0].dataIndex;
+            const hasLock = Boolean(lockedHit && lockedHit.dateIdx !== undefined && lockedHit.dateIdx >= 0 && lockedHit.dateIdx <= lastRealIdx);
+            const idx = hasLock ? lockedHit.dateIdx : rawIdx;
+            if (!hasLock && idx > lastRealIdx && showFuture) {
               const curPx = data.prices[lastRealIdx];
               const dot = `<span style="display:inline-block;margin-right:5px;border-radius:2px;width:8px;height:8px;background:${fwdColor}"></span>`;
               if (hasFwdRange) {
@@ -1474,7 +1480,7 @@ window.ValueTempCharts = (function () {
 
       const zr = chart.getZr && chart.getZr();
       if (zr) {
-        const hitRadius = compact ? 42 : 36;
+        const hitRadius = compact ? 34 : 28;
         const defaultAccent = isDark() ? "#E5A94E" : "#B57214";
         const hexToRgba = (hex, alpha) => {
           const clean = String(hex || "").replace("#", "");
@@ -1485,7 +1491,7 @@ window.ValueTempCharts = (function () {
           return `rgba(${r},${g},${b},${alpha})`;
         };
 
-        // 60fps ZRender magnetic focus overlay (no setOption re-render on mousemove)
+        // 60fps ZRender magnetic focus overlay (no setOption or showTip tug-of-war on mousemove)
         const magRing = window.echarts && window.echarts.graphic
           ? new window.echarts.graphic.Circle({
               silent: true,
@@ -1507,15 +1513,8 @@ window.ValueTempCharts = (function () {
         if (magRing) zr.add(magRing);
         if (magCore) zr.add(magCore);
 
-        let lockedHit = null;
-        let tipRaf = 0;
-
         const hideMagneticOverlay = () => {
           lockedHit = null;
-          if (tipRaf) {
-            cancelAnimationFrame(tipRaf);
-            tipRaf = 0;
-          }
           if (magRing) magRing.attr({ invisible: true });
           if (magCore) magCore.attr({ invisible: true });
           const dom = chart.getDom && chart.getDom();
@@ -1619,15 +1618,6 @@ window.ValueTempCharts = (function () {
                 invisible: false,
                 shape: { cx: hit.x, cy: hit.y, r: 6.5 },
                 style: { fill: hit.color, stroke: p.surface, lineWidth: 2, opacity: 1 }
-              });
-            }
-            if (hit.dateIdx !== undefined && hit.dateIdx >= 0) {
-              if (tipRaf) cancelAnimationFrame(tipRaf);
-              tipRaf = requestAnimationFrame(() => {
-                tipRaf = 0;
-                if (chart && !chart.isDisposed() && lockedHit && lockedHit.dateIdx === hit.dateIdx) {
-                  chart.dispatchAction({ type: "showTip", seriesIndex: 0, dataIndex: hit.dateIdx });
-                }
               });
             }
             return;
