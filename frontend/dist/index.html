@@ -33,10 +33,10 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261215e" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215f" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261215e" defer></script>
-    <script src="/assets/app.js?v=20261215e" defer></script>
+    <script src="/assets/charts.js?v=20261215f" defer></script>
+    <script src="/assets/app.js?v=20261215f" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -321,6 +321,7 @@
                   <button type="button" class="seg-btn" data-fair-metric="pbr" aria-pressed="false" title="순자산(PBR) 기준 적정가 · 코스피 바닥 안전마진 확인">PBR</button>
                 </div>
                 <button id="toggle-fedfunds" type="button" class="toggle-btn" aria-pressed="false" title="미국 연준 기준금리(FOMC 상단)를 차트 우측 축에 계단형으로 중첩">미국 기준금리</button>
+                <button id="toggle-krw" type="button" class="toggle-btn" aria-pressed="false" title="미국 지수에 당일 원/달러 환율(USDKRW)을 곱해 한국 투자자 원화 환산 수익률로 표시">원화 환산</button>
                 <button id="toggle-log" type="button" class="toggle-btn" aria-pressed="false">로그 축</button>
                 <button id="toggle-bands" type="button" class="toggle-btn" aria-pressed="true">공포·탐욕 음영</button>
                 <button id="toggle-invert-vkospi" type="button" class="toggle-btn hidden" aria-pressed="true">VKOSPI 축 반전</button>
@@ -424,6 +425,7 @@
                 <input id="marks-import-input" type="file" accept="application/json,.json" class="hidden" />
               </div>
             </div>
+            <div id="marks-avg-summary" class="marks-avg-summary hidden"></div>
             <div id="chart-marks-list" class="marks-list"></div>
           </div>
         </div>
@@ -608,7 +610,7 @@
         <button id="mark-modal-close" type="button" class="popover-close-btn" aria-label="창 닫기">닫기</button>
       </div>
       <form id="mark-modal-form" class="mark-modal-form">
-        <div class="mark-form-row">
+        <div class="mark-form-row mark-form-row-4">
           <label class="mark-field">
             <span>지수</span>
             <select id="mark-symbol" class="select-control">
@@ -626,9 +628,14 @@
           </label>
           <label class="mark-field">
             <span>타점 가격</span>
-            <input id="mark-price" type="number" step="any" min="0" class="mark-input tabular" placeholder="종가 자동 입력" />
+            <input id="mark-price" type="number" step="any" min="0" class="mark-input tabular" placeholder="종가 자동" />
+          </label>
+          <label class="mark-field">
+            <span>수량 · 비중</span>
+            <input id="mark-weight" type="number" step="any" min="0.01" value="1" class="mark-input tabular" title="분할매수 가중 평단가 계산용 수량 또는 비중 (기본 1)" />
           </label>
         </div>
+        <div id="mark-snapshot-box" class="mark-snapshot-box hidden" aria-live="polite"></div>
         <div class="mark-field">
           <span>구분</span>
           <div class="mark-type-group" role="group" aria-label="타점 구분">

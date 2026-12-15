@@ -671,3 +671,53 @@ def test_v192_interrogate_security_validation_and_math_fixes(monkeypatch):
     r_sec_pbr = client.get("/api/sectors?tier=gics&metric=pbr&window=5y")
     assert r_sec_pbr.status_code == 200
     assert r_sec_pbr.json()["window"] == "10y"
+
+
+def test_v112_point_snapshot_and_krw_conversion():
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+
+    client = TestClient(app)
+
+    # 1. /api/snapshot returns historical context at a target mark date
+    r_snap = client.get("/api/snapshot?symbol=NDX&date=2024-04-10")
+    assert r_snap.status_code == 200
+    snap = r_snap.json()
+    assert snap["symbol"] == "NDX"
+    assert snap["close_price"] is not None and snap["close_price"] > 10000
+    assert snap["sentiment_key"] == "CNN_FG"
+    assert snap["sentiment_value"] is not None
+    assert snap["us10y"] is not None and snap["usdkrw"] is not None and snap["wti"] is not None
+    assert snap["implied_per"] is not None and snap["implied_per"] > 5
+    assert client.get("/api/snapshot?symbol=NOPE&date=2024-04-10").status_code == 404
+    assert client.get("/api/snapshot?symbol=NDX&date=1960-01-01").status_code == 422
+
+    # 2. Single-index /overlay?currency=KRW converts USD index prices and anchors by USDKRW
+    r_nat = client.get("/api/indices/NDX/overlay?range=5Y&overlay=none")
+    r_krw = client.get("/api/indices/NDX/overlay?range=5Y&overlay=none&currency=KRW")
+    assert r_nat.status_code == 200 and r_krw.status_code == 200
+    d_nat = r_nat.json()
+    d_krw = r_krw.json()
+    assert d_krw["currency_mode"] == "KRW"
+    assert d_krw["currency"] == "KRW"
+    assert d_krw["fx_start"] is not None and d_krw["fx_end"] is not None
+    assert d_krw["fx_latest"] is not None and d_krw["fx_latest"] > 900
+    last_i = len(d_krw["dates"]) - 1
+    assert abs(d_krw["prices"][last_i] - round(d_krw["native_prices"][last_i] * d_krw["fx_values"][last_i], 2)) < 0.05
+    # KRW fair-value anchors scale cleanly by FX so ratio stays valuation-consistent
+    assert d_krw["eps_anchors"][-1]["implied_eps"] > d_nat["eps_anchors"][-1]["implied_eps"] * 900
+
+    # KR index stays native KRW even if currency=KRW is passed
+    r_kp = client.get("/api/indices/KOSPI/overlay?range=1Y&overlay=none&currency=KRW")
+    assert r_kp.status_code == 200
+    assert r_kp.json()["currency_mode"] == "NATIVE"
+
+    # 3. Multi-index /compare?currency=KRW converts only USD indices before Base=100 normalization
+    r_cmp = client.get("/api/compare?symbols=NDX,KOSPI&range=5Y&overlay=none&currency=KRW")
+    assert r_cmp.status_code == 200
+    dc = r_cmp.json()
+    assert dc["currency_mode"] == "KRW"
+    by_s = {s["symbol"]: s for s in dc["series"]}
+    assert by_s["NDX"]["krw_values"] is not None
+    assert by_s["KOSPI"]["krw_values"] is None
+    assert any(v is not None and v > 0 for v in by_s["NDX"]["raw_values"])

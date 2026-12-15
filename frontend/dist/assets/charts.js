@@ -593,11 +593,20 @@ window.ValueTempCharts = (function () {
     const padNulls = futureSlots > 0 ? Array(futureSlots).fill(null) : [];
     const lastRealIdx = nReal - 1;
 
-    const fmtP = (v) =>
-      v >= 100
-        ? Math.round(v).toLocaleString("en-US")
-        : Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
+    const isKrwMode = data.currency_mode === "KRW";
+    const fmtP = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return "—";
+      if (isKrwMode && Math.abs(n) >= 1000000) {
+        return `${Math.round(n / 10000).toLocaleString("en-US")}만`;
+      }
+      return Math.abs(n) >= 100
+        ? Math.round(n).toLocaleString("en-US")
+        : n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+    };
     const fmtG = (g) => (g === null || g === undefined ? "" : `${g > 0 ? "+" : ""}${Number(g).toFixed(1)}%`);
+
+    const avgCostLine = !isMulti && opts.avgCostLine && Number(opts.avgCostLine.value) > 0 ? opts.avgCostLine : null;
 
     let leftMin = undefined;
     let leftMax = undefined;
@@ -608,6 +617,9 @@ window.ValueTempCharts = (function () {
         const fv = fairCurveRaw[i];
         if (pv !== null && pv !== undefined && Number.isFinite(Number(pv)) && Number(pv) > 0) refVals.push(Number(pv));
         if (fv !== null && fv !== undefined && Number.isFinite(Number(fv)) && Number(fv) > 0) refVals.push(Number(fv));
+      }
+      if (avgCostLine && Number(avgCostLine.value) > 0) {
+        refVals.push(Number(avgCostLine.value));
       }
       if (showFuture) {
         if (hasFwdRange) {
@@ -1081,7 +1093,15 @@ window.ValueTempCharts = (function () {
         if (!isMulti) {
           if (mk.symbol !== data.symbol) return;
           const customP = mk.price !== null && mk.price !== undefined && Number(mk.price) > 0 ? Number(mk.price) : null;
-          yVal = customP !== null ? customP : data.prices[dIdx];
+          if (isKrwMode && customP !== null) {
+            const fxAtDate =
+              (Array.isArray(data.fx_values) && data.fx_values[dIdx] > 0 ? Number(data.fx_values[dIdx]) : null) ||
+              (mk.snapshot && mk.snapshot.usdkrw > 0 ? Number(mk.snapshot.usdkrw) : null) ||
+              (data.fx_latest > 0 ? Number(data.fx_latest) : null);
+            yVal = fxAtDate ? Number((customP * fxAtDate).toFixed(2)) : data.prices[dIdx];
+          } else {
+            yVal = customP !== null ? customP : data.prices[dIdx];
+          }
         } else {
           const ser = data.series.find((s) => s.symbol === mk.symbol);
           if (!ser || ser.values[dIdx] === null || ser.values[dIdx] === undefined) return;
@@ -1159,11 +1179,56 @@ window.ValueTempCharts = (function () {
       }
     }
 
+    // Weighted average buy cost horizontal reference line (when >= 2 buy marks exist for single index)
+    if (showMarks && avgCostLine && (!opts.logScale || Number(avgCostLine.value) > 0)) {
+      const avgCol = isDark() ? "#4ADE9F" : "#1F6B4E";
+      const retTxt =
+        avgCostLine.returnPct !== null && avgCostLine.returnPct !== undefined
+          ? ` (${avgCostLine.returnPct >= 0 ? "+" : ""}${Number(avgCostLine.returnPct).toFixed(1)}%)`
+          : "";
+      const avgPill = compact
+        ? `평단 ${fmtP(avgCostLine.value)}${retTxt}`
+        : `매수 평단 ${fmtP(avgCostLine.value)} · ${avgCostLine.count}회${retTxt}`;
+      seriesList.push({
+        name: "_avgCostLine",
+        type: "line",
+        yAxisIndex: 0,
+        z: 7,
+        silent: true,
+        progressive: 0,
+        tooltip: { show: false },
+        data: [],
+        markLine: {
+          silent: true,
+          symbol: ["none", "none"],
+          lineStyle: { color: avgCol, width: 1.35, type: [6, 4], opacity: 0.92 },
+          label: {
+            show: true,
+            position: "insideStartTop",
+            distance: 6,
+            formatter: avgPill,
+            color: avgCol,
+            backgroundColor: p.surface,
+            borderColor: avgCol,
+            borderWidth: 1,
+            borderRadius: 3,
+            padding: [2, 6],
+            fontFamily: p.mono,
+            fontSize: compact ? 9 : 10,
+            fontWeight: 700
+          },
+          data: [{ yAxis: Number(avgCostLine.value) }]
+        }
+      });
+    }
+
     const leftAxisName = isMulti
-      ? "Base=100"
-      : data.symbol === "KOSPI" || data.symbol === "KOSDAQ"
-        ? "pt"
-        : data.currency;
+      ? (isKrwMode ? "Base=100 (KRW)" : "Base=100")
+      : isKrwMode
+        ? "KRW (환산)"
+        : data.symbol === "KOSPI" || data.symbol === "KOSDAQ"
+          ? "pt"
+          : data.currency;
 
     chart.setOption(
       {
@@ -1205,12 +1270,35 @@ window.ValueTempCharts = (function () {
             const dt = escapeHtml(data.dates[idx]);
             const lines = [`<strong>${dt}</strong>`];
 
-            baseSeriesInput.forEach((item) => {
+            baseSeriesInput.forEach((item, bIdx) => {
               const rawVal = item.values[idx];
               if (rawVal === null || rawVal === undefined) return;
-              const valStr = Number(rawVal).toLocaleString("en-US", { maximumFractionDigits: 2 });
               const dot = `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${item.color}"></span>`;
-              lines.push(`${dot}${escapeHtml(item.name)}: <strong>${valStr}</strong>`);
+              if (isKrwMode && !isMulti) {
+                const krwStr = Math.round(Number(rawVal)).toLocaleString("en-US");
+                const natP = Array.isArray(data.native_prices) ? data.native_prices[idx] : null;
+                const fxP = Array.isArray(data.fx_values) ? data.fx_values[idx] : null;
+                lines.push(`${dot}${escapeHtml(item.name)} (원화 환산): <strong>${krwStr}원</strong>`);
+                if (natP !== null && natP !== undefined && fxP !== null && fxP !== undefined) {
+                  lines.push(
+                    `<span style="color:${p.textMuted};font-size:11px;padding-left:13px">원가 ${Number(natP).toLocaleString("en-US", { maximumFractionDigits: 2 })} USD × 환율 ${Number(fxP).toLocaleString("en-US", { maximumFractionDigits: 1 })}원</span>`
+                  );
+                }
+              } else if (isKrwMode && isMulti) {
+                const valStr = Number(rawVal).toLocaleString("en-US", { maximumFractionDigits: 1 });
+                const serObj = data.series[bIdx];
+                const isUsdSer = serObj && serObj.currency === "USD";
+                const fxP = Array.isArray(data.fx_values) ? data.fx_values[idx] : null;
+                const natP = serObj && Array.isArray(serObj.raw_values) ? serObj.raw_values[idx] : null;
+                const fxSuffix =
+                  isUsdSer && natP !== null && natP !== undefined && fxP !== null && fxP !== undefined
+                    ? ` <span style="color:${p.textMuted};font-size:10.5px">(${Number(natP).toLocaleString("en-US", { maximumFractionDigits: 1 })} USD × ${Math.round(Number(fxP)).toLocaleString("en-US")}원)</span>`
+                    : "";
+                lines.push(`${dot}${escapeHtml(item.name)} (KRW): <strong>${valStr}</strong>${fxSuffix}`);
+              } else {
+                const valStr = Number(rawVal).toLocaleString("en-US", { maximumFractionDigits: 2 });
+                lines.push(`${dot}${escapeHtml(item.name)}: <strong>${valStr}</strong>`);
+              }
             });
             if (chartType === "dot-trend") {
               params.forEach((pt) => {
@@ -1255,15 +1343,30 @@ window.ValueTempCharts = (function () {
                 const pxTxt = mk.price !== null && mk.price !== undefined && Number(mk.price) > 0
                   ? ` @ ${Number(mk.price).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
                   : "";
+                const wtTxt = mk.type === "buy" && mk.weight && Number(mk.weight) !== 1 ? ` ×${Number(mk.weight)}` : "";
                 const memoTxt = (mk.memo || "").trim();
                 const memoLine = memoTxt
                   ? `<div style="color:${p.textMuted};font-size:11px;margin-top:1px">${escapeHtml(memoTxt)}</div>`
                   : `<div style="color:${p.textMuted};font-size:10.5px;margin-top:1px">클릭 시 메모·구분 편집</div>`;
+                const sn = mk.snapshot || null;
+                const snParts = [];
+                if (sn) {
+                  if (sn.sentiment_value !== null && sn.sentiment_value !== undefined) {
+                    snParts.push(`${sn.sentiment_key === "VKOSPI" ? "VKOSPI" : "F&G"} ${sn.sentiment_value}`);
+                  }
+                  if (sn.implied_per !== null && sn.implied_per !== undefined) snParts.push(`PER ${sn.implied_per}x`);
+                  if (sn.us10y !== null && sn.us10y !== undefined) snParts.push(`10Y ${sn.us10y}%`);
+                  if (sn.usdkrw !== null && sn.usdkrw !== undefined) snParts.push(`환율 ${Math.round(sn.usdkrw).toLocaleString("en-US")}원`);
+                }
+                const snLine = snParts.length
+                  ? `<div style="color:${p.textMuted};font-size:10px;margin-top:2px;opacity:0.9">당시 · ${escapeHtml(snParts.join(" · "))}</div>`
+                  : "";
                 lines.push(
-                  `<div style="max-width:260px;white-space:normal;line-height:1.35;margin-top:2px">` +
+                  `<div style="max-width:270px;white-space:normal;line-height:1.35;margin-top:2px">` +
                   `<span style="display:inline-block;padding:0 4px;border-radius:3px;font-size:10px;font-weight:700;color:${p.surface};background:${st.color};margin-right:4px">${escapeHtml(badgeLbl)}</span>` +
-                  `<strong>${escapeHtml(mk.symbol)}</strong>${escapeHtml(pxTxt)}` +
+                  `<strong>${escapeHtml(mk.symbol)}</strong>${escapeHtml(pxTxt)}${escapeHtml(wtTxt)}` +
                   memoLine +
+                  snLine +
                   `</div>`
                 );
               });
@@ -1327,7 +1430,15 @@ window.ValueTempCharts = (function () {
             axisLabel: {
               color: p.textMuted,
               fontSize: compact ? 10 : 11,
-              formatter: (v) => (compact && Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 }))
+              formatter: (v) => {
+                const n = Number(v);
+                if (isKrwMode && Math.abs(n) >= 1000000) {
+                  return `${(n / 10000).toLocaleString("en-US", { maximumFractionDigits: 0 })}만`;
+                }
+                return compact && Math.abs(n) >= 1000
+                  ? `${(n / 1000).toFixed(1)}k`
+                  : n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+              }
             },
             splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
           },
@@ -1440,9 +1551,10 @@ window.ValueTempCharts = (function () {
           let clickedPrice = null;
           let plotY = null;
           if (!isMulti) {
-            const rawP = data.prices[dIdx];
+            const rawP = isKrwMode && Array.isArray(data.native_prices) ? data.native_prices[dIdx] : data.prices[dIdx];
+            const plottedP = data.prices[dIdx];
             clickedPrice = rawP !== null && rawP !== undefined && Number.isFinite(Number(rawP)) ? Number(rawP) : null;
-            plotY = clickedPrice;
+            plotY = plottedP !== null && plottedP !== undefined && Number.isFinite(Number(plottedP)) ? Number(plottedP) : null;
           } else if (Array.isArray(data.series) && data.series.length) {
             const yVal = Number(coord[1]);
             let bestSer = data.series[0];

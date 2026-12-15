@@ -244,6 +244,7 @@
     overlayKeys: [...DEFAULT_OVERLAY_KEYS],
     range: "5Y",
     zoomPreset: "all",
+    krwMode: localStorage.getItem("valuetemp_krw_mode") === "1",
     logScale: false,
     showBands: true,
     showFairBand: true,
@@ -479,6 +480,8 @@
     const srs = params.get("srs");
     if (srs === "1m" || srs === "3m" || srs === "ytd") state.sectorRsPeriod = srs;
     if (params.get("log") === "1") state.logScale = true;
+    if (params.get("krw") === "1") state.krwMode = true;
+    else if (params.get("krw") === "0") state.krwMode = false;
     if (params.get("fair") === "0") state.showFairBand = false;
     if (params.get("bands") === "0") state.showBands = false;
     if (params.get("invvk") === "0") state.invertVkospi = false;
@@ -510,6 +513,7 @@
       if (state.sectorRsPeriod !== "3m") params.set("srs", state.sectorRsPeriod);
     }
     if (state.logScale) params.set("log", "1");
+    if (state.krwMode) params.set("krw", "1");
     if (!state.showFairBand) params.set("fair", "0");
     if (!state.showBands) params.set("bands", "0");
     if (!state.invertVkospi) params.set("invvk", "0");
@@ -1523,6 +1527,14 @@
       isSingleSent &&
       (effectiveKeys[0] === "VKOSPI" || (effectiveKeys[0] === "sentiment" && primInst && primInst.sentiment_key === "VKOSPI"));
 
+    const US_SYMBOLS = new Set(["SPX", "NDX", "SOX", "SCHD"]);
+    const hasUsSelected = state.selectedSymbols.some((s) => US_SYMBOLS.has(s));
+    const krwBtn = document.getElementById("toggle-krw");
+    if (krwBtn) {
+      krwBtn.classList.toggle("hidden", !hasUsSelected);
+      krwBtn.setAttribute("aria-pressed", String(state.krwMode && hasUsSelected));
+    }
+
     const bandsBtn = document.getElementById("toggle-bands");
     bandsBtn.classList.toggle("hidden", !(isSingleSent || isSingleMacroWithZone));
     bandsBtn.textContent = isSingleSent ? "공포·탐욕 음영" : "위험·안전 음영";
@@ -1571,13 +1583,14 @@
         const ev = HISTORICAL_EVENTS[state.zoomPreset] || null;
         const dateQs = ev ? `&start=${ev.start}${ev.end ? `&end=${ev.end}` : ""}` : "";
         const ovParam = encodeURIComponent(state.overlayKeys.length ? state.overlayKeys.join(",") : "none");
+        const curParam = state.krwMode ? "&currency=KRW" : "";
         let data;
         if (syms.length === 1) {
-          data = await apiGet(`/api/indices/${syms[0]}/overlay?range=${state.range}&overlay=${ovParam}${dateQs}`);
+          data = await apiGet(`/api/indices/${syms[0]}/overlay?range=${state.range}&overlay=${ovParam}${curParam}${dateQs}`);
           data.isMulti = false;
         } else {
           data = await apiGet(
-            `/api/compare?symbols=${encodeURIComponent(syms.join(","))}&range=${state.range}&overlay=${ovParam}${dateQs}`
+            `/api/compare?symbols=${encodeURIComponent(syms.join(","))}&range=${state.range}&overlay=${ovParam}${curParam}${dateQs}`
           );
           data.isMulti = true;
         }
@@ -1614,13 +1627,16 @@
     const titleEl = document.getElementById("overlay-title");
     const ovItems = Array.isArray(data.overlays) && data.overlays.length ? data.overlays : (data.overlay ? [data.overlay] : []);
     const ovNamesText = ovItems.map((o) => o.name).join(" · ");
+    const isKrwMode = data.currency_mode === "KRW";
+    const krwTag = isKrwMode ? " (원화 환산)" : "";
     if (data.isMulti) {
       const names = data.series.map((s) => s.symbol).join(" · ");
-      titleEl.textContent = ovNamesText ? `${names} (Base = 100) × ${ovNamesText}` : `${names} (Base = 100)`;
+      const baseLbl = isKrwMode ? "Base = 100 · 원화 환산" : "Base = 100";
+      titleEl.textContent = ovNamesText ? `${names} (${baseLbl}) × ${ovNamesText}` : `${names} (${baseLbl})`;
     } else {
       titleEl.textContent = ovNamesText
-        ? `${formatIndexTitle(data.name, data.symbol)} × ${ovNamesText}`
-        : formatIndexTitle(data.name, data.symbol);
+        ? `${formatIndexTitle(data.name, data.symbol)}${krwTag} × ${ovNamesText}`
+        : `${formatIndexTitle(data.name, data.symbol)}${krwTag}`;
     }
     let corrNote = "";
     if (!data.isMulti && data.correlation && data.correlation.r !== undefined) {
@@ -1654,14 +1670,19 @@
     // Dynamic Fair-Value River (1안 + US/KR differentiated model + PER/PBR toggle + Toss-style hint)
     let fairBand = null;
     let plainHintHtml = "";
-    const fmtPxHint = (v) =>
-      v >= 100 ? Math.round(v).toLocaleString("en-US") : Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
+    const fmtPxHint = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return "—";
+      if (isKrwMode && Math.abs(n) >= 1000000) return `${Math.round(n / 10000).toLocaleString("en-US")}만원`;
+      return Math.abs(n) >= 100 ? Math.round(n).toLocaleString("en-US") : n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+    };
 
     if (!data.isMulti && state.showFairBand && !isPreValuationEvent() && state.overview) {
       const idx = state.overview.indices.find((i) => i.symbol === data.symbol);
       if (idx && idx.latest_close && idx.per && idx.pbr) {
         const bInfo = baselineInfo();
-        const px = idx.latest_close;
+        const fxScale = isKrwMode && data.fx_latest && Number(data.fx_latest) > 0 ? Number(data.fx_latest) : 1;
+        const px = idx.latest_close * fxScale;
         const includeFuture = !isPastFixedEvent();
 
         if (state.fairMetric === "pbr") {
@@ -1802,7 +1823,11 @@
       ? data.series.filter((s) => !s.values || !s.values.some((v) => v !== null && v !== undefined)).map((s) => s.symbol)
       : [];
 
-    const modeLabel = state.chartType === "scatter" ? "점도표 · " : state.chartType === "dot-trend" ? "점도표+20일 추세 · " : "";
+    const krwNotePrefix =
+      isKrwMode && data.fx_start && data.fx_end
+        ? `원화 환산 (환율 ${Math.round(data.fx_start).toLocaleString("en-US")}→${Math.round(data.fx_end).toLocaleString("en-US")}원, ${data.fx_change_pct >= 0 ? "+" : ""}${Number(data.fx_change_pct).toFixed(1)}%) · `
+        : "";
+    const modeLabel = `${krwNotePrefix}${state.chartType === "scatter" ? "점도표 · " : state.chartType === "dot-trend" ? "점도표+20일 추세 · " : ""}`;
     const visibleOvItems = ovItems.filter(
       (o) => o && o.has_data !== false && Array.isArray(o.values) && o.values.some((v) => v !== null && v !== undefined)
     );
@@ -1859,6 +1884,9 @@
     }
 
     const activeMarks = getMarksForActiveView();
+    const avgCostLine = !data.isMulti
+      ? computeBuyAverageCost(data.symbol, isKrwMode, data.fx_latest || null, data)
+      : null;
     renderMarksPanel();
     Charts.renderOverlay("chart-overlay", data, {
       chartType: state.chartType,
@@ -1866,6 +1894,7 @@
       showBands: state.showBands,
       invertVkospi: state.invertVkospi,
       fairBand,
+      avgCostLine,
       zoomWindow: computeZoomWindow(data.dates),
       preserveZoom: Boolean(renderOpts.preserveZoom),
       userMarks: activeMarks,
@@ -1883,8 +1912,10 @@
           symbol,
           date,
           price,
+          weight: 1,
           type: "memo",
           memo: "",
+          snapshot: null,
           createdAt: nowIso,
           updatedAt: nowIso
         });
@@ -1895,9 +1926,10 @@
           state.showMarks = true;
           try { localStorage.setItem("valuetemp_show_marks", "1"); } catch (_e) {}
         }
-        flashMarkClickHint(`${symbol} ${date} 타점 저장됨 · 핀을 다시 클릭해 메모 편집`);
+        flashMarkClickHint(`${symbol} ${date} 타점 저장됨 · 마커 클릭해 메모 편집`);
         renderMarksPanel();
         renderOverlaySection({ preserveZoom: true });
+        fetchAndAttachMarkSnapshot(created.id, created.symbol, created.date);
       },
       onMarkClick: (mark) => {
         if (mark) openMarkModal(mark);
@@ -1912,6 +1944,8 @@
   const VALID_MARK_TYPES = new Set(["buy", "sell", "memo"]);
   const MARK_TYPE_LABELS = { buy: "▲ 매수", sell: "▼ 매도", memo: "● 타점" };
   let markHintTimer = null;
+  const snapshotCache = new Map();
+  let modalSnapshotSeq = 0;
 
   function flashMarkClickHint(msg) {
     const el = document.getElementById("marks-click-hint");
@@ -1925,6 +1959,27 @@
     }, 3200);
   }
 
+  function normalizeSnapshot(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const numOrNull = (v) => (v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
+    const out = {
+      sentiment_key: raw.sentiment_key ? String(raw.sentiment_key) : null,
+      sentiment_value: numOrNull(raw.sentiment_value),
+      sentiment_label: raw.sentiment_label ? String(raw.sentiment_label) : null,
+      us10y: numOrNull(raw.us10y),
+      wti: numOrNull(raw.wti),
+      usdkrw: numOrNull(raw.usdkrw),
+      implied_per: numOrNull(raw.implied_per)
+    };
+    const hasAny =
+      out.sentiment_value !== null ||
+      out.us10y !== null ||
+      out.wti !== null ||
+      out.usdkrw !== null ||
+      out.implied_per !== null;
+    return hasAny ? out : null;
+  }
+
   function normalizeMarkItem(raw) {
     if (!raw || typeof raw !== "object") return null;
     const sym = String(raw.symbol || "").toUpperCase();
@@ -1933,15 +1988,122 @@
     const type = VALID_MARK_TYPES.has(raw.type) ? raw.type : "memo";
     const numPrice = raw.price !== null && raw.price !== undefined && raw.price !== "" ? Number(raw.price) : null;
     const price = numPrice !== null && Number.isFinite(numPrice) && numPrice > 0 ? Number(numPrice.toFixed(4)) : null;
+    const numWeight = raw.weight !== null && raw.weight !== undefined && raw.weight !== "" ? Number(raw.weight) : 1;
+    const weight = Number.isFinite(numWeight) && numWeight > 0 ? Number(numWeight.toFixed(4)) : 1;
     return {
       id: String(raw.id || `mk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
       symbol: sym,
       date: dt,
       price,
+      weight,
       type,
       memo: String(raw.memo || "").trim().slice(0, 300),
+      snapshot: normalizeSnapshot(raw.snapshot),
       createdAt: raw.createdAt || new Date().toISOString(),
       updatedAt: raw.updatedAt || new Date().toISOString()
+    };
+  }
+
+  async function fetchPointSnapshot(symbol, date) {
+    const key = `${symbol}:${date}`;
+    if (snapshotCache.has(key)) return snapshotCache.get(key);
+    try {
+      const res = await apiGet(`/api/snapshot?symbol=${encodeURIComponent(symbol)}&date=${encodeURIComponent(date)}`);
+      const snap = normalizeSnapshot(res);
+      snapshotCache.set(key, snap);
+      return snap;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  async function fetchAndAttachMarkSnapshot(markId, symbol, date) {
+    const snap = await fetchPointSnapshot(symbol, date);
+    if (!snap) return;
+    const target = state.chartMarks.find((m) => m.id === markId);
+    if (!target || target.symbol !== symbol || target.date !== date) return;
+    target.snapshot = snap;
+    saveChartMarks();
+    renderMarksPanel();
+    if (state.chartTab === "overlay" && state.overlayData) {
+      renderOverlaySection({ preserveZoom: true });
+    }
+  }
+
+  function formatSnapshotChipsHtml(snap) {
+    if (!snap) return "";
+    const parts = [];
+    if (snap.sentiment_value !== null && snap.sentiment_value !== undefined) {
+      const sLbl = snap.sentiment_key === "VKOSPI" ? "VKOSPI" : "F&G";
+      parts.push(`${sLbl} ${snap.sentiment_value}`);
+    }
+    if (snap.implied_per !== null && snap.implied_per !== undefined) {
+      parts.push(`PER ${snap.implied_per}x`);
+    }
+    if (snap.us10y !== null && snap.us10y !== undefined) {
+      parts.push(`10Y ${snap.us10y}%`);
+    }
+    if (snap.wti !== null && snap.wti !== undefined) {
+      parts.push(`WTI $${snap.wti}`);
+    }
+    if (snap.usdkrw !== null && snap.usdkrw !== undefined) {
+      parts.push(`환율 ${Math.round(snap.usdkrw).toLocaleString("en-US")}원`);
+    }
+    if (!parts.length) return "";
+    return `<div class="mark-item-snap tabular">${parts.map((p) => `<span class="mark-snap-chip">${esc(p)}</span>`).join("")}</div>`;
+  }
+
+  function lookupLatestFx() {
+    if (state.overlayData && state.overlayData.fx_latest > 0) return Number(state.overlayData.fx_latest);
+    if (state.overview && Array.isArray(state.overview.macros)) {
+      const fx = state.overview.macros.find((m) => m.key === "USDKRW");
+      if (fx && fx.latest_value > 0) return Number(fx.latest_value);
+    }
+    return null;
+  }
+
+  function computeBuyAverageCost(symbol, asKrw = false, fxLatestOverride = null, overlayData = null) {
+    const buys = state.chartMarks.filter((m) => m.symbol === symbol && m.type === "buy" && m.price && m.price > 0);
+    if (buys.length < 2) return null;
+    const isUs = symbol !== "KOSPI" && symbol !== "KOSDAQ";
+    const useKrw = Boolean(asKrw && isUs);
+    const latestFx = fxLatestOverride || lookupLatestFx();
+    const dateIdxMap = new Map();
+    if (overlayData && Array.isArray(overlayData.dates)) {
+      overlayData.dates.forEach((d, i) => dateIdxMap.set(d, i));
+    }
+
+    let totalCost = 0;
+    let totalWeight = 0;
+    for (const mk of buys) {
+      const w = mk.weight && mk.weight > 0 ? Number(mk.weight) : 1;
+      let unitPrice = Number(mk.price);
+      if (useKrw) {
+        let fxAt = mk.snapshot && mk.snapshot.usdkrw > 0 ? Number(mk.snapshot.usdkrw) : null;
+        if (!fxAt && overlayData && Array.isArray(overlayData.fx_values) && dateIdxMap.has(mk.date)) {
+          const fv = overlayData.fx_values[dateIdxMap.get(mk.date)];
+          if (fv > 0) fxAt = Number(fv);
+        }
+        if (!fxAt) fxAt = latestFx;
+        if (!fxAt) return null;
+        unitPrice = unitPrice * fxAt;
+      }
+      totalCost += unitPrice * w;
+      totalWeight += w;
+    }
+    if (totalWeight <= 0) return null;
+    const avgCost = totalCost / totalWeight;
+    const latestClose = lookupLatestClose(symbol);
+    let latestVal = latestClose;
+    if (useKrw && latestClose && latestFx) latestVal = latestClose * latestFx;
+    const returnPct = latestVal && avgCost > 0 ? ((latestVal - avgCost) / avgCost) * 100 : null;
+    return {
+      symbol,
+      value: Number(avgCost.toFixed(2)),
+      count: buys.length,
+      totalWeight: Number(totalWeight.toFixed(2)),
+      returnPct: returnPct !== null ? Number(returnPct.toFixed(1)) : null,
+      isKrw: useKrw
     };
   }
 
@@ -1984,7 +2146,7 @@
     const idx = d.dates.indexOf(date);
     if (idx < 0) return null;
     if (!d.isMulti && d.symbol === symbol) {
-      const v = d.prices && d.prices[idx];
+      const v = d.currency_mode === "KRW" && Array.isArray(d.native_prices) ? d.native_prices[idx] : d.prices && d.prices[idx];
       return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null;
     }
     if (d.isMulti && Array.isArray(d.series)) {
@@ -2018,9 +2180,36 @@
 
     const panel = document.getElementById("chart-marks-panel");
     const listEl = document.getElementById("chart-marks-list");
+    const avgEl = document.getElementById("marks-avg-summary");
     if (!panel || !listEl) return;
     panel.classList.toggle("hidden", !state.marksPanelOpen);
     if (!state.marksPanelOpen) return;
+
+    // Show weighted buy average cost summary for any displayed symbol with >= 2 buy marks
+    if (avgEl) {
+      const symsForAvg = state.marksScopeAll
+        ? Array.from(new Set(allSorted.map((m) => m.symbol)))
+        : state.selectedSymbols;
+      const isKrwActive = Boolean(state.krwMode);
+      const avgCards = symsForAvg
+        .map((sym) => computeBuyAverageCost(sym, isKrwActive, null, state.overlayData))
+        .filter(Boolean);
+      if (avgCards.length) {
+        avgEl.innerHTML = avgCards
+          .map((a) => {
+            const dec = a.isKrw ? 0 : a.symbol === "SCHD" ? 2 : a.symbol === "KOSPI" || a.symbol === "KOSDAQ" ? 2 : 1;
+            const unit = a.isKrw ? "원" : "";
+            const retCls = a.returnPct !== null ? (a.returnPct > 0.05 ? "delta-cheap" : a.returnPct < -0.05 ? "delta-expensive" : "delta-neutral") : "";
+            const retTxt = a.returnPct !== null ? `<strong class="${retCls}">${a.returnPct >= 0 ? "+" : ""}${a.returnPct.toFixed(1)}%</strong>` : "";
+            const wtTxt = a.totalWeight !== a.count ? ` · 총 비중 ${a.totalWeight}` : "";
+            return `<span><strong>${esc(a.symbol)}</strong> 분할매수 ${a.count}회${wtTxt} · 가중 평단가 <strong class="tabular">${fmtNum(a.value, dec)}${unit}</strong>${a.isKrw ? " (원화)" : ""} · 현재 대비 ${retTxt}</span>`;
+          })
+          .join("");
+        avgEl.classList.remove("hidden");
+      } else {
+        avgEl.classList.add("hidden");
+      }
+    }
 
     if (!shown.length) {
       const scopeHint = state.marksScopeAll
@@ -2030,20 +2219,39 @@
       return;
     }
 
+    // Lazily backfill missing historical market snapshots for older marks
+    shown.forEach((mk) => {
+      if (!mk.snapshot && !snapshotCache.has(`${mk.symbol}:${mk.date}`)) {
+        fetchAndAttachMarkSnapshot(mk.id, mk.symbol, mk.date);
+      }
+    });
+
     listEl.innerHTML = shown
       .map((mk) => {
         const badgeCls = mk.type === "buy" ? "is-buy" : mk.type === "sell" ? "is-sell" : "is-memo";
         const typeTxt = MARK_TYPE_LABELS[mk.type] || MARK_TYPE_LABELS.memo;
         const dec = mk.symbol === "SCHD" ? 2 : mk.symbol === "KOSPI" || mk.symbol === "KOSDAQ" ? 2 : 1;
         const pxStr = mk.price !== null ? fmtNum(mk.price, dec) : "—";
+        const wtBadge = mk.type === "buy" && mk.weight && Number(mk.weight) !== 1 ? `<span class="mark-item-date tabular">×${Number(mk.weight)}</span>` : "";
         const latest = lookupLatestClose(mk.symbol);
         let retHtml = "";
         if (mk.price && mk.price > 0 && latest && latest > 0) {
-          const retPct = ((latest - mk.price) / mk.price) * 100;
+          const isUs = mk.symbol !== "KOSPI" && mk.symbol !== "KOSDAQ";
+          const latestFx = state.krwMode && isUs ? lookupLatestFx() : null;
+          const entryFx = state.krwMode && isUs && mk.snapshot && mk.snapshot.usdkrw > 0 ? Number(mk.snapshot.usdkrw) : null;
+          let retPct = ((latest - mk.price) / mk.price) * 100;
+          let retTitle = `현재가(${fmtNum(latest, dec)}) 대비 변화율`;
+          let krwSuffix = "";
+          if (state.krwMode && isUs && latestFx && entryFx) {
+            retPct = ((latest * latestFx - mk.price * entryFx) / (mk.price * entryFx)) * 100;
+            retTitle = `원화 환산 수익률 (진입 환율 ${Math.round(entryFx)}원 → 현재 ${Math.round(latestFx)}원)`;
+            krwSuffix = " (원화)";
+          }
           const retCls = retPct > 0.05 ? "delta-cheap" : retPct < -0.05 ? "delta-expensive" : "delta-neutral";
-          retHtml = `<span class="mark-item-ret tabular ${retCls}" title="현재가(${fmtNum(latest, dec)}) 대비 변화율">현재 대비 ${retPct >= 0 ? "+" : ""}${retPct.toFixed(1)}%</span>`;
+          retHtml = `<span class="mark-item-ret tabular ${retCls}" title="${esc(retTitle)}">현재 대비 ${retPct >= 0 ? "+" : ""}${retPct.toFixed(1)}%${krwSuffix}</span>`;
         }
         const memoHtml = mk.memo ? `<p class="mark-item-memo">${esc(mk.memo)}</p>` : "";
+        const snapHtml = formatSnapshotChipsHtml(mk.snapshot);
         const inActive = state.selectedSymbols.includes(mk.symbol);
         const jumpBtn = !inActive
           ? `<button type="button" class="btn compact" data-mark-jump="${esc(mk.symbol)}">차트</button>`
@@ -2056,9 +2264,11 @@
                 <span class="mark-item-sym">${esc(mk.symbol)}</span>
                 <span class="mark-item-date tabular">${esc(mk.date)}</span>
                 <span class="mark-item-price tabular">${esc(pxStr)}</span>
+                ${wtBadge}
                 ${retHtml}
               </div>
               ${memoHtml}
+              ${snapHtml}
             </div>
             <div class="mark-item-actions">
               ${jumpBtn}
@@ -2069,6 +2279,55 @@
         `;
       })
       .join("");
+  }
+
+  function renderModalSnapshotBox(snap, loading = false) {
+    const box = document.getElementById("mark-snapshot-box");
+    if (!box) return;
+    if (loading) {
+      box.innerHTML = "당시 시장 환경 스냅샷을 조회하는 중입니다...";
+      box.classList.remove("hidden");
+      return;
+    }
+    if (!snap) {
+      box.classList.add("hidden");
+      return;
+    }
+    const items = [];
+    if (snap.sentiment_value !== null && snap.sentiment_value !== undefined) {
+      const sName = snap.sentiment_key === "VKOSPI" ? "VKOSPI" : "CNN F&G";
+      items.push(`${sName} <strong>${snap.sentiment_value}</strong>`);
+    }
+    if (snap.implied_per !== null && snap.implied_per !== undefined) {
+      items.push(`당시 추정 PER <strong>${snap.implied_per}x</strong>`);
+    }
+    if (snap.us10y !== null && snap.us10y !== undefined) {
+      items.push(`미 10년물 <strong>${snap.us10y}%</strong>`);
+    }
+    if (snap.wti !== null && snap.wti !== undefined) {
+      items.push(`WTI <strong>$${snap.wti}</strong>`);
+    }
+    if (snap.usdkrw !== null && snap.usdkrw !== undefined) {
+      items.push(`원/달러 <strong>${Math.round(snap.usdkrw).toLocaleString("en-US")}원</strong>`);
+    }
+    if (!items.length) {
+      box.classList.add("hidden");
+      return;
+    }
+    box.innerHTML = `<div><strong>진입 당시 시장 스냅샷</strong> · ${items.join(" · ")}</div>`;
+    box.classList.remove("hidden");
+  }
+
+  async function refreshModalSnapshot(symbol, date, existingSnap = null) {
+    const seq = ++modalSnapshotSeq;
+    if (existingSnap) {
+      renderModalSnapshotBox(existingSnap, false);
+      return;
+    }
+    renderModalSnapshotBox(null, true);
+    const snap = await fetchPointSnapshot(symbol, date);
+    if (seq !== modalSnapshotSeq) return;
+    renderModalSnapshotBox(snap, false);
   }
 
   function setModalMarkType(type) {
@@ -2100,6 +2359,7 @@
     const symEl = document.getElementById("mark-symbol");
     const dtEl = document.getElementById("mark-date");
     const pxEl = document.getElementById("mark-price");
+    const wtEl = document.getElementById("mark-weight");
     const memoEl = document.getElementById("mark-memo");
     const delBtn = document.getElementById("mark-delete-btn");
 
@@ -2110,13 +2370,15 @@
     pxEl.value = seed && seed.price !== null && seed.price !== undefined && Number(seed.price) > 0
       ? String(Number(Number(seed.price).toFixed(2)))
       : "";
-    setModalMarkType((seed && seed.type) || "buy");
+    if (wtEl) wtEl.value = seed && seed.weight > 0 ? String(Number(seed.weight)) : "1";
+    setModalMarkType((seed && seed.type) || "memo");
     memoEl.value = (seed && seed.memo) || "";
     delBtn.classList.toggle("hidden", !isEdit);
 
     backdrop.classList.remove("hidden");
     backdrop.setAttribute("aria-hidden", "false");
     modal.classList.remove("hidden");
+    refreshModalSnapshot(symEl.value, dtEl.value, seed && seed.snapshot ? seed.snapshot : null);
     setTimeout(() => memoEl.focus(), 20);
   }
 
@@ -3311,6 +3573,17 @@
       renderOverlaySection();
     });
 
+    const toggleKrwBtn = document.getElementById("toggle-krw");
+    if (toggleKrwBtn) {
+      toggleKrwBtn.addEventListener("click", async () => {
+        state.krwMode = !state.krwMode;
+        try { localStorage.setItem("valuetemp_krw_mode", state.krwMode ? "1" : "0"); } catch (_e) {}
+        renderToolbarState();
+        renderMarksPanel();
+        await loadAndRenderActiveTab();
+      });
+    }
+
     document.getElementById("metric-per-btn").addEventListener("click", () => {
       state.valMetric = "per";
       state.matrixMetric = "per";
@@ -3530,11 +3803,13 @@
     const markSymbolEl = document.getElementById("mark-symbol");
     const markDateEl = document.getElementById("mark-date");
     const refreshModalAutoPrice = () => {
-      if (state.editingMarkId) return;
-      const p = lookupPriceInOverlay(markSymbolEl.value, markDateEl.value);
-      if (p !== null) {
-        document.getElementById("mark-price").value = String(Number(p.toFixed(2)));
+      if (!state.editingMarkId) {
+        const p = lookupPriceInOverlay(markSymbolEl.value, markDateEl.value);
+        if (p !== null) {
+          document.getElementById("mark-price").value = String(Number(p.toFixed(2)));
+        }
       }
+      refreshModalSnapshot(markSymbolEl.value, markDateEl.value, null);
     };
     if (markSymbolEl) markSymbolEl.addEventListener("change", refreshModalAutoPrice);
     if (markDateEl) markDateEl.addEventListener("change", refreshModalAutoPrice);
@@ -3572,13 +3847,22 @@
       markForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const nowIso = new Date().toISOString();
+        const symVal = document.getElementById("mark-symbol").value;
+        const dtVal = document.getElementById("mark-date").value;
+        const wtEl = document.getElementById("mark-weight");
+        const existingObj = state.editingMarkId ? state.chartMarks.find((m) => m.id === state.editingMarkId) : null;
+        const sameKey = existingObj && existingObj.symbol === symVal && existingObj.date === dtVal;
+        const cachedSnap = snapshotCache.get(`${symVal}:${dtVal}`) || (sameKey ? existingObj.snapshot : null);
+
         const rawEntry = {
           id: state.editingMarkId || `mk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          symbol: document.getElementById("mark-symbol").value,
-          date: document.getElementById("mark-date").value,
+          symbol: symVal,
+          date: dtVal,
           price: document.getElementById("mark-price").value,
+          weight: wtEl ? wtEl.value : 1,
           type: getModalMarkType(),
           memo: document.getElementById("mark-memo").value,
+          snapshot: cachedSnap,
           updatedAt: nowIso
         };
         const normalized = normalizeMarkItem(rawEntry);
@@ -3602,6 +3886,9 @@
         closeMarkModal();
         renderMarksPanel();
         if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection({ preserveZoom: true });
+        if (!normalized.snapshot) {
+          fetchAndAttachMarkSnapshot(normalized.id, normalized.symbol, normalized.date);
+        }
       });
     }
 
