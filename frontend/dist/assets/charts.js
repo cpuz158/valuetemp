@@ -1111,6 +1111,8 @@ window.ValueTempCharts = (function () {
         userMarkPoints.push({
           value: [plottedDate, Number(yVal)],
           _mark: mk,
+          _dateIdx: dIdx,
+          _color: st.color,
           symbol: st.symbol,
           symbolRotate: st.rotate,
           symbolSize: st.size,
@@ -1361,61 +1363,86 @@ window.ValueTempCharts = (function () {
 
       const zr = chart.getZr && chart.getZr();
       if (zr) {
-        const hitRadius = compact ? 28 : 24;
+        const hitRadius = compact ? 42 : 36;
+        const defaultAccent = isDark() ? "#E5A94E" : "#B57214";
+        const hexToRgba = (hex, alpha) => {
+          const clean = String(hex || "").replace("#", "");
+          if (clean.length !== 6) return `rgba(181,114,20,${alpha})`;
+          const r = parseInt(clean.slice(0, 2), 16);
+          const g = parseInt(clean.slice(2, 4), 16);
+          const b = parseInt(clean.slice(4, 6), 16);
+          return `rgba(${r},${g},${b},${alpha})`;
+        };
+
+        // 60fps ZRender magnetic focus overlay (no setOption re-render on mousemove)
+        const magRing = window.echarts && window.echarts.graphic
+          ? new window.echarts.graphic.Circle({
+              silent: true,
+              invisible: true,
+              z: 100,
+              shape: { cx: 0, cy: 0, r: 16 },
+              style: { fill: "transparent", stroke: defaultAccent, lineWidth: 2, opacity: 0.9 }
+            })
+          : null;
+        const magCore = window.echarts && window.echarts.graphic
+          ? new window.echarts.graphic.Circle({
+              silent: true,
+              invisible: true,
+              z: 101,
+              shape: { cx: 0, cy: 0, r: 6 },
+              style: { fill: defaultAccent, stroke: p.surface, lineWidth: 2, opacity: 1 }
+            })
+          : null;
+        if (magRing) zr.add(magRing);
+        if (magCore) zr.add(magCore);
+
+        let lockedHit = null;
+        let tipRaf = 0;
+
+        const hideMagneticOverlay = () => {
+          lockedHit = null;
+          if (tipRaf) {
+            cancelAnimationFrame(tipRaf);
+            tipRaf = 0;
+          }
+          if (magRing) magRing.attr({ invisible: true });
+          if (magCore) magCore.attr({ invisible: true });
+          const dom = chart.getDom && chart.getDom();
+          if (dom) dom.style.cursor = "";
+        };
+
         const findNearestVisibleMark = (clickX, clickY) => {
           if (!userMarkPoints.length) return null;
-          let bestMark = null;
+          let bestHit = null;
           let bestDist = Infinity;
           for (let i = 0; i < userMarkPoints.length; i++) {
             const mp = userMarkPoints[i];
-            const px = chart.convertToPixel({ seriesIndex: 0 }, mp.value);
+            const px = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, mp.value);
             if (!Array.isArray(px) || !Number.isFinite(px[0]) || !Number.isFinite(px[1])) continue;
             const dist = Math.hypot(clickX - px[0], clickY - px[1]);
             if (dist <= hitRadius && dist < bestDist) {
               bestDist = dist;
-              bestMark = mp._mark;
+              bestHit = { mark: mp._mark, x: px[0], y: px[1], dateIdx: mp._dateIdx, color: mp._color || defaultAccent };
             }
           }
-          return bestMark;
+          return bestHit;
         };
 
-        zr.on("mousedown", (ev) => {
-          pointerDown = { x: ev.offsetX, y: ev.offsetY };
-        });
-        zr.on("mousemove", (ev) => {
-          if (!userMarkPoints.length) return;
-          const near = findNearestVisibleMark(ev.offsetX, ev.offsetY);
-          const dom = chart.getDom && chart.getDom();
-          if (dom) dom.style.cursor = near ? "pointer" : "";
-        });
-        zr.on("click", (ev) => {
-          if (pinClickConsumed) return;
-          if (pointerDown && Math.hypot(ev.offsetX - pointerDown.x, ev.offsetY - pointerDown.y) > 6) {
-            return;
-          }
-          const pt = [ev.offsetX, ev.offsetY];
-          if (!chart.containPixel("grid", pt)) return;
-
-          // Generous pixel-proximity hit-test (24px desktop / 28px mobile) prevents misclicks on dense timelines
-          const nearestMark = findNearestVisibleMark(ev.offsetX, ev.offsetY);
-          if (nearestMark && typeof opts.onMarkClick === "function") {
-            opts.onMarkClick(nearestMark);
-            return;
-          }
-
-          if (typeof opts.onChartPointClick !== "function") return;
-          const coord = chart.convertFromPixel({ seriesIndex: 0 }, pt);
-          if (!Array.isArray(coord) || !Number.isFinite(coord[0])) return;
+        const resolveSnapPoint = (pt) => {
+          const coord = chart.convertFromPixel({ xAxisIndex: 0, yAxisIndex: 0 }, pt);
+          if (!Array.isArray(coord) || !Number.isFinite(coord[0])) return null;
           const dIdx = Math.round(coord[0]);
-          if (dIdx < 0 || dIdx > lastRealIdx) return;
+          if (dIdx < 0 || dIdx > lastRealIdx) return null;
           const clickedDate = data.dates[dIdx];
-          if (!clickedDate || clickedDate === "+12M" || clickedDate.startsWith("__fut_")) return;
+          if (!clickedDate || clickedDate === "+12M" || clickedDate.startsWith("__fut_")) return null;
 
           let clickedSymbol = data.symbol;
           let clickedPrice = null;
+          let plotY = null;
           if (!isMulti) {
             const rawP = data.prices[dIdx];
             clickedPrice = rawP !== null && rawP !== undefined && Number.isFinite(Number(rawP)) ? Number(rawP) : null;
+            plotY = clickedPrice;
           } else if (Array.isArray(data.series) && data.series.length) {
             const yVal = Number(coord[1]);
             let bestSer = data.series[0];
@@ -1430,10 +1457,119 @@ window.ValueTempCharts = (function () {
               }
             });
             clickedSymbol = bestSer.symbol;
+            plotY = bestSer.values && bestSer.values[dIdx] !== null && bestSer.values[dIdx] !== undefined ? Number(bestSer.values[dIdx]) : null;
             const rawP = bestSer.raw_values && bestSer.raw_values[dIdx];
             clickedPrice = rawP !== null && rawP !== undefined && Number.isFinite(Number(rawP)) ? Number(rawP) : null;
           }
-          opts.onChartPointClick({ symbol: clickedSymbol, date: clickedDate, price: clickedPrice });
+          const px = plotY !== null ? chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [clickedDate, plotY]) : null;
+          return {
+            symbol: clickedSymbol,
+            date: clickedDate,
+            price: clickedPrice,
+            x: Array.isArray(px) && Number.isFinite(px[0]) ? px[0] : null,
+            y: Array.isArray(px) && Number.isFinite(px[1]) ? px[1] : null
+          };
+        };
+
+        chart.on("datazoom", hideMagneticOverlay);
+        zr.on("globalout", hideMagneticOverlay);
+
+        zr.on("mousedown", (ev) => {
+          pointerDown = { x: ev.offsetX, y: ev.offsetY };
+        });
+
+        zr.on("mousemove", (ev) => {
+          const pt = [ev.offsetX, ev.offsetY];
+          if (!chart.containPixel("grid", pt)) {
+            hideMagneticOverlay();
+            return;
+          }
+          const dom = chart.getDom && chart.getDom();
+          const hit = findNearestVisibleMark(ev.offsetX, ev.offsetY);
+          if (hit) {
+            lockedHit = hit;
+            if (dom) dom.style.cursor = "pointer";
+            if (magRing) {
+              magRing.attr({
+                invisible: false,
+                shape: { cx: hit.x, cy: hit.y, r: 16 },
+                style: {
+                  fill: hexToRgba(hit.color, 0.2),
+                  stroke: hit.color,
+                  lineWidth: 2,
+                  lineDash: null,
+                  opacity: 0.95
+                }
+              });
+            }
+            if (magCore) {
+              magCore.attr({
+                invisible: false,
+                shape: { cx: hit.x, cy: hit.y, r: 6.5 },
+                style: { fill: hit.color, stroke: p.surface, lineWidth: 2, opacity: 1 }
+              });
+            }
+            if (hit.dateIdx !== undefined && hit.dateIdx >= 0) {
+              if (tipRaf) cancelAnimationFrame(tipRaf);
+              tipRaf = requestAnimationFrame(() => {
+                tipRaf = 0;
+                if (chart && !chart.isDisposed() && lockedHit && lockedHit.dateIdx === hit.dateIdx) {
+                  chart.dispatchAction({ type: "showTip", seriesIndex: 0, dataIndex: hit.dateIdx });
+                }
+              });
+            }
+            return;
+          }
+
+          // Free chart space: show subtle magnetic snap ring riding on the exact price curve point
+          lockedHit = null;
+          const snap = resolveSnapPoint(pt);
+          if (snap && snap.x !== null && snap.y !== null) {
+            if (dom) dom.style.cursor = "crosshair";
+            if (magRing) {
+              magRing.attr({
+                invisible: false,
+                shape: { cx: snap.x, cy: snap.y, r: 8.5 },
+                style: {
+                  fill: hexToRgba(defaultAccent, 0.12),
+                  stroke: defaultAccent,
+                  lineWidth: 1.4,
+                  lineDash: [3, 2],
+                  opacity: 0.82
+                }
+              });
+            }
+            if (magCore) {
+              magCore.attr({
+                invisible: false,
+                shape: { cx: snap.x, cy: snap.y, r: 3.2 },
+                style: { fill: defaultAccent, stroke: p.surface, lineWidth: 1.4, opacity: 0.9 }
+              });
+            }
+          } else {
+            hideMagneticOverlay();
+          }
+        });
+
+        zr.on("click", (ev) => {
+          if (pinClickConsumed) return;
+          if (pointerDown && Math.hypot(ev.offsetX - pointerDown.x, ev.offsetY - pointerDown.y) > 6) {
+            return;
+          }
+          const pt = [ev.offsetX, ev.offsetY];
+          if (!chart.containPixel("grid", pt)) return;
+
+          // Magnetic lock-on takes priority (36px desktop / 42px mobile) — never drops an accidental duplicate near an existing mark
+          const nearestHit = lockedHit || findNearestVisibleMark(ev.offsetX, ev.offsetY);
+          if (nearestHit && nearestHit.mark && typeof opts.onMarkClick === "function") {
+            opts.onMarkClick(nearestHit.mark);
+            return;
+          }
+
+          if (typeof opts.onChartPointClick !== "function") return;
+          const snap = resolveSnapPoint(pt);
+          if (!snap) return;
+          opts.onChartPointClick({ symbol: snap.symbol, date: snap.date, price: snap.price });
         });
       }
     }
