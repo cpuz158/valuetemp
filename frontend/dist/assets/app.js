@@ -261,6 +261,11 @@
     sectorData: null,
     watchRules: loadWatchRules(),
     watchPanelOpen: false,
+    chartMarks: [],
+    showMarks: localStorage.getItem("valuetemp_show_marks") !== "0",
+    marksPanelOpen: false,
+    marksScopeAll: false,
+    editingMarkId: null,
     syncDrawerOpen: false,
     syncing: false,
     popoverPinned: false,
@@ -1853,15 +1858,289 @@
       }
     }
 
+    const activeMarks = getMarksForActiveView();
+    renderMarksPanel();
     Charts.renderOverlay("chart-overlay", data, {
       chartType: state.chartType,
       logScale: state.logScale,
       showBands: state.showBands,
       invertVkospi: state.invertVkospi,
       fairBand,
-      zoomWindow: computeZoomWindow(data.dates)
+      zoomWindow: computeZoomWindow(data.dates),
+      userMarks: activeMarks,
+      showMarks: state.showMarks,
+      onChartPointClick: ({ symbol, date, price }) => {
+        const existing = state.chartMarks.find((m) => m.symbol === symbol && m.date === date);
+        if (existing) {
+          openMarkModal(existing);
+        } else {
+          openMarkModal({ id: null, symbol, date, price, type: "buy", memo: "" });
+        }
+      },
+      onMarkClick: (mark) => {
+        if (mark) openMarkModal(mark);
+      }
     });
     syncUrlFromState();
+  }
+
+  // ---- Chart Target Markings & Notes (localStorage persisted + JSON backup/restore) ----
+  const CHART_MARKS_KEY = "valuetemp_chart_marks_v1";
+  const VALID_MARK_SYMS = new Set(["SPX", "NDX", "SOX", "SCHD", "KOSPI", "KOSDAQ"]);
+  const VALID_MARK_TYPES = new Set(["buy", "sell", "memo"]);
+  const MARK_TYPE_LABELS = { buy: "▲ 매수", sell: "▼ 매도", memo: "● 메모" };
+
+  function normalizeMarkItem(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const sym = String(raw.symbol || "").toUpperCase();
+    const dt = String(raw.date || "").slice(0, 10);
+    if (!VALID_MARK_SYMS.has(sym) || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) return null;
+    const type = VALID_MARK_TYPES.has(raw.type) ? raw.type : "memo";
+    const numPrice = raw.price !== null && raw.price !== undefined && raw.price !== "" ? Number(raw.price) : null;
+    const price = numPrice !== null && Number.isFinite(numPrice) && numPrice > 0 ? Number(numPrice.toFixed(4)) : null;
+    return {
+      id: String(raw.id || `mk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
+      symbol: sym,
+      date: dt,
+      price,
+      type,
+      memo: String(raw.memo || "").trim().slice(0, 300),
+      createdAt: raw.createdAt || new Date().toISOString(),
+      updatedAt: raw.updatedAt || new Date().toISOString()
+    };
+  }
+
+  function loadChartMarks() {
+    try {
+      const raw = localStorage.getItem(CHART_MARKS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(normalizeMarkItem).filter(Boolean);
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function saveChartMarks() {
+    try {
+      localStorage.setItem(CHART_MARKS_KEY, JSON.stringify(state.chartMarks));
+    } catch (_err) {
+      showError("브라우저 저장소(localStorage)에 타점 메모를 저장하지 못했습니다.");
+    }
+  }
+
+  function getMarksForActiveView() {
+    const activeSet = new Set(state.selectedSymbols || []);
+    return state.chartMarks
+      .filter((m) => activeSet.has(m.symbol))
+      .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : (b.updatedAt || "").localeCompare(a.updatedAt || "")));
+  }
+
+  function lookupLatestClose(symbol) {
+    if (!state.overview || !Array.isArray(state.overview.indices)) return null;
+    const found = state.overview.indices.find((i) => i.symbol === symbol);
+    return found && found.latest_close !== null && found.latest_close !== undefined ? Number(found.latest_close) : null;
+  }
+
+  function lookupPriceInOverlay(symbol, date) {
+    const d = state.overlayData;
+    if (!d || !Array.isArray(d.dates)) return null;
+    const idx = d.dates.indexOf(date);
+    if (idx < 0) return null;
+    if (!d.isMulti && d.symbol === symbol) {
+      const v = d.prices && d.prices[idx];
+      return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null;
+    }
+    if (d.isMulti && Array.isArray(d.series)) {
+      const ser = d.series.find((s) => s.symbol === symbol);
+      const v = ser && ser.raw_values && ser.raw_values[idx];
+      return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null;
+    }
+    return null;
+  }
+
+  function renderMarksPanel() {
+    const activeMarks = getMarksForActiveView();
+    const allSorted = state.chartMarks
+      .slice()
+      .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : (b.updatedAt || "").localeCompare(a.updatedAt || "")));
+    const shown = state.marksScopeAll ? allSorted : activeMarks;
+
+    const badge = document.getElementById("marks-count-badge");
+    if (badge) {
+      badge.textContent = String(state.marksScopeAll ? allSorted.length : activeMarks.length);
+    }
+    const pinsBtn = document.getElementById("toggle-marks-pins");
+    if (pinsBtn) pinsBtn.setAttribute("aria-pressed", String(state.showMarks));
+    const toggleBtn = document.getElementById("toggle-marks-panel");
+    if (toggleBtn) toggleBtn.setAttribute("aria-pressed", String(state.marksPanelOpen));
+    const scopeBtn = document.getElementById("marks-scope-btn");
+    if (scopeBtn) {
+      scopeBtn.setAttribute("aria-pressed", String(state.marksScopeAll));
+      scopeBtn.textContent = state.marksScopeAll ? `현재 지수만 (${activeMarks.length})` : `전체 지수 보기 (${allSorted.length})`;
+    }
+
+    const panel = document.getElementById("chart-marks-panel");
+    const listEl = document.getElementById("chart-marks-list");
+    if (!panel || !listEl) return;
+    panel.classList.toggle("hidden", !state.marksPanelOpen);
+    if (!state.marksPanelOpen) return;
+
+    if (!shown.length) {
+      const scopeHint = state.marksScopeAll
+        ? "저장된 타점 마킹이 없습니다."
+        : `${state.selectedSymbols.join(" · ")}에 저장된 타점 마킹이 없습니다.`;
+      listEl.innerHTML = `<div class="marks-empty">${esc(scopeHint)} 차트 위 원하는 날짜를 클릭해 매수·매도 타점과 메모를 남겨보세요.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = shown
+      .map((mk) => {
+        const badgeCls = mk.type === "buy" ? "is-buy" : mk.type === "sell" ? "is-sell" : "is-memo";
+        const typeTxt = MARK_TYPE_LABELS[mk.type] || MARK_TYPE_LABELS.memo;
+        const dec = mk.symbol === "SCHD" ? 2 : mk.symbol === "KOSPI" || mk.symbol === "KOSDAQ" ? 2 : 1;
+        const pxStr = mk.price !== null ? fmtNum(mk.price, dec) : "—";
+        const latest = lookupLatestClose(mk.symbol);
+        let retHtml = "";
+        if (mk.price && mk.price > 0 && latest && latest > 0) {
+          const retPct = ((latest - mk.price) / mk.price) * 100;
+          const retCls = retPct > 0.05 ? "delta-cheap" : retPct < -0.05 ? "delta-expensive" : "delta-neutral";
+          retHtml = `<span class="mark-item-ret tabular ${retCls}" title="현재가(${fmtNum(latest, dec)}) 대비 변화율">현재 대비 ${retPct >= 0 ? "+" : ""}${retPct.toFixed(1)}%</span>`;
+        }
+        const memoHtml = mk.memo ? `<p class="mark-item-memo">${esc(mk.memo)}</p>` : "";
+        const inActive = state.selectedSymbols.includes(mk.symbol);
+        const jumpBtn = !inActive
+          ? `<button type="button" class="btn compact" data-mark-jump="${esc(mk.symbol)}">차트</button>`
+          : "";
+        return `
+          <div class="mark-item" data-mark-id="${esc(mk.id)}">
+            <div class="mark-item-main">
+              <div class="mark-item-top">
+                <span class="mark-badge ${badgeCls}">${esc(typeTxt)}</span>
+                <span class="mark-item-sym">${esc(mk.symbol)}</span>
+                <span class="mark-item-date tabular">${esc(mk.date)}</span>
+                <span class="mark-item-price tabular">${esc(pxStr)}</span>
+                ${retHtml}
+              </div>
+              ${memoHtml}
+            </div>
+            <div class="mark-item-actions">
+              ${jumpBtn}
+              <button type="button" class="btn compact" data-mark-edit="${esc(mk.id)}">수정</button>
+              <button type="button" class="btn compact mark-delete-btn" data-mark-del="${esc(mk.id)}">삭제</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function setModalMarkType(type) {
+    const t = VALID_MARK_TYPES.has(type) ? type : "buy";
+    document.querySelectorAll("[data-mark-type]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.markType === t));
+    });
+  }
+
+  function getModalMarkType() {
+    const active = document.querySelector("[data-mark-type][aria-pressed='true']");
+    return active ? active.dataset.markType : "buy";
+  }
+
+  function openMarkModal(seed) {
+    const modal = document.getElementById("mark-modal");
+    const backdrop = document.getElementById("mark-modal-backdrop");
+    if (!modal || !backdrop) return;
+    hideMacroPopover(true);
+
+    const isEdit = Boolean(seed && seed.id);
+    state.editingMarkId = isEdit ? seed.id : null;
+
+    document.getElementById("mark-modal-title").textContent = isEdit ? "타점 마킹 · 메모 수정" : "새 타점 마킹 & 메모";
+    document.getElementById("mark-modal-sub").textContent = isEdit
+      ? "저장된 타점 정보와 메모를 수정하거나 삭제할 수 있습니다."
+      : "클릭한 시점의 타점과 메모를 브라우저(localStorage)에 영구 저장합니다.";
+
+    const symEl = document.getElementById("mark-symbol");
+    const dtEl = document.getElementById("mark-date");
+    const pxEl = document.getElementById("mark-price");
+    const memoEl = document.getElementById("mark-memo");
+    const delBtn = document.getElementById("mark-delete-btn");
+
+    const sym = (seed && seed.symbol) || state.selectedSymbols[0] || "SPX";
+    const dt = (seed && seed.date) || new Date().toISOString().slice(0, 10);
+    symEl.value = VALID_MARK_SYMS.has(sym) ? sym : "SPX";
+    dtEl.value = dt;
+    pxEl.value = seed && seed.price !== null && seed.price !== undefined && Number(seed.price) > 0
+      ? String(Number(Number(seed.price).toFixed(2)))
+      : "";
+    setModalMarkType((seed && seed.type) || "buy");
+    memoEl.value = (seed && seed.memo) || "";
+    delBtn.classList.toggle("hidden", !isEdit);
+
+    backdrop.classList.remove("hidden");
+    backdrop.setAttribute("aria-hidden", "false");
+    modal.classList.remove("hidden");
+    setTimeout(() => memoEl.focus(), 20);
+  }
+
+  function closeMarkModal() {
+    const modal = document.getElementById("mark-modal");
+    const backdrop = document.getElementById("mark-modal-backdrop");
+    if (modal) modal.classList.add("hidden");
+    if (backdrop) {
+      backdrop.classList.add("hidden");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+    state.editingMarkId = null;
+  }
+
+  function deleteChartMark(id) {
+    state.chartMarks = state.chartMarks.filter((m) => m.id !== id);
+    saveChartMarks();
+    renderMarksPanel();
+    if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection();
+  }
+
+  function exportMarksJson() {
+    const payload = {
+      app: "ValueTemp",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      marks: state.chartMarks
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `valuetemp-marks-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function importMarksJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed.marks) ? parsed.marks : null;
+        if (!arr) throw new Error("올바른 ValueTemp 타점 JSON 형식이 아닙니다.");
+        const validIncoming = arr.map(normalizeMarkItem).filter(Boolean);
+        const byId = new Map(state.chartMarks.map((m) => [m.id, m]));
+        validIncoming.forEach((m) => byId.set(m.id, m));
+        state.chartMarks = Array.from(byId.values());
+        saveChartMarks();
+        renderMarksPanel();
+        if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection();
+      } catch (err) {
+        showError(`타점 JSON 복원 실패: ${err.message}`);
+      }
+    };
+    reader.readAsText(file);
   }
 
   function renderForwardPerStrip(data, container) {
@@ -3123,14 +3402,173 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const markModal = document.getElementById("mark-modal");
+        if (markModal && !markModal.classList.contains("hidden")) {
+          closeMarkModal();
+          return;
+        }
+        hideMacroPopover(true);
+        return;
+      }
       if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
       if (e.key === "d" || e.key === "D") {
         state.themePref = state.theme === "light" ? "dark" : "light";
         rerenderThemeSensitive();
-      } else if (e.key === "Escape") {
-        hideMacroPopover(true);
       }
     });
+
+    // Target Markings & Notes modal + drawer bindings
+    const toggleMarksPinsBtn = document.getElementById("toggle-marks-pins");
+    if (toggleMarksPinsBtn) {
+      toggleMarksPinsBtn.addEventListener("click", () => {
+        state.showMarks = !state.showMarks;
+        try { localStorage.setItem("valuetemp_show_marks", state.showMarks ? "1" : "0"); } catch (_e) {}
+        renderMarksPanel();
+        if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection();
+      });
+    }
+
+    const toggleMarksPanelBtn = document.getElementById("toggle-marks-panel");
+    if (toggleMarksPanelBtn) {
+      toggleMarksPanelBtn.addEventListener("click", () => {
+        state.marksPanelOpen = !state.marksPanelOpen;
+        renderMarksPanel();
+      });
+    }
+
+    const marksScopeBtn = document.getElementById("marks-scope-btn");
+    if (marksScopeBtn) {
+      marksScopeBtn.addEventListener("click", () => {
+        state.marksScopeAll = !state.marksScopeAll;
+        renderMarksPanel();
+      });
+    }
+
+    const marksExportBtn = document.getElementById("marks-export-btn");
+    if (marksExportBtn) marksExportBtn.addEventListener("click", exportMarksJson);
+
+    const marksImportBtn = document.getElementById("marks-import-btn");
+    const marksImportInput = document.getElementById("marks-import-input");
+    if (marksImportBtn && marksImportInput) {
+      marksImportBtn.addEventListener("click", () => {
+        marksImportInput.value = "";
+        marksImportInput.click();
+      });
+      marksImportInput.addEventListener("change", () => {
+        const f = marksImportInput.files && marksImportInput.files[0];
+        if (f) importMarksJsonFile(f);
+      });
+    }
+
+    const marksListEl = document.getElementById("chart-marks-list");
+    if (marksListEl) {
+      marksListEl.addEventListener("click", async (e) => {
+        const editBtn = e.target.closest("[data-mark-edit]");
+        if (editBtn) {
+          const mk = state.chartMarks.find((m) => m.id === editBtn.dataset.markEdit);
+          if (mk) openMarkModal(mk);
+          return;
+        }
+        const delBtn = e.target.closest("[data-mark-del]");
+        if (delBtn) {
+          deleteChartMark(delBtn.dataset.markDel);
+          return;
+        }
+        const jumpBtn = e.target.closest("[data-mark-jump]");
+        if (jumpBtn) {
+          const sym = jumpBtn.dataset.markJump;
+          if (VALID_MARK_SYMS.has(sym)) {
+            state.selectedSymbols = [sym];
+            renderIndexGrid();
+            renderToolbarState();
+            await loadAndRenderActiveTab();
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-mark-type]").forEach((btn) => {
+      btn.addEventListener("click", () => setModalMarkType(btn.dataset.markType));
+    });
+
+    const markSymbolEl = document.getElementById("mark-symbol");
+    const markDateEl = document.getElementById("mark-date");
+    const refreshModalAutoPrice = () => {
+      if (state.editingMarkId) return;
+      const p = lookupPriceInOverlay(markSymbolEl.value, markDateEl.value);
+      if (p !== null) {
+        document.getElementById("mark-price").value = String(Number(p.toFixed(2)));
+      }
+    };
+    if (markSymbolEl) markSymbolEl.addEventListener("change", refreshModalAutoPrice);
+    if (markDateEl) markDateEl.addEventListener("change", refreshModalAutoPrice);
+
+    const markCloseBtn = document.getElementById("mark-modal-close");
+    const markCancelBtn = document.getElementById("mark-cancel-btn");
+    const markBackdrop = document.getElementById("mark-modal-backdrop");
+    if (markCloseBtn) markCloseBtn.addEventListener("click", closeMarkModal);
+    if (markCancelBtn) markCancelBtn.addEventListener("click", closeMarkModal);
+    if (markBackdrop) markBackdrop.addEventListener("click", closeMarkModal);
+
+    const markDeleteBtn = document.getElementById("mark-delete-btn");
+    if (markDeleteBtn) {
+      markDeleteBtn.addEventListener("click", () => {
+        if (state.editingMarkId) {
+          const id = state.editingMarkId;
+          closeMarkModal();
+          deleteChartMark(id);
+        }
+      });
+    }
+
+    const markMemoEl = document.getElementById("mark-memo");
+    const markForm = document.getElementById("mark-modal-form");
+    if (markMemoEl && markForm) {
+      markMemoEl.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          markForm.requestSubmit();
+        }
+      });
+    }
+
+    if (markForm) {
+      markForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nowIso = new Date().toISOString();
+        const rawEntry = {
+          id: state.editingMarkId || `mk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          symbol: document.getElementById("mark-symbol").value,
+          date: document.getElementById("mark-date").value,
+          price: document.getElementById("mark-price").value,
+          type: getModalMarkType(),
+          memo: document.getElementById("mark-memo").value,
+          updatedAt: nowIso
+        };
+        const normalized = normalizeMarkItem(rawEntry);
+        if (!normalized) {
+          showError("올바른 지수와 날짜를 입력해주세요.");
+          return;
+        }
+        const existingIdx = state.chartMarks.findIndex((m) => m.id === normalized.id);
+        if (existingIdx >= 0) {
+          normalized.createdAt = state.chartMarks[existingIdx].createdAt || nowIso;
+          state.chartMarks[existingIdx] = normalized;
+        } else {
+          normalized.createdAt = nowIso;
+          state.chartMarks.push(normalized);
+        }
+        saveChartMarks();
+        if (!state.showMarks) {
+          state.showMarks = true;
+          try { localStorage.setItem("valuetemp_show_marks", "1"); } catch (_e) {}
+        }
+        closeMarkModal();
+        renderMarksPanel();
+        if (state.chartTab === "overlay" && state.overlayData) renderOverlaySection();
+      });
+    }
 
     setInterval(() => {
       if (state.themePref !== "auto") return;
@@ -3170,9 +3608,11 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    state.chartMarks = loadChartMarks();
     hydrateStateFromUrl();
     applyTheme();
     bindEvents();
+    renderMarksPanel();
     bootstrap();
   });
 })();

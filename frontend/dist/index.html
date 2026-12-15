@@ -33,10 +33,10 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/styles.css?v=20261215a" />
+    <link rel="stylesheet" href="/assets/styles.css?v=20261215b" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script src="/assets/charts.js?v=20261215a" defer></script>
-    <script src="/assets/app.js?v=20261215a" defer></script>
+    <script src="/assets/charts.js?v=20261215b" defer></script>
+    <script src="/assets/app.js?v=20261215b" defer></script>
   </head>
   <body>
     <main class="page-shell">
@@ -392,6 +392,13 @@
               <option value="dotcom2000">2000 닷컴버블 (1999.10~2003.03)</option>
             </select>
             <span id="event-context-pill" class="event-context-pill hidden"></span>
+            <div class="marks-bar-actions">
+              <span class="marks-click-hint">차트 클릭 → 타점 마킹</span>
+              <button id="toggle-marks-pins" type="button" class="zoom-chip" aria-pressed="true" title="차트 위 내 타점 핀 표시/숨김">핀 표시</button>
+              <button id="toggle-marks-panel" type="button" class="zoom-chip marks-toggle-chip" aria-pressed="false" title="저장된 타점 메모 목록 열기/닫기">
+                내 타점 <span id="marks-count-badge" class="marks-count-badge tabular">0</span>
+              </button>
+            </div>
           </div>
           <div id="fair-plain-hint" class="fair-plain-hint hidden" role="note">
             <span id="fair-plain-text" class="fair-plain-text"></span>
@@ -403,6 +410,21 @@
               <p id="overlay-empty-text"></p>
               <button id="overlay-empty-reset" type="button" class="btn compact primary">전체 구간으로 돌아가기</button>
             </div>
+          </div>
+          <div id="chart-marks-panel" class="marks-panel hidden" aria-label="내 타점 마킹 및 메모 목록">
+            <div class="marks-panel-head">
+              <div class="marks-panel-title-wrap">
+                <strong class="marks-panel-title">내 타점 마킹 · 메모</strong>
+                <span class="marks-storage-note">브라우저(localStorage)에 자동 저장 · 재접속 시 유지</span>
+              </div>
+              <div class="marks-panel-tools">
+                <button id="marks-scope-btn" type="button" class="btn compact" aria-pressed="false" title="현재 선택 지수만 보기 / 전체 6개 지수 보기">전체 지수 보기</button>
+                <button id="marks-export-btn" type="button" class="btn compact" title="타점 메모를 JSON 파일로 백업">JSON 백업</button>
+                <button id="marks-import-btn" type="button" class="btn compact" title="백업한 JSON 파일에서 타점 메모 불러오기">복원</button>
+                <input id="marks-import-input" type="file" accept="application/json,.json" class="hidden" />
+              </div>
+            </div>
+            <div id="chart-marks-list" class="marks-list"></div>
           </div>
         </div>
 
@@ -574,6 +596,59 @@
         <div id="pop-sector-spark" class="pop-sector-spark"></div>
       </div>
       <div id="pop-example" class="popover-example"></div>
+    </div>
+
+    <div id="mark-modal-backdrop" class="popover-backdrop hidden" aria-hidden="true"></div>
+    <div id="mark-modal" class="mark-modal hidden" role="dialog" aria-modal="true" aria-labelledby="mark-modal-title">
+      <div class="mark-modal-head">
+        <div>
+          <h3 id="mark-modal-title" class="mark-modal-title">타점 마킹 &amp; 메모</h3>
+          <p id="mark-modal-sub" class="mark-modal-sub">차트 위 시점에 매수·매도 타점과 메모를 기록합니다.</p>
+        </div>
+        <button id="mark-modal-close" type="button" class="popover-close-btn" aria-label="창 닫기">닫기</button>
+      </div>
+      <form id="mark-modal-form" class="mark-modal-form">
+        <div class="mark-form-row">
+          <label class="mark-field">
+            <span>지수</span>
+            <select id="mark-symbol" class="select-control">
+              <option value="SPX">S&amp;P 500 (SPX)</option>
+              <option value="NDX">NASDAQ 100 (NDX)</option>
+              <option value="SOX">PHLX Semiconductor (SOX)</option>
+              <option value="SCHD">Schwab US Dividend (SCHD)</option>
+              <option value="KOSPI">KOSPI</option>
+              <option value="KOSDAQ">KOSDAQ</option>
+            </select>
+          </label>
+          <label class="mark-field">
+            <span>날짜</span>
+            <input id="mark-date" type="date" class="mark-input tabular" required />
+          </label>
+          <label class="mark-field">
+            <span>타점 가격</span>
+            <input id="mark-price" type="number" step="any" min="0" class="mark-input tabular" placeholder="종가 자동 입력" />
+          </label>
+        </div>
+        <div class="mark-field">
+          <span>구분</span>
+          <div class="mark-type-group" role="group" aria-label="타점 구분">
+            <button type="button" class="mark-type-btn" data-mark-type="buy" aria-pressed="true">▲ 매수 타점</button>
+            <button type="button" class="mark-type-btn" data-mark-type="sell" aria-pressed="false">▼ 매도 타점</button>
+            <button type="button" class="mark-type-btn" data-mark-type="memo" aria-pressed="false">● 관찰 메모</button>
+          </div>
+        </div>
+        <label class="mark-field">
+          <span>메모</span>
+          <textarea id="mark-memo" class="mark-textarea" rows="3" maxlength="300" placeholder="예: 이란전쟁 급락 1차 분할매수 · 선행 PER 저평가 구간 (Ctrl+Enter 저장)"></textarea>
+        </label>
+        <div class="mark-modal-foot">
+          <button id="mark-delete-btn" type="button" class="btn compact mark-delete-btn hidden">삭제</button>
+          <div class="mark-modal-foot-right">
+            <button id="mark-cancel-btn" type="button" class="btn compact">취소</button>
+            <button id="mark-save-btn" type="submit" class="btn compact primary">저장</button>
+          </div>
+        </div>
+      </form>
     </div>
   </body>
 </html>

@@ -605,6 +605,9 @@ def test_v19_changelog_retained_pbr_and_same_source_us_ttm():
     assert len(nc["series"]) == 2
     assert nc["overlays"] == []
     assert nc["overlay_has_data"] is False
+    for s in nc["series"]:
+        assert "raw_values" in s and len(s["raw_values"]) == len(nc["dates"])
+        assert any(v is not None and v > 0 for v in s["raw_values"])
 
 
 def test_v192_interrogate_security_validation_and_math_fixes(monkeypatch):

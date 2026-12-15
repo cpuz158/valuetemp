@@ -317,6 +317,7 @@ def get_compare_series(
                     "symbol": sym,
                     "name": INSTRUMENT_MAP[sym].name,
                     "values": normalized,
+                    "raw_values": [pt["value"] for pt in aligned],
                     "carried_forward": [pt["is_carried_forward"] for pt in aligned],
                     "period_drawdown_pct": dd,
                 }

@@ -541,7 +541,7 @@ window.ValueTempCharts = (function () {
 
     const compact = isCompactViewport();
     const nReal = data.dates.length;
-    const dotStep = nReal > 1500 ? 6 : nReal > 700 ? 4 : nReal > 300 ? 2 : 1;
+    const dotStep = nReal > 1500 ? 5 : nReal > 700 ? 3 : nReal > 260 ? 2 : 1;
 
     // Determine visible real slice when zoomWindow is active
     let visStartIdx = 0;
@@ -632,8 +632,8 @@ window.ValueTempCharts = (function () {
           yAxisIndex: 0,
           progressive: 0,
           data: sampled,
-          symbolSize: compact ? 3.5 : 4.2,
-          itemStyle: { color: item.color, opacity: 0.78 }
+          symbolSize: isMulti ? 1.9 : compact ? 2.0 : 2.3,
+          itemStyle: { color: item.color, opacity: 0.72 }
         });
       } else if (chartType === "dot-trend") {
         const sampled = item.values.map((v, i) => (i % dotStep === 0 || i === item.values.length - 1 ? v : null)).concat(padNulls);
@@ -644,8 +644,8 @@ window.ValueTempCharts = (function () {
           yAxisIndex: 0,
           progressive: 0,
           data: sampled,
-          symbolSize: isMulti ? 2.6 : compact ? 2.8 : 3.4,
-          itemStyle: { color: item.color, opacity: isMulti ? 0.25 : 0.30 }
+          symbolSize: isMulti ? 1.7 : compact ? 1.8 : 2.0,
+          itemStyle: { color: item.color, opacity: isMulti ? 0.28 : 0.34 }
         });
         seriesList.push({
           name: `${item.name} (20일 추세)`,
@@ -656,7 +656,7 @@ window.ValueTempCharts = (function () {
           showSymbol: false,
           connectNulls: false,
           smooth: 0.15,
-          lineStyle: { color: item.color, width: 1.6 },
+          lineStyle: { color: item.color, width: 1.35 },
           itemStyle: { color: item.color }
         });
       } else {
@@ -1001,8 +1001,8 @@ window.ValueTempCharts = (function () {
             progressive: 0,
             data: sampledOv,
             symbol: "diamond",
-            symbolSize: compact ? 4.5 : 5.5,
-            itemStyle: { color: col, opacity: 0.72 },
+            symbolSize: compact ? 2.4 : 2.8,
+            itemStyle: { color: col, opacity: 0.66 },
             markArea: ovIdx === 0 ? { silent: true, data: markAreaData } : undefined
           });
         } else {
@@ -1027,6 +1027,115 @@ window.ValueTempCharts = (function () {
           });
         }
       });
+    }
+
+    // User Target Markings (_userMarks) — click-to-mark entry/exit/memo pins persisted in localStorage
+    const MARK_STYLES = {
+      buy: { label: "매수", color: isDark() ? "#4ADE9F" : "#1F6B4E", symbol: "triangle", rotate: 0, size: compact ? 10 : 12, pos: "bottom" },
+      sell: { label: "매도", color: isDark() ? "#F87171" : "#B83B1E", symbol: "triangle", rotate: 180, size: compact ? 10 : 12, pos: "top" },
+      memo: { label: "메모", color: isDark() ? "#E5A94E" : "#A66B14", symbol: "pin", rotate: 0, size: compact ? 15 : 18, pos: "top" }
+    };
+    const showMarks = opts.showMarks !== false;
+    const rawMarks = showMarks && Array.isArray(opts.userMarks) ? opts.userMarks : [];
+    const marksByDate = new Map();
+    const userMarkPoints = [];
+
+    if (rawMarks.length && data.dates.length) {
+      const dateIndexMap = new Map();
+      data.dates.forEach((dt, i) => dateIndexMap.set(dt, i));
+      const firstDate = data.dates[0];
+      const lastDate = data.dates[lastRealIdx];
+      const findNearestDateIdx = (targetDate) => {
+        if (dateIndexMap.has(targetDate)) return dateIndexMap.get(targetDate);
+        if (targetDate < firstDate || targetDate > lastDate) return -1;
+        const targetMs = Date.parse(targetDate);
+        if (!Number.isFinite(targetMs)) return -1;
+        let bestIdx = -1;
+        let bestDiff = Infinity;
+        for (let i = 0; i <= lastRealIdx; i++) {
+          const diff = Math.abs(Date.parse(data.dates[i]) - targetMs);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = i;
+          }
+        }
+        return bestDiff <= 4 * 86400 * 1000 ? bestIdx : -1;
+      };
+
+      rawMarks.forEach((mk) => {
+        if (!mk || !mk.date || !mk.symbol) return;
+        const dIdx = findNearestDateIdx(mk.date);
+        if (dIdx < 0) return;
+        const plottedDate = data.dates[dIdx];
+        let yVal = null;
+        if (!isMulti) {
+          if (mk.symbol !== data.symbol) return;
+          const customP = mk.price !== null && mk.price !== undefined && Number(mk.price) > 0 ? Number(mk.price) : null;
+          yVal = customP !== null ? customP : data.prices[dIdx];
+        } else {
+          const ser = data.series.find((s) => s.symbol === mk.symbol);
+          if (!ser || ser.values[dIdx] === null || ser.values[dIdx] === undefined) return;
+          const normV = Number(ser.values[dIdx]);
+          const rawV = ser.raw_values && ser.raw_values[dIdx] !== null && ser.raw_values[dIdx] !== undefined ? Number(ser.raw_values[dIdx]) : null;
+          const customP = mk.price !== null && mk.price !== undefined && Number(mk.price) > 0 ? Number(mk.price) : null;
+          yVal = customP !== null && rawV && rawV > 0 ? Number(((normV * customP) / rawV).toFixed(2)) : normV;
+        }
+        if (yVal === null || yVal === undefined || !Number.isFinite(Number(yVal))) return;
+        if (opts.logScale && Number(yVal) <= 0) return;
+
+        const st = MARK_STYLES[mk.type] || MARK_STYLES.memo;
+        const memoTrim = (mk.memo || "").trim();
+        const shortMemo = memoTrim.length > 9 ? `${memoTrim.slice(0, 9)}…` : memoTrim;
+        const baseTag = isMulti ? `${mk.symbol} ${st.label}` : st.label;
+        const badgeText = !compact && shortMemo ? `${baseTag} · ${shortMemo}` : baseTag;
+
+        if (!marksByDate.has(plottedDate)) marksByDate.set(plottedDate, []);
+        marksByDate.get(plottedDate).push(mk);
+
+        userMarkPoints.push({
+          value: [plottedDate, Number(yVal)],
+          _mark: mk,
+          symbol: st.symbol,
+          symbolRotate: st.rotate,
+          symbolSize: st.size,
+          itemStyle: {
+            color: st.color,
+            borderColor: p.surface,
+            borderWidth: 1.5,
+            shadowBlur: 4,
+            shadowColor: isDark() ? "rgba(0,0,0,0.45)" : "rgba(31,26,22,0.2)"
+          },
+          label: {
+            show: true,
+            position: st.pos,
+            distance: 6,
+            formatter: badgeText,
+            color: st.color,
+            backgroundColor: p.surface,
+            borderColor: st.color,
+            borderWidth: 1,
+            borderRadius: 3,
+            padding: [2, 5],
+            fontFamily: p.mono,
+            fontSize: compact ? 8.5 : 9.5,
+            fontWeight: 600
+          }
+        });
+      });
+
+      if (userMarkPoints.length) {
+        seriesList.push({
+          name: "_userMarks",
+          type: "scatter",
+          yAxisIndex: 0,
+          z: 9,
+          progressive: 0,
+          clip: true,
+          cursor: "pointer",
+          labelLayout: { hideOverlap: true, moveOverlap: "shiftY" },
+          data: userMarkPoints
+        });
+      }
     }
 
     const leftAxisName = isMulti
@@ -1116,6 +1225,25 @@ window.ValueTempCharts = (function () {
                 lines.push(`${dot}${escapeHtml(ovItem.name)}: <strong>${ovStr}${escapeHtml(unitSuffix)}</strong>${note}`);
               });
             }
+            const dateMarks = marksByDate.get(data.dates[idx]);
+            if (dateMarks && dateMarks.length) {
+              lines.push(`<div style="margin-top:5px;padding-top:4px;border-top:1px dashed ${p.borderStrong}">`);
+              dateMarks.forEach((mk) => {
+                const st = MARK_STYLES[mk.type] || MARK_STYLES.memo;
+                const pxTxt = mk.price !== null && mk.price !== undefined && Number(mk.price) > 0
+                  ? ` @ ${Number(mk.price).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+                  : "";
+                const memoTxt = (mk.memo || "").trim();
+                lines.push(
+                  `<div style="max-width:260px;white-space:normal;line-height:1.35;margin-top:2px">` +
+                  `<span style="display:inline-block;padding:0 4px;border-radius:3px;font-size:10px;font-weight:700;color:${p.surface};background:${st.color};margin-right:4px">${escapeHtml(st.label)}</span>` +
+                  `<strong>${escapeHtml(mk.symbol)}</strong>${escapeHtml(pxTxt)}` +
+                  `${memoTxt ? `<div style="color:${p.textMuted};font-size:11px;margin-top:1px">${escapeHtml(memoTxt)}</div>` : ""}` +
+                  `</div>`
+                );
+              });
+              lines.push(`</div>`);
+            }
             return lines.join("<br/>");
           }
         },
@@ -1179,6 +1307,68 @@ window.ValueTempCharts = (function () {
         }
       }
     });
+
+    // Click-to-mark & click-pin-to-edit handlers (with drag guard so dataZoom drag never triggers false clicks)
+    if (typeof opts.onChartPointClick === "function" || typeof opts.onMarkClick === "function") {
+      let pinClickConsumed = false;
+      let pointerDown = null;
+
+      chart.on("click", (params) => {
+        if (params && params.seriesName === "_userMarks" && params.data && params.data._mark) {
+          pinClickConsumed = true;
+          setTimeout(() => { pinClickConsumed = false; }, 60);
+          if (typeof opts.onMarkClick === "function") {
+            opts.onMarkClick(params.data._mark);
+          }
+        }
+      });
+
+      const zr = chart.getZr && chart.getZr();
+      if (zr) {
+        zr.on("mousedown", (ev) => {
+          pointerDown = { x: ev.offsetX, y: ev.offsetY };
+        });
+        zr.on("click", (ev) => {
+          if (pinClickConsumed) return;
+          if (pointerDown && Math.hypot(ev.offsetX - pointerDown.x, ev.offsetY - pointerDown.y) > 6) {
+            return;
+          }
+          if (typeof opts.onChartPointClick !== "function") return;
+          const pt = [ev.offsetX, ev.offsetY];
+          if (!chart.containPixel("grid", pt)) return;
+          const coord = chart.convertFromPixel({ seriesIndex: 0 }, pt);
+          if (!Array.isArray(coord) || !Number.isFinite(coord[0])) return;
+          const dIdx = Math.round(coord[0]);
+          if (dIdx < 0 || dIdx > lastRealIdx) return;
+          const clickedDate = data.dates[dIdx];
+          if (!clickedDate || clickedDate === "+12M" || clickedDate.startsWith("__fut_")) return;
+
+          let clickedSymbol = data.symbol;
+          let clickedPrice = null;
+          if (!isMulti) {
+            const rawP = data.prices[dIdx];
+            clickedPrice = rawP !== null && rawP !== undefined && Number.isFinite(Number(rawP)) ? Number(rawP) : null;
+          } else if (Array.isArray(data.series) && data.series.length) {
+            const yVal = Number(coord[1]);
+            let bestSer = data.series[0];
+            let bestDist = Infinity;
+            data.series.forEach((s) => {
+              const sv = s.values && s.values[dIdx];
+              if (sv === null || sv === undefined || !Number.isFinite(Number(sv))) return;
+              const dist = Math.abs(Number(sv) - yVal);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestSer = s;
+              }
+            });
+            clickedSymbol = bestSer.symbol;
+            const rawP = bestSer.raw_values && bestSer.raw_values[dIdx];
+            clickedPrice = rawP !== null && rawP !== undefined && Number.isFinite(Number(rawP)) ? Number(rawP) : null;
+          }
+          opts.onChartPointClick({ symbol: clickedSymbol, date: clickedDate, price: clickedPrice });
+        });
+      }
+    }
     chart.resize();
   }
 
