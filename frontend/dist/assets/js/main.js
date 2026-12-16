@@ -426,6 +426,15 @@ async function toggleSymbol(sym) {
 }
 
 function bindEvents() {
+  const brandReloadLink = document.getElementById("brand-reload-link");
+  if (brandReloadLink) {
+    brandReloadLink.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      window.location.reload();
+    });
+  }
+
   document.getElementById("theme-auto-btn").addEventListener("click", () => {
     state.themePref = "auto";
     rerenderThemeSensitive();
