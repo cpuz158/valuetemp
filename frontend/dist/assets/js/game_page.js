@@ -9,8 +9,9 @@ const SEED_OPTIONS = [10_000_000, 30_000_000, 50_000_000, 100_000_000, 300_000_0
 const cfg = {
   pool: "ALL",
   years: 2,
-  seedMode: "random", // "random" | number
+  seedMode: "random", // "random" | "custom"
   rolledSeed: 100_000_000,
+  customSeed: 100_000_000,
   salaryOn: false,
   salaryMonthly: 1_000_000,
   feeOn: true,
@@ -297,10 +298,65 @@ function setScreen(screen) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function activeSeedKrw() {
+  return cfg.seedMode === "custom" ? cfg.customSeed : cfg.rolledSeed;
+}
+
+function syncSeedUI() {
+  const isCustom = cfg.seedMode === "custom";
+  const readout = document.getElementById("seed-readout");
+  if (readout) readout.textContent = fmtKrw(activeSeedKrw());
+  const randEl = document.getElementById("seed-random-controls");
+  const custEl = document.getElementById("seed-custom-controls");
+  if (randEl) randEl.classList.toggle("hidden", isCustom);
+  if (custEl) custEl.classList.toggle("hidden", !isCustom);
+  document.querySelectorAll("[data-seed-mode]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.seedMode === cfg.seedMode));
+  });
+  const manVal = Math.round(cfg.customSeed / 10000);
+  const inp = document.getElementById("seed-custom-input");
+  if (inp && document.activeElement !== inp) inp.value = String(manVal);
+  document.querySelectorAll("[data-seed-preset]").forEach((b) => {
+    b.classList.toggle("is-active", Number(b.dataset.seedPreset) === manVal);
+  });
+}
+
+function setCustomSeedMan(man) {
+  const clamped = Math.max(100, Math.min(100_000, Math.round(Number(man) || 100)));
+  cfg.seedMode = "custom";
+  cfg.customSeed = clamped * 10000;
+  syncSeedUI();
+}
+
+function syncExtraInvestUI() {
+  const toggleBtn = document.getElementById("toggle-salary");
+  const panel = document.getElementById("extra-invest-panel");
+  const readout = document.getElementById("extra-invest-readout");
+  const manVal = Math.round(cfg.salaryMonthly / 10000);
+  if (toggleBtn) {
+    toggleBtn.setAttribute("aria-pressed", String(cfg.salaryOn));
+    toggleBtn.textContent = cfg.salaryOn
+      ? `매달 추가 투자금 (+${fmtKrw(cfg.salaryMonthly)})`
+      : "매달 추가 투자금 입금";
+  }
+  if (panel) panel.classList.toggle("hidden", !cfg.salaryOn);
+  if (readout) readout.textContent = `매달 +${fmtKrw(cfg.salaryMonthly)}`;
+  const inp = document.getElementById("extra-invest-input");
+  if (inp && document.activeElement !== inp) inp.value = String(manVal);
+  document.querySelectorAll("[data-extra-preset]").forEach((b) => {
+    b.classList.toggle("is-active", Number(b.dataset.extraPreset) === manVal);
+  });
+}
+
+function setExtraInvestMan(man) {
+  const clamped = Math.max(10, Math.min(10_000, Math.round(Number(man) || 100)));
+  cfg.salaryMonthly = clamped * 10000;
+  syncExtraInvestUI();
+}
+
 function rollSeed() {
   cfg.rolledSeed = SEED_OPTIONS[Math.floor(Math.random() * SEED_OPTIONS.length)];
-  const el = document.getElementById("seed-readout");
-  if (el) el.textContent = fmtKrw(cfg.rolledSeed);
+  syncSeedUI();
 }
 
 function initPlayState(deal) {
@@ -785,7 +841,7 @@ function renderActiveTurn(animate = false) {
   document.getElementById("tank-cash-amt").textContent = fmtKrw(playState.cash);
   document.getElementById("tank-cash-sub").textContent =
     cfg.salaryOn && idx > 0
-      ? `원금 ${fmtKrw(playState.totalInvestedSeed)} (월급 +100만원 반영)`
+      ? `원금 ${fmtKrw(playState.totalInvestedSeed)} (추가 투자금 +${fmtKrw(cfg.salaryMonthly)} 반영)`
       : `투입 원금 ${fmtKrw(playState.totalInvestedSeed)}`;
 
   const unrealKrw = stockVal - playState.costBasisKrw;
@@ -1754,7 +1810,7 @@ async function startNewDeal(overrideSeed = null) {
   if (nextBtn) nextBtn.textContent = "새 종목 불러오는 중...";
 
   try {
-    const seedParam = overrideSeed || (cfg.seedMode === "random" ? cfg.rolledSeed : cfg.seedMode);
+    const seedParam = overrideSeed || activeSeedKrw();
     const url = `/api/game/deal?pool=${encodeURIComponent(cfg.pool)}&years=${cfg.years}&seed_krw=${seedParam}`;
     const resp = await fetch(url, { signal: dealAbortCtrl.signal });
     if (reqSeq !== dealRequestSeq) return;
@@ -1824,6 +1880,7 @@ function init() {
   }
 
   rollSeed();
+  syncExtraInvestUI();
   renderHistoryPanel();
 
   document.querySelectorAll("[data-pool]").forEach((btn) => {
@@ -1840,14 +1897,51 @@ function init() {
     });
   });
 
+  document.querySelectorAll("[data-seed-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cfg.seedMode = btn.dataset.seedMode;
+      syncSeedUI();
+      if (cfg.seedMode === "custom") {
+        const inp = document.getElementById("seed-custom-input");
+        if (inp) inp.focus();
+      }
+    });
+  });
+
   document.getElementById("roll-seed-btn").addEventListener("click", () => {
     cfg.seedMode = "random";
     rollSeed();
   });
 
-  document.getElementById("toggle-salary").addEventListener("click", (e) => {
+  const seedInput = document.getElementById("seed-custom-input");
+  if (seedInput) {
+    seedInput.addEventListener("input", () => {
+      const v = Number(seedInput.value);
+      if (Number.isFinite(v) && v >= 100) setCustomSeedMan(v);
+    });
+    seedInput.addEventListener("blur", () => setCustomSeedMan(seedInput.value));
+  }
+
+  document.querySelectorAll("[data-seed-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => setCustomSeedMan(Number(btn.dataset.seedPreset)));
+  });
+
+  document.getElementById("toggle-salary").addEventListener("click", () => {
     cfg.salaryOn = !cfg.salaryOn;
-    e.currentTarget.setAttribute("aria-pressed", String(cfg.salaryOn));
+    syncExtraInvestUI();
+  });
+
+  const extraInput = document.getElementById("extra-invest-input");
+  if (extraInput) {
+    extraInput.addEventListener("input", () => {
+      const v = Number(extraInput.value);
+      if (Number.isFinite(v) && v >= 10) setExtraInvestMan(v);
+    });
+    extraInput.addEventListener("blur", () => setExtraInvestMan(extraInput.value));
+  }
+
+  document.querySelectorAll("[data-extra-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => setExtraInvestMan(Number(btn.dataset.extraPreset)));
   });
 
   document.getElementById("toggle-fee").addEventListener("click", (e) => {
@@ -1874,7 +1968,7 @@ function init() {
   });
   document.getElementById("play-next-btn").addEventListener("click", () => {
     closeSeasonSummaryModal();
-    rollSeed();
+    if (cfg.seedMode === "random") rollSeed();
     startNewDeal();
   });
   document.getElementById("back-lobby-btn").addEventListener("click", () => {
@@ -1893,7 +1987,7 @@ function init() {
   document.getElementById("sum-modal-detail-btn").addEventListener("click", closeSeasonSummaryModal);
   document.getElementById("sum-modal-next-btn").addEventListener("click", () => {
     closeSeasonSummaryModal();
-    rollSeed();
+    if (cfg.seedMode === "random") rollSeed();
     startNewDeal();
   });
   document.getElementById("sum-modal-replay-btn").addEventListener("click", () => {

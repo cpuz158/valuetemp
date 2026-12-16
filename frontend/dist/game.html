@@ -37,13 +37,13 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216r" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216r" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216r" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216r" />
-    <link rel="stylesheet" href="/assets/css/game.css?v=20261216r" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216s" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216s" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216s" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216s" />
+    <link rel="stylesheet" href="/assets/css/game.css?v=20261216s" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/game_page.js?v=20261216r"></script>
+    <script type="module" src="/assets/js/game_page.js?v=20261216s"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -93,19 +93,56 @@
               </div>
 
               <div class="setup-row">
-                <span class="setup-label">3. 시작 시드머니 (랜덤 추첨)</span>
+                <div class="setup-label-row">
+                  <span class="setup-label">3. 시작 시드머니</span>
+                  <div class="seg-group" role="group" aria-label="시드머니 설정 방식">
+                    <button id="seed-mode-random" type="button" class="seg-btn" data-seed-mode="random" aria-pressed="true">랜덤 추첨</button>
+                    <button id="seed-mode-custom" type="button" class="seg-btn" data-seed-mode="custom" aria-pressed="false">직접 입력</button>
+                  </div>
+                </div>
                 <div class="seed-roller-box">
                   <span id="seed-readout" class="seed-amount-readout">1억원</span>
-                  <button id="roll-seed-btn" type="button" class="btn compact">시드 다시 뽑기</button>
-                  <span class="game-sub">1천만 · 3천만 · 5천만 · 1억 · 3억원 중 랜덤 지급</span>
+                  <div id="seed-random-controls" class="seed-inline-controls">
+                    <button id="roll-seed-btn" type="button" class="btn compact">시드 다시 뽑기</button>
+                    <span class="game-sub">1천만 · 3천만 · 5천만 · 1억 · 3억원 중 랜덤 지급</span>
+                  </div>
+                  <div id="seed-custom-controls" class="seed-inline-controls hidden">
+                    <div class="amount-input-wrap">
+                      <input id="seed-custom-input" type="number" class="amount-num-input" min="100" max="100000" step="100" value="10000" aria-label="시작 시드머니 (만원 단위)" />
+                      <span class="amount-unit">만원</span>
+                    </div>
+                    <div class="preset-mini-row" role="group" aria-label="시드머니 빠른 선택">
+                      <button type="button" class="preset-mini-btn" data-seed-preset="1000">1천만</button>
+                      <button type="button" class="preset-mini-btn" data-seed-preset="3000">3천만</button>
+                      <button type="button" class="preset-mini-btn" data-seed-preset="5000">5천만</button>
+                      <button type="button" class="preset-mini-btn" data-seed-preset="10000">1억</button>
+                      <button type="button" class="preset-mini-btn" data-seed-preset="30000">3억</button>
+                      <button type="button" class="preset-mini-btn" data-seed-preset="50000">5억</button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <div class="setup-row">
                 <span class="setup-label">4. 추가 규칙</span>
                 <div class="choice-chips">
-                  <button id="toggle-salary" type="button" class="toggle-btn" aria-pressed="false">매달 월급 +100만원 입금</button>
+                  <button id="toggle-salary" type="button" class="toggle-btn" aria-pressed="false">매달 추가 투자금 입금</button>
                   <button id="toggle-fee" type="button" class="toggle-btn" aria-pressed="true">매매 수수료 0.1% 적용</button>
+                </div>
+                <div id="extra-invest-panel" class="extra-invest-panel hidden">
+                  <span class="extra-invest-lbl">매달 추가 투자금</span>
+                  <div class="amount-input-wrap">
+                    <input id="extra-invest-input" type="number" class="amount-num-input" min="10" max="10000" step="10" value="100" aria-label="매달 추가 투자금액 (만원 단위)" />
+                    <span class="amount-unit">만원</span>
+                  </div>
+                  <div class="preset-mini-row" role="group" aria-label="추가 투자금 빠른 선택">
+                    <button type="button" class="preset-mini-btn" data-extra-preset="50">50만</button>
+                    <button type="button" class="preset-mini-btn" data-extra-preset="100">100만</button>
+                    <button type="button" class="preset-mini-btn" data-extra-preset="200">200만</button>
+                    <button type="button" class="preset-mini-btn" data-extra-preset="300">300만</button>
+                    <button type="button" class="preset-mini-btn" data-extra-preset="500">500만</button>
+                  </div>
+                  <span id="extra-invest-readout" class="extra-invest-readout">매달 +100만원</span>
                 </div>
               </div>
 
