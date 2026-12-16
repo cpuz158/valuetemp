@@ -1535,26 +1535,64 @@ function openSeasonSummaryModal(myStats, benches, diag, sortedCards) {
       afBadge.className = `season-aftermath-badge ${af.latest_pct >= 0 ? "pos" : "neg"}`;
       afPills.innerHTML = renderAftermathPillsHtml(af);
       afPills.classList.remove("hidden");
+      afWrap.classList.add("is-clickable");
+      const ctaHint = document.getElementById("sum-modal-aftermath-cta");
+      if (ctaHint) ctaHint.textContent = `닫기를 누르면 ${af.latest_date}까지 이어진 장기 주가 차트로 바로 이동합니다 ↓`;
     } else {
       afBadge.textContent = "최신 구간 완주";
       afBadge.className = "season-aftermath-badge";
       afPills.innerHTML = "";
       afPills.classList.add("hidden");
+      afWrap.classList.remove("is-clickable");
+      const ctaHint = document.getElementById("sum-modal-aftermath-cta");
+      if (ctaHint) ctaHint.textContent = "닫기를 누르면 전체 매매 복기 차트로 바로 이동합니다 ↓";
     }
     afNote.textContent = buildAftermathNote(af, myStats);
   } else if (afWrap) {
     afWrap.classList.add("hidden");
   }
 
+  const detailBtn = document.getElementById("sum-modal-detail-btn");
+  if (detailBtn) {
+    detailBtn.textContent =
+      af && af.months > 0 ? "이후 장기 차트 보기 ↓" : "상세 복기 차트 보기 ↓";
+  }
+
   modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
 }
 
-function closeSeasonSummaryModal() {
+function focusAftermathChart() {
+  const card = document.getElementById("reveal-aftermath-card");
+  if (!card || !roundData || !playState) return;
+  const hasAfter = Boolean(roundData.reveal && roundData.reveal.aftermath && roundData.reveal.aftermath.months > 0);
+  if (hasAfter && resultChartMode !== "aftermath") {
+    resultChartMode = "aftermath";
+    document.querySelectorAll("[data-res-chart]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.resChart === "aftermath"));
+    });
+  }
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  card.classList.remove("is-spotlight");
+  void card.offsetWidth;
+  card.classList.add("is-spotlight");
+  // Replay the reveal chart line animation right as the user lands on the long-term chart
+  setTimeout(() => {
+    if (!document.getElementById("screen-result").classList.contains("hidden")) {
+      renderRevealChart();
+    }
+  }, 180);
+}
+
+function closeSeasonSummaryModal(opts = {}) {
   const modal = document.getElementById("season-summary-modal");
   if (!modal) return;
+  const wasOpen = !modal.classList.contains("hidden");
   modal.classList.add("hidden");
   document.body.style.overflow = "";
+  if (wasOpen && opts.scrollToAftermath) {
+    focusAftermathChart();
+  }
 }
 
 function finishRound() {
@@ -2046,8 +2084,12 @@ function init() {
   });
 
   const sumModal = document.getElementById("season-summary-modal");
-  document.getElementById("sum-modal-close-x").addEventListener("click", closeSeasonSummaryModal);
-  document.getElementById("sum-modal-detail-btn").addEventListener("click", closeSeasonSummaryModal);
+  document.getElementById("sum-modal-close-x").addEventListener("click", () => closeSeasonSummaryModal({ scrollToAftermath: true }));
+  document.getElementById("sum-modal-detail-btn").addEventListener("click", () => closeSeasonSummaryModal({ scrollToAftermath: true }));
+  const afModalBox = document.getElementById("sum-modal-aftermath-wrap");
+  if (afModalBox) {
+    afModalBox.addEventListener("click", () => closeSeasonSummaryModal({ scrollToAftermath: true }));
+  }
   document.getElementById("sum-modal-next-btn").addEventListener("click", () => {
     closeSeasonSummaryModal();
     if (cfg.seedMode === "random") rollSeed();
@@ -2058,7 +2100,7 @@ function init() {
     replaySameRound();
   });
   sumModal.addEventListener("click", (e) => {
-    if (e.target === sumModal) closeSeasonSummaryModal();
+    if (e.target === sumModal) closeSeasonSummaryModal({ scrollToAftermath: true });
   });
 
   document.getElementById("clear-history-btn").addEventListener("click", () => {
@@ -2154,7 +2196,7 @@ function init() {
     if (sumModalEl && !sumModalEl.classList.contains("hidden")) {
       if (e.key === "Escape") {
         e.preventDefault();
-        closeSeasonSummaryModal();
+        closeSeasonSummaryModal({ scrollToAftermath: true });
       }
       return;
     }

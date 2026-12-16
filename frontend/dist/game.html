@@ -37,13 +37,13 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216x" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216x" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216x" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216x" />
-    <link rel="stylesheet" href="/assets/css/game.css?v=20261216x" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216y" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216y" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216y" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216y" />
+    <link rel="stylesheet" href="/assets/css/game.css?v=20261216y" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/game_page.js?v=20261216x"></script>
+    <script type="module" src="/assets/js/game_page.js?v=20261216y"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -419,7 +419,7 @@
             <div id="bench-grid" class="bench-grid"></div>
           </section>
 
-          <section class="game-card">
+          <section id="reveal-aftermath-card" class="game-card reveal-aftermath-card">
             <div class="game-card-head">
               <div>
                 <h2>실제 차트와 종료 이후 장기 주가</h2>
@@ -553,10 +553,11 @@
           </div>
           <div id="sum-modal-aftermath-pills" class="aftermath-milestones"></div>
           <div id="sum-modal-aftermath-note" class="aftermath-note"></div>
+          <div id="sum-modal-aftermath-cta" class="aftermath-bridge-hint">팝업을 닫으면 종료 이후 현재까지의 장기 주가 차트로 바로 이어집니다 ↓</div>
         </div>
 
         <div class="season-modal-actions">
-          <button id="sum-modal-detail-btn" type="button" class="btn primary">상세 복기 차트 보기</button>
+          <button id="sum-modal-detail-btn" type="button" class="btn primary">이후 장기 차트 보기 ↓</button>
           <button id="sum-modal-next-btn" type="button" class="btn">새 종목 바로 도전</button>
           <button id="sum-modal-replay-btn" type="button" class="btn">같은 기간 다시 하기</button>
         </div>
