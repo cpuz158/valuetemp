@@ -1650,6 +1650,7 @@ function renderRevealChart() {
 
   const p = getColors();
   const dates = roundData.reveal.dates;
+  const isMobile = window.innerWidth <= 640;
 
   if (resultChartMode === "equity") {
     const b = playState._benches;
@@ -1665,8 +1666,17 @@ function renderRevealChart() {
         textStyle: { color: p.text, fontSize: 11.5, fontFamily: p.mono },
         valueFormatter: (v) => fmtKrw(v)
       },
-      legend: { top: 0, left: "center", textStyle: { color: p.textMuted, fontSize: 11.5 } },
-      grid: { left: 66, right: 18, top: 36, bottom: 26 },
+      legend: {
+        top: 2,
+        left: "center",
+        itemWidth: isMobile ? 14 : 18,
+        itemHeight: isMobile ? 9 : 11,
+        itemGap: isMobile ? 10 : 14,
+        textStyle: { color: p.textMuted, fontSize: isMobile ? 10.5 : 11.5 }
+      },
+      grid: isMobile
+        ? { left: 52, right: 12, top: 46, bottom: 24 }
+        : { left: 66, right: 18, top: 38, bottom: 26 },
       xAxis: { type: "category", data: dates, axisLabel: { color: p.textMuted, fontSize: 10, hideOverlap: true } },
       yAxis: {
         type: "value",
@@ -1704,9 +1714,20 @@ function renderRevealChart() {
     : [];
   const afterColor = showAftermath && af.latest_pct != null && af.latest_pct >= 0 ? p.warn : p.expensive;
 
+  const playSeriesName = isMobile ? "플레이 구간" : `${roundData.reveal.name_ko} (플레이 구간)`;
+  const afterSeriesName = showAftermath
+    ? isMobile
+      ? `이후 장기 (${fmtPct(af.latest_pct)})`
+      : `종료 이후 장기 (${fmtPct(af.latest_pct)})`
+    : "";
+
+  const legendData = [playSeriesName];
+  if (showAftermath) legendData.push(afterSeriesName);
+  legendData.push("내 매수", "내 매도");
+
   const series = [
     {
-      name: `${roundData.reveal.name_ko} (플레이 구간)`,
+      name: playSeriesName,
       type: "line",
       data: playLineData,
       showSymbol: false,
@@ -1724,12 +1745,13 @@ function renderRevealChart() {
                 lineStyle: { color: p.warn, type: "dashed", width: 1.6 },
                 label: {
                   formatter: `시즌 종료 (${dates[endIdx]})`,
-                  position: "insideEndTop",
+                  position: "insideStartBottom",
+                  distance: [0, 4],
                   color: p.warn,
                   backgroundColor: p.surface,
-                  padding: [2, 6],
+                  padding: [2, 5],
                   borderRadius: 4,
-                  fontSize: 10.5,
+                  fontSize: 10,
                   fontFamily: p.mono
                 }
               }
@@ -1741,7 +1763,7 @@ function renderRevealChart() {
 
   if (showAftermath) {
     series.push({
-      name: `종료 이후 장기 (${fmtPct(af.latest_pct)})`,
+      name: afterSeriesName,
       type: "line",
       data: afterLineData,
       showSymbol: false,
@@ -1787,8 +1809,18 @@ function renderRevealChart() {
       textStyle: { color: p.text, fontSize: 11.5, fontFamily: p.mono },
       valueFormatter: (v) => (v == null ? "-" : fmtNativePrice(v, roundData.currency))
     },
-    legend: { top: 0, left: "center", textStyle: { color: p.textMuted, fontSize: 11.5 } },
-    grid: { left: 56, right: 20, top: 38, bottom: 26 },
+    legend: {
+      top: 2,
+      left: "center",
+      data: legendData,
+      itemWidth: isMobile ? 14 : 18,
+      itemHeight: isMobile ? 9 : 11,
+      itemGap: isMobile ? 10 : 14,
+      textStyle: { color: p.textMuted, fontSize: isMobile ? 10.5 : 11.5 }
+    },
+    grid: isMobile
+      ? { left: 46, right: 12, top: 54, bottom: 24 }
+      : { left: 56, right: 20, top: 42, bottom: 26 },
     xAxis: { type: "category", data: allDates, axisLabel: { color: p.textMuted, fontSize: 10, hideOverlap: true } },
     yAxis: {
       type: "value",

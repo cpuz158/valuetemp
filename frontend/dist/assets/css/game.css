@@ -2079,8 +2079,11 @@
     font-size: 10px;
     white-space: nowrap;
   }
-  .game-chart {
+  #game-live-chart.game-chart {
     height: 184px;
+  }
+  #game-reveal-chart.game-chart {
+    height: 260px;
   }
   .chart-fx-callout {
     white-space: nowrap;
