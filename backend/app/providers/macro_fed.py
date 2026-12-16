@@ -29,18 +29,19 @@ ECON_FRED_SPECS: tuple[tuple[str, str], ...] = (
 )
 
 FED_BOARD_MEMBERS: tuple[dict, ...] = (
+    {"key": "Warsh", "ko": "케빈 워시", "role": "연준 의장", "stance": "hawk", "stance_ko": "금리 경계"},
     {"key": "Bowman", "ko": "미셸 보우만", "role": "금융감독 부의장", "stance": "hawk", "stance_ko": "금리 경계"},
     {"key": "Waller", "ko": "크리스토퍼 월러", "role": "연준 이사", "stance": "hawk", "stance_ko": "금리 경계"},
-    {"key": "Powell", "ko": "제롬 파월", "role": "연준 의장", "stance": "neutral", "stance_ko": "중립"},
     {"key": "Jefferson", "ko": "필립 제퍼슨", "role": "연준 부의장", "stance": "neutral", "stance_ko": "중립"},
+    {"key": "Powell", "ko": "제롬 파월", "role": "연준 이사 · 전 의장", "stance": "neutral", "stance_ko": "중립"},
     {"key": "Barr", "ko": "마이클 바", "role": "연준 이사", "stance": "neutral", "stance_ko": "중립"},
     {"key": "Cook", "ko": "리사 쿡", "role": "연준 이사", "stance": "dove", "stance_ko": "완화 우호"},
-    {"key": "Miran", "ko": "스티븐 미란", "role": "연준 이사", "stance": "dove", "stance_ko": "완화 우호"},
 )
 
 SPEAKER_META: dict[str, dict] = {
     **{m["key"]: m for m in FED_BOARD_MEMBERS},
-    "Kugler": {"key": "Kugler", "ko": "아드리아나 쿠글러", "role": "연준 이사", "stance": "dove", "stance_ko": "완화 우호"},
+    "Miran": {"key": "Miran", "ko": "스티븐 미란", "role": "전 연준 이사", "stance": "dove", "stance_ko": "완화 우호"},
+    "Kugler": {"key": "Kugler", "ko": "아드리아나 쿠글러", "role": "전 연준 이사", "stance": "dove", "stance_ko": "완화 우호"},
     "FOMC": {"key": "FOMC", "ko": "FOMC 위원회", "role": "공식 통화정책 발표", "stance": "official", "stance_ko": "공식 발표"},
 }
 
@@ -187,7 +188,7 @@ def _parse_fed_rss(url: str, kind: str, limit: int = 10) -> list[dict]:
     return out
 
 
-def fetch_fed_rss_items(limit_each: int = 8) -> tuple[list[dict], list[str]]:
+def fetch_fed_rss_items(limit_each: int = 14) -> tuple[list[dict], list[str]]:
     """Fetch official Federal Reserve speeches & monetary policy press release RSS items."""
     items: list[dict] = []
     errs: list[str] = []
@@ -430,7 +431,7 @@ def fetch_econ_calendar(today: date | None = None) -> tuple[list[dict], list[str
                     "FOMC",
                     us_d,
                     "FOMC 기준금리 결정" + (" (점도표 포함)" if has_sep else ""),
-                    "미국 기준금리 결정과 파월 의장 기자회견",
+                    "미국 기준금리 결정과 케빈 워시 의장 기자회견",
                     FOMC_CALENDAR_URL,
                     "US",
                     has_sep,

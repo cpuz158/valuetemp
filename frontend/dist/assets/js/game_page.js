@@ -282,6 +282,9 @@ function renderHistoryPanel() {
           <td><strong>${esc(h.nameKo)}</strong> <span style="color:var(--text-muted)">(${esc(h.pool)})</span></td>
           <td>${esc(h.period)}</td>
           <td>${esc(h.persona)}</td>
+          <td class="num">${h.seedKrw != null ? esc(fmtKrw(h.seedKrw)) : "-"}</td>
+          <td class="num">${h.totalInvestedKrw != null ? esc(fmtKrw(h.totalInvestedKrw)) : "-"}</td>
+          <td class="num" style="font-weight:700">${h.finalKrw != null ? esc(fmtKrw(h.finalKrw)) : "-"}</td>
           <td class="num" style="color:${h.myRet >= 0 ? "var(--cheap)" : "var(--expensive)"};font-weight:700">${esc(fmtPct(h.myRet))}</td>
           <td class="num">${esc(fmtPct(h.bnhRet))}</td>
           <td class="num">${esc(fmtPct(h.myMdd))}</td>
@@ -1610,6 +1613,9 @@ function finishRound() {
     pool: rev.pool,
     period: `${rev.start_date}~${rev.end_date}`,
     persona: diag.persona,
+    seedKrw: Math.round(roundData.seed_krw),
+    totalInvestedKrw: Math.round(playState.totalInvestedSeed),
+    finalKrw: Math.round(myStats.finalKrw),
     myRet: Number(myStats.returnPct.toFixed(1)),
     bnhRet: Number(benches.bnh.returnPct.toFixed(1)),
     myMdd: Number(myStats.mddPct.toFixed(1))

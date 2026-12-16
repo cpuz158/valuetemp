@@ -367,7 +367,7 @@ def _sync_macro_fed(conn: sqlite3.Connection, detail: dict, errors: list[str]) -
 
     # 2. Federal Reserve speeches & FOMC statements RSS -> enrich ONLY new guids with Gemini 4 Hydrogen
     try:
-        rss_items, rss_errs = fetch_fed_rss_items(limit_each=8)
+        rss_items, rss_errs = fetch_fed_rss_items(limit_each=14)
         errors.extend(rss_errs)
         existing = {
             r["guid"]: r["model_used"]
