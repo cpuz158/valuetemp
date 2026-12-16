@@ -7,6 +7,8 @@ logs/
 data/.locks/
 data/.admin_token
 data/market_tracker.db*
+.env
+.env.*
 docs/
 scripts/
 *.log
