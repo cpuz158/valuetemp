@@ -157,7 +157,8 @@ def test_admin_magic_link_auth_schedules_and_health_check():
     r_hc = client.get("/api/admin/health-check")
     assert r_hc.status_code == 200
     hc = r_hc.json()
-    assert len(hc["checks"]) == 5
+    assert len(hc["checks"]) == 6
+    assert any(c["key"] == "macro_fed_briefing" for c in hc["checks"])
     assert hc["checks"][0]["key"] == "sqlite_integrity"
     assert hc["checks"][0]["status"] == "ok"
 

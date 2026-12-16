@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request
 from ..config import INSTRUMENTS, MACRO_INDICATORS
 from ..db import get_connection
 from ..queries.market_data import load_annual_valuations, load_latest_valuation
+from .macro_fed import get_macro_smart_alert
 from .sync import _is_admin_request, _is_public_cloud_mode
 from ..services.analytics import (
     compute_drawdown_52w,
@@ -196,6 +197,7 @@ def get_overview(request: Request) -> dict:
             "macro": macro_out,
             "yield_gap": compute_yield_gap(spx_per, us10y_val),
             "last_syncs": last_syncs,
+            "macro_alert": get_macro_smart_alert(conn),
         }
     finally:
         conn.close()

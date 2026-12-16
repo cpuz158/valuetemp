@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta id="meta-theme-color" name="theme-color" content="#F5F3EE" />
+    <title>ValueTemp · 거시·연준 브리핑</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <script>
+      (function () {
+        try {
+          var validPalettes = [
+            "kyoto", "onedark", "dracula", "catppuccin", "tokyonight",
+            "github", "nord", "gruvbox", "monokai", "solarized", "nightowl"
+          ];
+          var pal = localStorage.getItem("valuetemp_palette") || "kyoto";
+          if (validPalettes.indexOf(pal) < 0) pal = "kyoto";
+          document.documentElement.dataset.palette = pal;
+
+          var pref = localStorage.getItem("valuetemp_theme_pref") || "auto";
+          var resolved = pref;
+          if (pref !== "light" && pref !== "dark") {
+            var now = new Date();
+            var h = now.getHours() + now.getMinutes() / 60;
+            resolved = h >= 6.5 && h < 18.5 ? "light" : "dark";
+          }
+          document.documentElement.dataset.theme = resolved;
+        } catch (_e) {
+          document.documentElement.dataset.palette = "kyoto";
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216h" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216h" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216h" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216h" />
+    <link rel="stylesheet" href="/assets/css/macro.css?v=20261216h" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
+    <script type="module" src="/assets/js/macro_page.js?v=20261216h"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="app-masthead">
+        <div class="brand-block">
+          <h1><a id="brand-reload-link" class="brand-home-link" href="/macro" title="페이지 새로고침 (F5)">ValueTemp</a></h1>
+          <p class="brand-subtitle">미국 물가·고용 지표, 발표 일정 달력, 연준 발언 브리핑</p>
+        </div>
+
+        <div class="masthead-controls">
+          <a class="btn compact" href="/" title="대표 지수 6종 대시보드로 돌아가기">← 지수 대시보드</a>
+          <span class="btn compact nav-active-pill" aria-current="page">
+            <span>거시·연준</span>
+            <span id="nav-smart-badge" class="nav-badge-alert hidden"></span>
+          </span>
+          <button id="macro-theme-btn" type="button" class="btn compact" title="라이트·다크 밝기 전환">
+            밝기 전환
+          </button>
+        </div>
+      </header>
+
+      <!-- 0. Economic Regime 4-Season Diagnosis -->
+      <section class="regime-card" aria-label="지금 미국 경제 국면 진단">
+        <div class="regime-top">
+          <div class="regime-heading">
+            <span class="regime-title">지금 미국 경제 국면</span>
+            <span id="regime-badge" class="regime-active-badge">불러오는 중...</span>
+          </div>
+          <span class="mf-sub tabular" id="regime-metrics-inline"></span>
+        </div>
+        <div id="regime-grid" class="regime-pills-row"></div>
+        <p id="regime-summary" class="regime-body">최신 물가와 고용 흐름을 정리하고 있습니다...</p>
+        <div id="regime-tip" class="regime-tip"></div>
+      </section>
+
+      <!-- 1. Interactive Monthly Calendar + KST Upcoming Timeline -->
+      <section class="mf-card" aria-label="주요 발표 일정 달력">
+        <div class="mf-card-head">
+          <div>
+            <h2>주요 발표 일정 달력</h2>
+            <div class="mf-sub">달력 날짜를 누르면 한국시간(KST) 발표 시각과 직전 수치를 바로 확인할 수 있습니다. 한 주에 2건 이상 몰리면 변동성 주의 주간으로 표시됩니다.</div>
+          </div>
+          <div class="seg-group" role="group" aria-label="일정 지역 선택">
+            <button type="button" class="seg-btn" data-cal-region="ALL" aria-pressed="true">한·미 함께</button>
+            <button type="button" class="seg-btn" data-cal-region="US" aria-pressed="false">미국만</button>
+          </div>
+        </div>
+
+        <div class="cal-layout">
+          <div class="cal-box">
+            <div class="cal-nav">
+              <strong id="cal-month-label" class="cal-month-label">-</strong>
+              <div class="cal-nav-btns">
+                <button id="cal-prev-btn" type="button" class="btn compact" aria-label="이전 달">◀</button>
+                <button id="cal-today-btn" type="button" class="btn compact">이번 달</button>
+                <button id="cal-next-btn" type="button" class="btn compact" aria-label="다음 달">▶</button>
+              </div>
+            </div>
+            <div class="cal-weekdays" aria-hidden="true">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div id="cal-weeks" class="cal-weeks"></div>
+            <div class="cal-legend">
+              <span class="cal-leg-item"><span class="cal-leg-dot" style="background:var(--expensive)"></span>FOMC (★ 점도표)</span>
+              <span class="cal-leg-item"><span class="cal-leg-dot" style="background:var(--warn, #B57214)"></span>물가 (CPI·PPI·PCE)</span>
+              <span class="cal-leg-item"><span class="cal-leg-dot" style="background:var(--accent)"></span>고용</span>
+              <span class="cal-leg-item"><span class="cal-leg-dot" style="background:#5B6AD0"></span>한은 금통위</span>
+            </div>
+          </div>
+
+          <div class="cal-timeline">
+            <div class="cal-tl-head">
+              <span id="cal-tl-label">다가오는 발표 일정 (한국시간 KST 기준)</span>
+              <button id="cal-clear-sel" type="button" class="btn compact hidden">전체 일정 보기</button>
+            </div>
+            <div id="cal-ev-list" class="cal-timeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Inflation & Employment 2-column panels -->
+      <div class="mf-two-col">
+        <section class="mf-card" aria-label="미국 물가 흐름">
+          <div class="mf-card-head">
+            <div>
+              <h2>미국 물가 흐름</h2>
+              <div class="mf-sub">전년 같은 달과 비교한 상승률입니다. 연준 목표선은 연 2.0%입니다.</div>
+            </div>
+            <div class="mf-head-right">
+              <span id="real-rate-pill" class="real-rate-pill" title="기준금리 상단에서 연준 물가(근원 PCE)를 뺀 실질 금리입니다. 플러스일수록 긴축 강도가 높습니다.">실질 기준금리 <strong>-</strong></span>
+              <button id="toggle-inf-guide" type="button" class="btn compact" aria-expanded="false">쉽게 보기</button>
+            </div>
+          </div>
+          <div id="inf-guide" class="guide-box hidden">
+            <ul>
+              <li><strong>소비자물가(CPI)</strong> 마트·주거·기름값처럼 일반 가계가 체감하는 물가입니다.</li>
+              <li><strong>근원 CPI</strong> 변동이 큰 식료품과 에너지를 빼고 본 기조 물가입니다.</li>
+              <li><strong>생산자물가(PPI)</strong> 기업이 물건을 출고할 때 매기는 도매 물가입니다. 보통 몇 달 뒤 소비자물가로 이어집니다.</li>
+              <li><strong>연준 물가(근원 PCE)</strong> 연준이 금리를 정할 때 가장 중요하게 보는 물가입니다. 목표는 연 2.0%입니다.</li>
+              <li><strong>실질 기준금리</strong> 기준금리에서 연준 물가(근원 PCE)를 뺀 값입니다. 플러스(+)가 클수록 금리가 경기를 누르는 힘이 셉니다.</li>
+            </ul>
+          </div>
+          <div id="inf-kpis" class="kpi-row-4"></div>
+          <div class="cpi-culprit-wrap">
+            <div class="cpi-culprit-head">
+              <span>물가를 끌어올린 주범 3종 (전년비)</span>
+              <span id="cpi-culprit-summary" style="font-weight:600;color:var(--expensive)"></span>
+            </div>
+            <div id="cpi-culprit-grid" class="cpi-culprit-grid"></div>
+          </div>
+          <div id="chart-inflation" class="mf-chart"></div>
+        </section>
+
+        <section class="mf-card" aria-label="미국 고용 체력">
+          <div class="mf-card-head">
+            <div>
+              <h2>미국 고용 체력</h2>
+              <div class="mf-sub">물가가 잡히더라도 고용이 급격히 식으면 경기 침체 우려가 커집니다.</div>
+            </div>
+            <button id="toggle-emp-guide" type="button" class="btn compact" aria-expanded="false">쉽게 보기</button>
+          </div>
+          <div id="emp-guide" class="guide-box hidden">
+            <ul>
+              <li><strong>실업률</strong> 일하고 싶지만 일자리를 못 구한 사람 비율입니다. 빠르게 올라가면 경기 둔화 신호로 봅니다.</li>
+              <li><strong>월간 신규 일자리</strong> 농업을 제외한 미국 기업들이 한 달 동안 새로 늘린 일자리 수입니다.</li>
+              <li><strong>주간 실업수당 청구</strong> 매주 목요일에 나와 고용 변화를 가장 먼저 알려 줍니다.</li>
+            </ul>
+          </div>
+          <div id="emp-kpis" class="kpi-row-3"></div>
+          <div id="chart-employment" class="mf-chart"></div>
+        </section>
+      </div>
+
+      <!-- 3. Fed Speeches & FOMC Decisions -->
+      <section class="mf-card" aria-label="연준 발언과 FOMC 결정">
+        <div class="mf-card-head">
+          <div>
+            <h2>연준 발언과 FOMC 결정</h2>
+            <div class="mf-sub">일일 배치에서 신규 발표만 1회 분석해 SQLite에 저장합니다. 접속 시에는 저장된 브리핑을 즉시 보여 줍니다.</div>
+          </div>
+          <div class="fed-filters" role="group" aria-label="연준 소식 필터">
+            <button type="button" class="toggle-btn" data-fed-filter="policy" aria-pressed="true">금리·물가 핵심만</button>
+            <button type="button" class="toggle-btn" data-fed-filter="all" aria-pressed="false">전체 보기</button>
+            <button type="button" class="toggle-btn" data-fed-filter="fomc" aria-pressed="false">FOMC 공식</button>
+            <button type="button" class="toggle-btn" data-fed-filter="speech" aria-pressed="false">위원 연설</button>
+            <button id="toggle-fed-guide" type="button" class="btn compact" aria-expanded="false">매파·비둘기파 뜻</button>
+          </div>
+        </div>
+
+        <div id="fed-guide" class="guide-box hidden">
+          <ul>
+            <li><strong>금리 경계 (매파)</strong> 물가를 잡기 위해 금리를 높게 유지하거나 올릴 수 있다고 보는 쪽입니다. 보통 성장주와 채권에 단기 부담을 줍니다.</li>
+            <li><strong>완화 우호 (비둘기파)</strong> 경기를 살리기 위해 금리를 낮추거나 천천히 가자고 보는 쪽입니다. 증시에는 우호적인 신호로 읽힙니다.</li>
+            <li><strong>일반·은행 감독</strong> 연준 이사회는 은행 규제 행사에도 자주 참석합니다. 금리와 무관한 발언은 따로 구분해 두었습니다.</li>
+          </ul>
+        </div>
+
+        <div class="stance-map">
+          <div class="stance-map-head">
+            <span><strong>연준 이사회 7인 성향 바</strong> (위원을 누르면 해당 위원 발언만 모아 봅니다)</span>
+            <span>빨강 금리 경계 · 회색 중립 · 초록 완화 우호</span>
+          </div>
+          <div id="stance-chips" class="stance-chips"></div>
+        </div>
+
+        <div id="fed-list" class="fed-list"></div>
+
+        <div class="fed-footer-note">
+          <span>요약 모델 · <strong id="gemini-model-label">gemini-4-hydrogen</strong> (일배치 신규 1회 분석 후 SQLite 저장, FOMC 직전 성명서 대비 자동 비교 포함)</span>
+          <span>수집 범위 · 미국 연준 이사회(Board) 공식 연설 및 FOMC 성명서·의사록 RSS</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -7,6 +7,29 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_local_dotenv() -> None:
+    """Load key=value pairs from project .env when not already set in the environment."""
+    env_path = PROJECT_ROOT / ".env"
+    if not env_path.is_file():
+        return
+    try:
+        for raw in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            key = k.strip()
+            val = v.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = val
+    except OSError:
+        pass
+
+
+_load_local_dotenv()
+
 DATA_DIR = Path(os.environ.get("VALUETEMP_DATA_DIR", str(PROJECT_ROOT / "data")))
 DB_PATH = Path(os.environ.get("VALUETEMP_DB_PATH", str(DATA_DIR / "market_tracker.db")))
 SEEDS_DIR = DATA_DIR / "seeds"
@@ -14,12 +37,13 @@ LOCKS_DIR = DATA_DIR / ".locks"
 ADMIN_TOKEN_PATH = DATA_DIR / ".admin_token"
 FRONTEND_DIST_DIR = PROJECT_ROOT / "frontend" / "dist"
 
-# Optional Cloud Run / GCP settings (empty in local mode)
+# Optional Cloud Run / GCP & Gemini settings (empty in local mode)
 GCS_BUCKET = os.environ.get("VALUETEMP_GCS_BUCKET", "").strip()
 GCS_DB_OBJECT = os.environ.get("VALUETEMP_GCS_OBJECT", "market_tracker.db").strip() or "market_tracker.db"
 GCP_PROJECT = os.environ.get("VALUETEMP_GCP_PROJECT", "").strip()
 GCP_REGION = os.environ.get("VALUETEMP_GCP_REGION", "asia-northeast3").strip() or "asia-northeast3"
 PUBLIC_BASE_URL = os.environ.get("VALUETEMP_PUBLIC_URL", "").strip().rstrip("/")
+GEMINI_MODEL = os.environ.get("VALUETEMP_GEMINI_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen"
 
 
 @dataclass(frozen=True)

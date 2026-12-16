@@ -20,6 +20,12 @@ from ...providers.cnn_fg import fetch_cnn_fg
 from ...providers.fred import fetch_fred_series
 from ...providers.kr_forward import fetch_kr_forward_per
 from ...providers.krx import fetch_kr_official_valuations, fetch_kr_prices
+from ...providers.macro_fed import (
+    enrich_fed_items,
+    fetch_econ_calendar,
+    fetch_econ_fred_series,
+    fetch_fed_rss_items,
+)
 from ...providers.sectors import fetch_all_sector_snapshots
 from ...providers.seeds import load_annual_seed_csv, load_cnn_fg_archive
 from ...providers.vkospi import fetch_vkospi
@@ -28,6 +34,9 @@ from .upserts import (
     _backfill_annual_close_prices,
     _upsert_annual_valuations,
     _upsert_daily_valuations,
+    _upsert_econ_calendar,
+    _upsert_econ_series,
+    _upsert_fed_communications,
     _upsert_macro,
     _upsert_prices,
     _upsert_sector_snapshots,
@@ -344,6 +353,56 @@ def _sync_sectors(conn: sqlite3.Connection, detail: dict, errors: list[str]) -> 
         return 0
 
 
+def _sync_macro_fed(conn: sqlite3.Connection, detail: dict, errors: list[str]) -> int:
+    total = 0
+    # 1. FRED monthly/weekly inflation & employment series (10 series)
+    try:
+        econ_rows, econ_errs = fetch_econ_fred_series()
+        errors.extend(econ_errs)
+        n_econ = _upsert_econ_series(conn, econ_rows)
+        detail["macro_fed:econ_series"] = n_econ
+        total += n_econ
+    except Exception as exc:
+        errors.append(f"macro_fed:econ_series: {exc}")
+
+    # 2. Federal Reserve speeches & FOMC statements RSS -> enrich ONLY new guids with Gemini 4 Hydrogen
+    try:
+        rss_items, rss_errs = fetch_fed_rss_items(limit_each=8)
+        errors.extend(rss_errs)
+        existing = {
+            r["guid"]: r["model_used"]
+            for r in conn.execute("SELECT guid, model_used FROM fed_communications").fetchall()
+        }
+        has_gemini_key = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+        to_enrich = [
+            it
+            for it in rss_items
+            if it["guid"] not in existing or (has_gemini_key and existing.get(it["guid"]) == "rule-fallback")
+        ]
+        if to_enrich:
+            enriched = enrich_fed_items(to_enrich, all_rss_items=rss_items)
+            n_fed = _upsert_fed_communications(conn, enriched)
+        else:
+            n_fed = 0
+        detail["macro_fed:fed_new"] = n_fed
+        detail["macro_fed:fed_cached"] = len(rss_items) - len(to_enrich)
+        total += n_fed
+    except Exception as exc:
+        errors.append(f"macro_fed:fed_rss: {exc}")
+
+    # 3. Official release calendar (FOMC, BLS CPI/PPI/NFP, BEA PCE, BOK)
+    try:
+        cal_rows, cal_errs = fetch_econ_calendar()
+        errors.extend(cal_errs)
+        n_cal = _upsert_econ_calendar(conn, cal_rows)
+        detail["macro_fed:calendar"] = n_cal
+        total += n_cal
+    except Exception as exc:
+        errors.append(f"macro_fed:calendar: {exc}")
+
+    return total
+
+
 def _load_seeds(conn: sqlite3.Connection, detail: dict) -> int:
     total = 0
     for fname in ("us_annual_valuations.csv", "kr_annual_valuations.csv"):
@@ -433,6 +492,21 @@ def run_sync(
                     "WARN" if sec_errs else "OK",
                     "sp500_sectors",
                     f"S&P 500 11개 섹터 · 8개 메이저 테마 ETF 스냅샷 적재 (+{n_sec}행)" + (f" · 경고 {len(sec_errs)}건: {sec_errs[0]}" if sec_errs else ""),
+                )
+            if market in ("all", "us", "macro", "macro_fed"):
+                err_before = len(errors)
+                n_mf = _sync_macro_fed(conn, detail, errors)
+                total_rows += n_mf
+                mf_errs = errors[err_before:]
+                fed_new = detail.get("macro_fed:fed_new", 0)
+                fed_cached = detail.get("macro_fed:fed_cached", 0)
+                append_run_log(
+                    conn,
+                    run_id,
+                    "WARN" if mf_errs else "OK",
+                    "macro_fed",
+                    f"거시(물가·고용 10종)·연준 브리핑(신규 {fed_new}건·캐시 {fed_cached}건)·발표 달력 적재 (+{n_mf}행)"
+                    + (f" · 경고 {len(mf_errs)}건: {mf_errs[0]}" if mf_errs else ""),
                 )
 
             _backfill_annual_close_prices(conn)

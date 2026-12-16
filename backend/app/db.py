@@ -157,12 +157,60 @@ CREATE TABLE IF NOT EXISTS sector_snapshots (
     PRIMARY KEY (ticker, trade_date)
 );
 
+CREATE TABLE IF NOT EXISTS econ_series (
+    series_id  TEXT NOT NULL,
+    obs_date   TEXT NOT NULL,
+    value      REAL NOT NULL,
+    source     TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (series_id, obs_date)
+);
+
+CREATE TABLE IF NOT EXISTS fed_communications (
+    guid                TEXT PRIMARY KEY,
+    kind                TEXT NOT NULL,
+    published_at        TEXT NOT NULL,
+    speaker_en          TEXT NOT NULL,
+    speaker_ko          TEXT NOT NULL,
+    role_ko             TEXT NOT NULL,
+    stance              TEXT NOT NULL,
+    stance_ko           TEXT NOT NULL,
+    title_en            TEXT NOT NULL,
+    title_ko            TEXT NOT NULL,
+    summary_ko          TEXT NOT NULL,
+    stock_positive_ko   TEXT NOT NULL,
+    stock_negative_ko   TEXT NOT NULL,
+    tone                TEXT NOT NULL,
+    is_policy_relevant  INTEGER NOT NULL DEFAULT 1,
+    diff_from_prev_json TEXT,
+    url                 TEXT NOT NULL,
+    model_used          TEXT NOT NULL,
+    fetched_at          TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS econ_calendar (
+    event_key  TEXT PRIMARY KEY,
+    category   TEXT NOT NULL,
+    region     TEXT NOT NULL,
+    us_date    TEXT NOT NULL,
+    kst_date   TEXT NOT NULL,
+    kst_label  TEXT NOT NULL,
+    title_ko   TEXT NOT NULL,
+    note       TEXT NOT NULL,
+    has_sep    INTEGER NOT NULL DEFAULT 0,
+    source_url TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_prices_symbol_date ON daily_prices(symbol, trade_date DESC);
 CREATE INDEX IF NOT EXISTS idx_val_symbol_date    ON daily_valuations(symbol, trade_date DESC);
 CREATE INDEX IF NOT EXISTS idx_sent_ind_date      ON sentiment_series(indicator, trade_date DESC);
 CREATE INDEX IF NOT EXISTS idx_macro_key_date     ON macro_series(indicator_key, trade_date DESC);
 CREATE INDEX IF NOT EXISTS idx_run_logs_run_id    ON sync_run_logs(run_id, id ASC);
 CREATE INDEX IF NOT EXISTS idx_sector_ticker_date ON sector_snapshots(ticker, trade_date DESC);
+CREATE INDEX IF NOT EXISTS idx_econ_series_date   ON econ_series(series_id, obs_date DESC);
+CREATE INDEX IF NOT EXISTS idx_fed_comm_pub       ON fed_communications(published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_econ_cal_kst       ON econ_calendar(kst_date ASC);
 """
 
 

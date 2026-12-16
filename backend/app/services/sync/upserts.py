@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import sqlite3
 
 from ...config import DB_PATH, SEEDS_DIR
@@ -289,6 +290,119 @@ def _upsert_sector_snapshots(conn: sqlite3.Connection, rows: list[SectorSnapshot
                     r.dividend_yield_pct,
                     r.sparkline_json,
                     r.source,
+                    now,
+                )
+                for r in rows
+            ],
+        )
+    return len(rows)
+
+
+def _upsert_econ_series(conn: sqlite3.Connection, rows: list[tuple[str, str, float, str]]) -> int:
+    if not rows:
+        return 0
+    now = utc_now_iso()
+    with write_transaction(conn):
+        conn.executemany(
+            """
+            INSERT INTO econ_series (series_id, obs_date, value, source, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(series_id, obs_date) DO UPDATE SET
+                value = excluded.value,
+                source = excluded.source,
+                updated_at = excluded.updated_at
+            """,
+            [(sid, dt, val, src, now) for sid, dt, val, src in rows],
+        )
+    return len(rows)
+
+
+def _upsert_fed_communications(conn: sqlite3.Connection, rows: list[dict]) -> int:
+    if not rows:
+        return 0
+    now = utc_now_iso()
+    with write_transaction(conn):
+        conn.executemany(
+            """
+            INSERT INTO fed_communications (
+                guid, kind, published_at, speaker_en, speaker_ko, role_ko,
+                stance, stance_ko, title_en, title_ko, summary_ko,
+                stock_positive_ko, stock_negative_ko, tone, is_policy_relevant,
+                diff_from_prev_json, url, model_used, fetched_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(guid) DO UPDATE SET
+                title_ko = excluded.title_ko,
+                summary_ko = excluded.summary_ko,
+                stock_positive_ko = excluded.stock_positive_ko,
+                stock_negative_ko = excluded.stock_negative_ko,
+                tone = excluded.tone,
+                is_policy_relevant = excluded.is_policy_relevant,
+                diff_from_prev_json = COALESCE(excluded.diff_from_prev_json, fed_communications.diff_from_prev_json),
+                model_used = excluded.model_used,
+                fetched_at = excluded.fetched_at
+            """,
+            [
+                (
+                    r["guid"],
+                    r["kind"],
+                    r["published_at"],
+                    r["speaker_en"],
+                    r["speaker_ko"],
+                    r["role_ko"],
+                    r["stance"],
+                    r["stance_ko"],
+                    r["title_en"],
+                    r["title_ko"],
+                    r["summary_ko"],
+                    r["stock_positive_ko"],
+                    r["stock_negative_ko"],
+                    r["tone"],
+                    int(r.get("is_policy_relevant", 1)),
+                    json.dumps(r["diff_from_prev"], ensure_ascii=False) if r.get("diff_from_prev") else None,
+                    r["url"],
+                    r["model_used"],
+                    now,
+                )
+                for r in rows
+            ],
+        )
+    return len(rows)
+
+
+def _upsert_econ_calendar(conn: sqlite3.Connection, rows: list[dict]) -> int:
+    if not rows:
+        return 0
+    now = utc_now_iso()
+    with write_transaction(conn):
+        conn.executemany(
+            """
+            INSERT INTO econ_calendar (
+                event_key, category, region, us_date, kst_date, kst_label,
+                title_ko, note, has_sep, source_url, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(event_key) DO UPDATE SET
+                kst_date = excluded.kst_date,
+                kst_label = excluded.kst_label,
+                title_ko = excluded.title_ko,
+                note = excluded.note,
+                has_sep = excluded.has_sep,
+                source_url = excluded.source_url,
+                updated_at = excluded.updated_at
+            """,
+            [
+                (
+                    r["event_key"],
+                    r["category"],
+                    r["region"],
+                    r["us_date"],
+                    r["kst_date"],
+                    r["kst_label"],
+                    r["title_ko"],
+                    r["note"],
+                    int(r.get("has_sep", 0)),
+                    r["source_url"],
                     now,
                 )
                 for r in rows

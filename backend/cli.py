@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     p_backfill.add_argument("--market", choices=["all", "us", "kr", "macro"], default="all")
 
     p_sync = sub.add_parser("sync", help="Run incremental daily sync (rolling 14 days).")
-    p_sync.add_argument("--market", choices=["all", "us", "kr", "macro", "sectors"], default="all")
+    p_sync.add_argument("--market", choices=["all", "us", "kr", "macro", "sectors", "macro_fed"], default="all")
     p_sync.add_argument("--trigger", choices=["cli", "cron", "ui"], default="cli")
 
     sub.add_parser("finalize-year", help="Idempotently promote completed years into annual_valuations.")

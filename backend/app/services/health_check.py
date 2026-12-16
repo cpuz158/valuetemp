@@ -123,7 +123,28 @@ def run_pipeline_health_check(is_locked: bool, db_path: Path | None = None) -> d
             }
         )
 
-        # 5. Cloud Run deployment readiness
+        # 5. Macro & Fed Briefing pipeline (econ_series, fed_communications, econ_calendar)
+        econ_cnt = conn.execute("SELECT COUNT(DISTINCT series_id) FROM econ_series").fetchone()[0]
+        fed_cnt = conn.execute("SELECT COUNT(*) FROM fed_communications").fetchone()[0]
+        fed_ai_cnt = conn.execute("SELECT COUNT(*) FROM fed_communications WHERE model_used != 'rule-fallback'").fetchone()[0]
+        cal_upcoming = conn.execute(
+            "SELECT COUNT(*) FROM econ_calendar WHERE kst_date >= ?", (today.isoformat(),)
+        ).fetchone()[0]
+        mf_ok = econ_cnt >= 7 and fed_cnt >= 1 and cal_upcoming >= 1
+        checks.append(
+            {
+                "key": "macro_fed_briefing",
+                "title": "거시(물가·고용) · 연준 브리핑 · 발표 달력",
+                "status": "ok" if mf_ok else "warn",
+                "summary": f"지표 {econ_cnt}/10 · 연준 {fed_cnt}건(AI {fed_ai_cnt}) · 일정 {cal_upcoming}건",
+                "detail": (
+                    f"FRED 물가·고용 {econ_cnt}종, SQLite 캐시 연준 발언 {fed_cnt}건(Gemini 요약 {fed_ai_cnt}건), "
+                    f"다가오는 발표 일정 {cal_upcoming}건"
+                ),
+            }
+        )
+
+        # 6. Cloud Run deployment readiness
         gcs_ok = bool(os.environ.get("VALUETEMP_GCS_BUCKET", GCS_BUCKET).strip())
         gcp_ok = bool(os.environ.get("VALUETEMP_GCP_PROJECT", GCP_PROJECT).strip())
         env_tok = is_token_env_pinned()

@@ -460,6 +460,18 @@ export function updateIndexCollapseBar() {
 export function renderSyncStatus() {
   const ov = state.overview;
   if (!ov) return;
+  const macroBadge = document.getElementById("macro-smart-badge");
+  const macroLink = document.getElementById("macro-nav-link");
+  if (macroBadge) {
+    const alert = ov.macro_alert || null;
+    if (alert && alert.label) {
+      macroBadge.textContent = alert.label;
+      macroBadge.classList.remove("hidden");
+      if (macroLink && alert.detail) macroLink.title = `거시·연준 브리핑 · ${alert.detail}`;
+    } else {
+      macroBadge.classList.add("hidden");
+    }
+  }
   const runs = Object.values(ov.last_syncs || {});
   const latest = runs.sort((a, b) => (b.id || 0) - (a.id || 0))[0];
   const label = document.getElementById("sync-status-label");

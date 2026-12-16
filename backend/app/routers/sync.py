@@ -80,7 +80,7 @@ def _run_background_sync(market: str, run_id: int) -> None:
 def trigger_sync(
     request: Request,
     background_tasks: BackgroundTasks,
-    market: str = Query(default="all", pattern="^(all|us|kr|macro)$"),
+    market: str = Query(default="all", pattern="^(all|us|kr|macro|macro_fed)$"),
 ) -> dict:
     if _is_public_cloud_mode() and not _is_admin_request(request):
         raise HTTPException(

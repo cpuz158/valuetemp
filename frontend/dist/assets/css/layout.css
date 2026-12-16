@@ -72,6 +72,25 @@
   font-size: 11px;
 }
 
+.macro-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nav-badge-alert {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--expensive);
+  color: #fff;
+  line-height: 1.35;
+}
+
 .btn:hover:not(:disabled) {
   border-color: var(--text-muted);
 }

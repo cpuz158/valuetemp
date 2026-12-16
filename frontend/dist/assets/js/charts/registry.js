@@ -24,7 +24,7 @@ export function hideAllTooltips(exceptKey = null) {
   });
 }
 
-function attachMobileScrollGuard(el, key) {
+export function attachMobileScrollGuard(el, key) {
   if (!el || el.dataset.scrollGuardBound === "1") return;
   el.dataset.scrollGuardBound = "1";
   let startX = 0;

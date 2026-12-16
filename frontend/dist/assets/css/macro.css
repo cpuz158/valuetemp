@@ -1,0 +1,984 @@
+/* ValueTemp Macro & Fed Briefing (/macro) dedicated styles */
+
+.nav-active-pill {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.nav-active-pill:hover {
+  opacity: 0.92;
+}
+
+.nav-badge-alert {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--expensive);
+  color: #fff;
+  margin-left: 2px;
+  line-height: 1.35;
+}
+
+/* 4-Season Economic Regime Diagnosis Card */
+.regime-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.regime-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.regime-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.regime-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.regime-active-badge {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--expensive-soft);
+  border: 1px solid var(--expensive);
+  color: var(--expensive);
+}
+
+.regime-active-badge.is-good {
+  background: var(--cheap-soft);
+  border-color: var(--cheap);
+  color: var(--cheap);
+}
+
+.regime-pills-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.regime-season {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  opacity: 0.62;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.regime-season.is-current {
+  opacity: 1;
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: inset 0 2px 0 0 var(--accent);
+}
+
+.regime-season-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.regime-season-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  word-break: keep-all;
+}
+
+.regime-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.regime-tip {
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.regime-tip strong {
+  color: var(--accent);
+}
+
+/* Section containers */
+.mf-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+
+.mf-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.mf-card-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.mf-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.mf-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Interactive Calendar + Timeline 2-column */
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(310px, 1.05fr) minmax(0, 1.15fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cal-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cal-month-label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cal-nav-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cal-weekdays span:first-child {
+  color: var(--expensive);
+}
+
+.cal-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-week-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 2px;
+  border-radius: 6px;
+  position: relative;
+}
+
+.cal-week-row.is-busy-week {
+  background: var(--expensive-soft);
+  box-shadow: inset 2.5px 0 0 0 var(--expensive);
+}
+
+.cal-cell {
+  min-height: 52px;
+  padding: 4px 3px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: default;
+  font-family: inherit;
+  color: var(--text);
+}
+
+.cal-cell.is-empty {
+  background: transparent;
+}
+
+.cal-cell.is-today {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.cal-cell.has-event {
+  cursor: pointer;
+  border-color: var(--border-strong);
+}
+
+.cal-cell.has-event:hover {
+  border-color: var(--accent);
+}
+
+.cal-cell.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.cal-day-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.cal-cell.is-sun .cal-day-num {
+  color: var(--expensive);
+}
+
+.cal-cell.is-past {
+  opacity: 0.56;
+}
+
+.cal-tags {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.cal-mini-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  padding: 1px 4px;
+  border-radius: 3px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-fomc {
+  background: var(--expensive);
+  color: #fff;
+}
+
+.tag-price {
+  background: var(--warn, #B57214);
+  color: #fff;
+}
+
+.tag-jobs {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.tag-bok {
+  background: #5B6AD0;
+  color: #fff;
+}
+
+.cal-legend {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.cal-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-leg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* Right upcoming KST timeline */
+.cal-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cal-tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.cal-ev-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.cal-ev-item:hover {
+  border-color: var(--accent);
+}
+
+.cal-ev-item.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.cal-ev-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cal-ev-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-dday {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.cal-dday.is-urgent {
+  color: var(--expensive);
+}
+
+.cal-kst {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cal-ev-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cal-ev-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+/* 2-column Inflation & Employment grid */
+.mf-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.mf-two-col .mf-card {
+  margin-bottom: 0;
+}
+
+.real-rate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  font-size: 11.5px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.real-rate-pill strong {
+  font-family: var(--font-mono);
+  color: var(--accent);
+}
+
+.kpi-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.kpi-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.kpi-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kpi-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.kpi-delta {
+  font-size: 11px;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.tone-hot {
+  color: var(--expensive);
+  font-weight: 600;
+}
+
+.tone-cool {
+  color: var(--cheap);
+  font-weight: 600;
+}
+
+.tone-flat {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* CPI 3-component culprit strip */
+.cpi-culprit-wrap {
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.cpi-culprit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 7px;
+}
+
+.cpi-culprit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cpi-culprit-item {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cpi-culprit-item.is-top {
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+}
+
+.cpi-culprit-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cpi-culprit-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cpi-culprit-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cpi-culprit-item.is-top .cpi-culprit-val {
+  color: var(--expensive);
+}
+
+.cpi-culprit-note {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.guide-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 13px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.guide-box ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mf-chart {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: 100%;
+  height: 275px;
+  touch-action: pan-y;
+}
+
+.mf-chart > div,
+.mf-chart canvas {
+  touch-action: pan-y;
+}
+
+/* Fed Board Stance Spectrum Bar */
+.stance-map {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.stance-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.stance-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.stance-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.stance-chip:hover {
+  border-color: var(--accent);
+}
+
+.stance-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.stance-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.stance-dot.hawk { background: var(--expensive); }
+.stance-dot.neutral { background: var(--text-muted); }
+.stance-dot.dove { background: var(--cheap); }
+
+.stance-chip[aria-pressed="true"] .stance-dot {
+  background: var(--accent-fg);
+}
+
+/* Fed Watch Timeline */
+.fed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fed-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fed-item {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fed-item.is-policy {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.fed-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fed-speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.fed-role {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.fed-date {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.fed-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.fed-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.fed-pill.tone-hawkish {
+  color: var(--expensive);
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+}
+
+.fed-pill.tone-dovish {
+  color: var(--cheap);
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+}
+
+.fed-pill.is-official {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.fed-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.fed-summary {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.58;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.fed-diff-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.fed-diff-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.fed-diff-box ul {
+  margin: 0;
+  padding-left: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fed-impact-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.fed-impact-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.fed-impact-row.is-pos {
+  border-left: 3px solid var(--cheap);
+  background: var(--cheap-soft);
+}
+
+.fed-impact-row.is-neg {
+  border-left: 3px solid var(--expensive);
+  background: var(--expensive-soft);
+}
+
+.fed-impact-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.fed-impact-row.is-pos .fed-impact-tag {
+  color: var(--cheap);
+  border-color: var(--cheap);
+}
+
+.fed-impact-row.is-neg .fed-impact-tag {
+  color: var(--expensive);
+  border-color: var(--expensive);
+}
+
+.fed-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  font-size: 11.5px;
+}
+
+.fed-origin-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fed-origin-link:hover {
+  text-decoration: underline;
+}
+
+.fed-empty {
+  grid-column: 1 / -1;
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.fed-footer-note {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  word-break: keep-all;
+}
+
+@media (max-width: 1060px) {
+  .cal-layout {
+    grid-template-columns: 1fr;
+  }
+  .mf-two-col {
+    grid-template-columns: 1fr;
+  }
+  .fed-list {
+    grid-template-columns: 1fr;
+  }
+  .regime-pills-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .kpi-row-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi-row-3,
+  .cpi-culprit-grid {
+    grid-template-columns: 1fr;
+  }
+  .mf-card {
+    padding: 13px 14px;
+  }
+  .mf-chart {
+    height: 245px;
+  }
+  .cal-cell {
+    min-height: 46px;
+  }
+}
