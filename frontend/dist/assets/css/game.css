@@ -1,0 +1,1947 @@
+/* ValueTemp Market Card Game (/game) dedicated styles */
+
+.nav-active-pill {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.game-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.game-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.game-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+}
+
+.game-card-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.game-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+/* Lobby setup grid */
+.lobby-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.setup-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.setup-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.setup-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.choice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.choice-chip {
+  padding: 7px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.choice-chip:hover {
+  border-color: var(--accent);
+}
+
+.choice-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.seed-roller-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.seed-amount-readout {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 120px;
+}
+
+.lobby-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btn-deal {
+  padding: 10px 22px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lobby-side {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lobby-side h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rule-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+/* Compact Fixed-Height Top HUD Bar */
+.play-hud-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+/* Unified Trading Cockpit (Portfolio Money Stacks + Action Deck) */
+.trade-console {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stage-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.stage-turn-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stage-turn-pill {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.stage-progress-track {
+  width: 120px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.stage-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 220ms ease;
+}
+
+.stage-total-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.stage-total-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stage-total-val {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.stage-delta-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.stage-delta-badge.is-up {
+  color: var(--cheap);
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+}
+
+.stage-delta-badge.is-down {
+  color: var(--expensive);
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+}
+
+@keyframes pulseDelta {
+  0% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.stage-delta-badge.is-pop {
+  animation: pulseDelta 320ms ease-out;
+}
+
+/* Wallet <-> Stock Tank Flow Row */
+.tank-flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 0.72fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.money-tank {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.money-tank.tank-cash {
+  border-left: 4px solid var(--warn, #B57214);
+}
+
+.money-tank.tank-stock {
+  border-left: 4px solid var(--accent);
+}
+
+.money-tank.is-glow-in {
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+  box-shadow: 0 0 0 2px var(--cheap-soft);
+}
+
+.money-tank.is-glow-out {
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+  box-shadow: 0 0 0 2px var(--expensive-soft);
+}
+
+.tank-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tank-title-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.tank-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.tank-cash .tank-icon {
+  color: var(--warn, #B57214);
+}
+
+.tank-pct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tank-amount {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.15;
+}
+
+.tank-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+/* Vertical Banknote Money-Stack Gauge (10 sleek bill layers stacked bottom-to-top) */
+.money-stack-vessel {
+  flex: 0 0 auto;
+  width: 64px;
+  min-height: 106px;
+  padding: 6px 6px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 3px;
+  position: relative;
+}
+
+.money-bill {
+  width: 100%;
+  height: 6.5px;
+  border-radius: 2.5px;
+  border: 1px solid var(--border);
+  background: transparent;
+  opacity: 0.24;
+  position: relative;
+  transition: background 180ms ease, border-color 180ms ease, opacity 180ms ease, transform 180ms ease;
+}
+
+/* Crisp center currency seal on each banknote layer */
+.money-bill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+}
+
+/* Filled cash bills (warm amber/gold banknote stack) */
+.money-bill.is-cash-fill {
+  background: var(--warn, #B57214);
+  border-color: var(--warn, #B57214);
+  color: var(--surface);
+  opacity: 0.9;
+}
+
+.money-bill.is-cash-fill::after {
+  opacity: 0.6;
+}
+
+/* Filled stock bills (editorial emerald/accent equity stack) */
+.money-bill.is-stock-fill {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  opacity: 0.94;
+}
+
+.money-bill.is-stock-fill::after {
+  opacity: 0.6;
+}
+
+/* Hover preview: bills leaving this stack (coral pulse nudged toward center bridge) */
+.money-bill.is-leaving {
+  background: var(--expensive);
+  border-color: var(--expensive);
+  color: var(--accent-fg);
+  opacity: 0.96;
+  transform: translateX(3px);
+}
+
+.tank-stock .money-bill.is-leaving {
+  transform: translateX(-3px);
+}
+
+.money-bill.is-leaving::after {
+  opacity: 0.75;
+}
+
+/* Hover preview: bills entering this stack (dashed emerald ghost rising) */
+.money-bill.is-incoming {
+  background: var(--cheap-soft);
+  border: 1px dashed var(--cheap);
+  color: var(--cheap);
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.money-bill.is-incoming::after {
+  opacity: 0.55;
+}
+
+.money-stack-cap {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.money-stack-cap.is-up {
+  color: var(--cheap);
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+}
+
+.money-stack-cap.is-down {
+  color: var(--expensive);
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+}
+
+.flow-bridge {
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-alt);
+  padding: 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.flow-bridge-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.flow-bridge.flow-buy .flow-bridge-icon {
+  color: var(--cheap);
+  border-color: var(--cheap);
+  transform: translateX(3px);
+}
+
+.flow-bridge.flow-sell .flow-bridge-icon {
+  color: var(--expensive);
+  border-color: var(--expensive);
+  transform: translateX(-3px);
+}
+
+.flow-bridge.flow-buy {
+  border-style: solid;
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+}
+
+.flow-bridge.flow-sell {
+  border-style: solid;
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+}
+
+.flow-arrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-muted);
+}
+
+.flow-bridge.flow-buy .flow-arrow { color: var(--cheap); }
+.flow-bridge.flow-sell .flow-arrow { color: var(--expensive); }
+
+.flow-amt {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.flow-caption {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.ff-stop-btn {
+  margin-top: 2px;
+  border-color: var(--expensive);
+  color: var(--expensive);
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.ff-stop-btn:hover {
+  background: var(--expensive-soft);
+}
+
+@keyframes stackPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+.money-stack-vessel.is-stack-pop {
+  animation: stackPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Clue & Action Card Icons */
+.clue-lbl-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.act-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.act-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.act-buy-all .act-icon {
+  color: var(--accent-fg);
+  background: var(--cheap);
+  border-color: var(--cheap);
+}
+
+.act-buy-strong .act-icon,
+.act-buy-split .act-icon {
+  color: var(--cheap);
+  background: var(--cheap-soft);
+  border-color: var(--cheap);
+}
+
+.act-sell-part .act-icon,
+.act-sell-all .act-icon {
+  color: var(--expensive);
+  background: var(--expensive-soft);
+  border-color: var(--expensive);
+}
+
+.act-hold .act-icon {
+  color: var(--text-muted);
+}
+
+/* Trade Pill Log Strip */
+.trade-log-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.trade-log-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.trade-log-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+
+.trade-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.trade-pill.is-buy {
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+  color: var(--cheap);
+  font-weight: 700;
+}
+
+.trade-pill.is-sell {
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+  color: var(--expensive);
+  font-weight: 700;
+}
+
+/* Enhanced Action Card Money Visuals */
+.act-amount-big {
+  font-family: var(--font-mono);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.act-buy-all .act-amount-big,
+.act-buy-strong .act-amount-big,
+.act-buy-split .act-amount-big {
+  color: var(--cheap);
+}
+
+.act-sell-part .act-amount-big,
+.act-sell-all .act-amount-big {
+  color: var(--expensive);
+}
+
+.act-hold .act-amount-big {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Center Tactile Chart Card */
+.turn-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.turn-card.is-shock {
+  border-color: var(--expensive);
+  box-shadow: inset 0 3px 0 0 var(--expensive), var(--shadow);
+}
+
+.turn-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.turn-code-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.turn-hint-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.turn-price-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.turn-stat-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.turn-stat-pill.is-up {
+  color: var(--cheap);
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+}
+
+.turn-stat-pill.is-down {
+  color: var(--expensive);
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+}
+
+/* Dynamic Chart FX Stage & Floating Callout */
+.game-chart-stage {
+  position: relative;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  overflow: hidden;
+  transition: border-color 180ms ease, box-shadow 220ms ease;
+}
+
+@keyframes chartPulseBuy {
+  0% {
+    border-color: var(--cheap);
+    box-shadow: 0 0 0 0 rgba(47, 107, 79, 0.38), inset 0 0 22px rgba(47, 107, 79, 0.14);
+  }
+  100% {
+    border-color: transparent;
+    box-shadow: 0 0 0 10px rgba(47, 107, 79, 0), inset 0 0 0 rgba(47, 107, 79, 0);
+  }
+}
+
+@keyframes chartPulseSell {
+  0% {
+    border-color: var(--expensive);
+    box-shadow: 0 0 0 0 rgba(184, 71, 42, 0.38), inset 0 0 22px rgba(184, 71, 42, 0.14);
+  }
+  100% {
+    border-color: transparent;
+    box-shadow: 0 0 0 10px rgba(184, 71, 42, 0), inset 0 0 0 rgba(184, 71, 42, 0);
+  }
+}
+
+@keyframes chartPulseHold {
+  0% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 0 rgba(47, 107, 79, 0.22);
+  }
+  100% {
+    border-color: transparent;
+    box-shadow: 0 0 0 8px rgba(47, 107, 79, 0);
+  }
+}
+
+@keyframes chartShockShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-2.5px); }
+  80% { transform: translateX(2.5px); }
+}
+
+.game-chart-stage.fx-buy {
+  animation: chartPulseBuy 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.game-chart-stage.fx-sell {
+  animation: chartPulseSell 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.game-chart-stage.fx-hold {
+  animation: chartPulseHold 520ms ease-out;
+}
+
+.game-chart-stage.fx-shock {
+  animation: chartPulseSell 650ms ease-out, chartShockShake 380ms ease-in-out;
+}
+
+/* Centered non-overlapping toast stack inside top whitespace of chart */
+.chart-toast-stack {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 20px);
+  max-width: 680px;
+  z-index: 6;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+@keyframes chartCalloutPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1.02);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+.chart-fx-callout {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  color: var(--text);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+}
+
+.chart-fx-callout.is-buy {
+  border-color: var(--cheap);
+  background: var(--cheap);
+  color: var(--accent-fg);
+}
+
+.chart-fx-callout.is-sell {
+  border-color: var(--expensive);
+  background: var(--expensive);
+  color: var(--accent-fg);
+}
+
+.chart-fx-callout.is-hold-up {
+  border-color: var(--cheap);
+  background: var(--surface);
+  color: var(--cheap);
+}
+
+.chart-fx-callout.is-hold-down {
+  border-color: var(--expensive);
+  background: var(--surface);
+  color: var(--expensive);
+}
+
+.chart-fx-callout.is-popping {
+  animation: chartCalloutPop 1550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Non-Shifting Floating Market Clue / Shock / Quarter Toast Inside Chart */
+@keyframes clueToastFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+.chart-clue-toast {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 11px;
+  border-radius: 12px;
+  font-size: 11.3px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  word-break: keep-all;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.chart-clue-toast.is-shock {
+  border-color: var(--expensive);
+  background: color-mix(in srgb, var(--expensive-soft) 92%, var(--surface));
+  color: var(--text);
+}
+
+.chart-clue-toast.is-quarter {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 92%, var(--surface));
+  color: var(--text);
+}
+
+.chart-clue-toast .clue-toast-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.chart-clue-toast.is-shock .clue-toast-tag {
+  border-color: var(--expensive);
+  color: var(--expensive);
+}
+
+.chart-clue-toast.is-floating {
+  animation: clueToastFloat 3600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.chart-clue-toast.is-floating-long {
+  animation: clueToastFloat 4800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Compact Single-Row Inline Macro Ribbon Below Chart */
+.clue-ribbon {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.clue-chip {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.clue-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.clue-val {
+  font-family: var(--font-mono);
+  font-size: 12.2px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.clue-chip .clue-lbl {
+  flex-shrink: 0;
+}
+
+.clue-chip .clue-val {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-chart {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: 100%;
+  height: 282px;
+  touch-action: pan-y;
+}
+
+.game-chart > div,
+.game-chart canvas {
+  touch-action: pan-y;
+}
+
+/* 6-Card Tactile Action Deck */
+.action-deck {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 11px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.action-card:hover:not(:disabled):not(.act-hold-box) {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.action-card:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.action-card.act-buy-all {
+  border-top: 3px solid var(--cheap);
+  background: linear-gradient(180deg, var(--cheap-soft) 0%, var(--surface) 44%);
+}
+
+.action-card.act-buy-strong {
+  border-top: 3px solid var(--cheap);
+}
+
+.action-card.act-buy-split {
+  border-top: 3px solid var(--accent);
+}
+
+.action-card.act-hold {
+  border-top: 3px solid var(--text-muted);
+}
+
+.action-card.act-hold-box {
+  padding: 0;
+  gap: 0;
+  cursor: default;
+  overflow: hidden;
+  justify-content: space-between;
+}
+
+.act-hold-main {
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 11px 11px 7px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.act-hold-main:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.act-hold-main:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.hold-skip-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 5px 6px 6px;
+  border-top: 1px dashed var(--border);
+  background: var(--surface-alt);
+}
+
+.hold-skip-btn {
+  padding: 4px 2px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+  white-space: nowrap;
+}
+
+.hold-skip-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.hold-skip-btn.is-end {
+  font-family: inherit;
+  font-size: 10px;
+}
+
+.hold-skip-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.action-card.act-sell-part {
+  border-top: 3px solid var(--warn, #B57214);
+}
+
+.action-card.act-sell-all {
+  border-top: 3px solid var(--expensive);
+}
+
+.act-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 4px;
+}
+
+.act-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.act-kbd {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+}
+
+.act-desc {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.act-preview {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: auto;
+}
+
+/* Result & Self-Diagnosis Report */
+.reveal-hero {
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(240px, 0.9fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.reveal-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.reveal-stock-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.reveal-period {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.persona-box {
+  padding: 13px 15px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.persona-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.persona-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.persona-desc {
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.bench-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bench-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bench-card.is-mine {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: inset 0 2.5px 0 0 var(--accent);
+}
+
+.bench-card.is-winner {
+  border-color: var(--cheap);
+}
+
+.bench-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.bench-ret {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bench-ret.pos { color: var(--cheap); }
+.bench-ret.neg { color: var(--expensive); }
+
+.bench-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* 4-Pillar Habit Diagnosis */
+.diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.diag-item {
+  padding: 12px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diag-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.diag-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.diag-score {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.diag-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.diag-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.diag-bar-fill.low { background: var(--expensive); }
+.diag-bar-fill.high { background: var(--cheap); }
+
+.diag-detail {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+/* Local History Table */
+.hist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.hist-table th,
+.hist-table td {
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.hist-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.hist-table td.num,
+.hist-table th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.survivor-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* Season End Summary Popup Modal */
+@keyframes seasonModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.season-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 18, 24, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.season-modal-backdrop.hidden {
+  display: none;
+}
+
+.season-modal-card {
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  animation: seasonModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.season-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.season-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.season-modal-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.season-modal-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+.season-modal-stock {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.season-modal-period {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: -6px;
+}
+
+.season-modal-persona {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.season-modal-persona-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.season-modal-persona-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.season-rank-badge {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.season-rank-badge.is-first {
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+  color: var(--cheap);
+}
+
+.season-modal-persona-desc {
+  margin: 0;
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.season-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.season-kpi-box {
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.season-kpi-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.season-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.season-kpi-val.pos { color: var(--cheap); }
+.season-kpi-val.neg { color: var(--expensive); }
+
+.season-kpi-sub {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.season-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.season-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.season-block-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.season-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.season-rank-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 12px;
+}
+
+.season-rank-row.is-mine {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.season-rank-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.season-rank-row.is-first .season-rank-num {
+  color: var(--cheap);
+}
+
+.season-rank-ret {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.season-rank-ret.pos { color: var(--cheap); }
+.season-rank-ret.neg { color: var(--expensive); }
+
+.season-rank-krw {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.season-pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.season-pillar-chip {
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.season-pillar-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.season-pillar-score {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.season-pillar-score.high { color: var(--cheap); }
+.season-pillar-score.low { color: var(--expensive); }
+
+.season-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+/* Post-Season Long-Term Aftermath Section */
+.season-aftermath-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--warn, #B57214);
+  background: var(--surface-alt);
+}
+
+.season-aftermath-badge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.season-aftermath-badge.pos {
+  color: var(--cheap);
+  border-color: var(--cheap);
+  background: var(--cheap-soft);
+}
+
+.season-aftermath-badge.neg {
+  color: var(--expensive);
+  border-color: var(--expensive);
+  background: var(--expensive-soft);
+}
+
+.aftermath-strip {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--warn, #B57214);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.aftermath-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.aftermath-milestones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 7px;
+}
+
+.aftermath-pill {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aftermath-pill-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.aftermath-pill-pct {
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.aftermath-pill-pct.pos { color: var(--cheap); }
+.aftermath-pill-pct.neg { color: var(--expensive); }
+
+.aftermath-pill-sub {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.aftermath-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.aftermath-note strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+/* Responsive Overrides (kept at stylesheet bottom so cascade always wins) */
+@media (max-width: 1020px) {
+  .lobby-grid,
+  .reveal-hero {
+    grid-template-columns: 1fr;
+  }
+  .tank-flow-grid {
+    grid-template-columns: 1fr;
+  }
+  .money-tank.tank-stock {
+    flex-direction: row-reverse;
+  }
+  .bench-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .action-deck {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .game-card {
+    padding: 14px;
+  }
+  .clue-ribbon,
+  .diag-grid {
+    grid-template-columns: 1fr;
+  }
+  .chart-fx-callout {
+    white-space: normal;
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  .chart-clue-toast {
+    font-size: 10.8px;
+    padding: 4px 9px;
+  }
+  .action-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hold-skip-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px;
+  }
+  .hold-skip-btn {
+    min-height: 34px;
+    font-size: 11.5px;
+  }
+  .act-kbd {
+    display: none;
+  }
+  .game-chart {
+    height: 245px;
+  }
+  .season-kpi-grid,
+  .season-pillar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .season-modal-card {
+    padding: 16px;
+  }
+  .season-modal-actions {
+    flex-direction: column;
+  }
+  .season-modal-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
