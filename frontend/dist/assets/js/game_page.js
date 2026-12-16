@@ -298,6 +298,7 @@ function setScreen(screen) {
   document.getElementById("screen-lobby").classList.toggle("hidden", screen !== "lobby");
   document.getElementById("screen-play").classList.toggle("hidden", screen !== "play");
   document.getElementById("screen-result").classList.toggle("hidden", screen !== "result");
+  document.body.classList.toggle("is-game-playing", screen === "play");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1115,7 +1116,9 @@ function renderLiveChart(avgNative) {
         textStyle: { color: p.text, fontSize: 11.5, fontFamily: p.mono },
         valueFormatter: (v) => fmtNativePrice(v, roundData.currency)
       },
-      grid: { left: 54, right: 22, top: 38, bottom: 26 },
+      grid: window.innerWidth <= 640
+        ? { left: 42, right: 12, top: 28, bottom: 22 }
+        : { left: 54, right: 22, top: 38, bottom: 26 },
       xAxis: {
         type: "category",
         data: labels,

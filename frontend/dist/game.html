@@ -37,13 +37,13 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216t" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216t" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216t" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216t" />
-    <link rel="stylesheet" href="/assets/css/game.css?v=20261216t" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216v" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216v" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216v" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216v" />
+    <link rel="stylesheet" href="/assets/css/game.css?v=20261216v" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/game_page.js?v=20261216t"></script>
+    <script type="module" src="/assets/js/game_page.js?v=20261216v"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -262,7 +262,6 @@
                 <div id="flow-arrow" class="flow-arrow">현금 ⇄ 주식</div>
                 <div id="flow-amt" class="flow-amt">대기 중</div>
                 <div id="flow-caption" class="flow-caption">카드를 올리거나 선택하면 지폐 이동이 표시됩니다</div>
-                <button id="stop-ff-btn" type="button" class="btn compact ff-stop-btn hidden">관망 중단</button>
               </div>
 
               <div id="tank-stock" class="money-tank tank-stock">
@@ -316,24 +315,17 @@
                 <div id="act-buy25-pv" class="act-amount-big">+2,500만원</div>
                 <div class="act-desc">현금 25%를 주식으로 투입</div>
               </button>
-              <div class="action-card act-hold act-hold-box">
-                <button id="act-hold" type="button" class="act-hold-main" data-action-key="hold">
-                  <div class="act-head">
-                    <span class="act-title-wrap">
-                      <span class="act-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></span>
-                      <span class="act-title">관망 (1M)</span>
-                    </span>
-                    <kbd class="act-kbd">4</kbd>
-                  </div>
-                  <div id="act-hold-pv" class="act-amount-big">이동 없음</div>
-                </button>
-                <div class="hold-skip-row" role="group" aria-label="장기 관망 빠른 이동">
-                  <button type="button" class="hold-skip-btn" data-hold-months="3">3M</button>
-                  <button type="button" class="hold-skip-btn" data-hold-months="6">6M</button>
-                  <button type="button" class="hold-skip-btn" data-hold-months="12">12M</button>
-                  <button type="button" class="hold-skip-btn is-end" data-hold-months="999">끝까지</button>
+              <button id="act-hold" type="button" class="action-card act-hold" data-action-key="hold">
+                <div class="act-head">
+                  <span class="act-title-wrap">
+                    <span class="act-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></span>
+                    <span class="act-title">관망 (1M)</span>
+                  </span>
+                  <kbd class="act-kbd">4</kbd>
                 </div>
-              </div>
+                <div id="act-hold-pv" class="act-amount-big">1개월 이동</div>
+                <div class="act-desc">현금·주식 그대로 다음 달로</div>
+              </button>
               <button id="act-sell30" type="button" class="action-card act-sell-part" data-action-key="sell30">
                 <div class="act-head">
                   <span class="act-title-wrap">
@@ -356,6 +348,20 @@
                 <div id="act-sell100-pv" class="act-amount-big">-0원</div>
                 <div class="act-desc">보유 주식 100% 현금 회수</div>
               </button>
+            </div>
+
+            <div class="ff-strip" role="group" aria-label="장기 관망 빠른 이동">
+              <span class="ff-strip-lbl">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><polygon points="13 4 23 12 13 20 13 4"/></svg>
+                <span>장기 관망</span>
+              </span>
+              <div class="ff-strip-btns">
+                <button type="button" class="hold-skip-btn" data-hold-months="3">+3M</button>
+                <button type="button" class="hold-skip-btn" data-hold-months="6">+6M</button>
+                <button type="button" class="hold-skip-btn" data-hold-months="12">+12M</button>
+                <button type="button" class="hold-skip-btn is-end" data-hold-months="999">끝까지</button>
+              </div>
+              <button id="stop-ff-btn" type="button" class="btn compact ff-stop-btn hidden">관망 중단</button>
             </div>
           </section>
 
