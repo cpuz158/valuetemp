@@ -37,13 +37,13 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216w" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216w" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216w" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216w" />
-    <link rel="stylesheet" href="/assets/css/game.css?v=20261216w" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261216x" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261216x" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261216x" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261216x" />
+    <link rel="stylesheet" href="/assets/css/game.css?v=20261216x" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/game_page.js?v=20261216w"></script>
+    <script type="module" src="/assets/js/game_page.js?v=20261216x"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -84,7 +84,21 @@
               </div>
 
               <div class="setup-row">
-                <span class="setup-label">2. 플레이 기간 (1턴 = 1개월)</span>
+                <span class="setup-label">2. 시장 분위기 · 시나리오</span>
+                <div class="choice-chips" role="group" aria-label="시장 분위기 시나리오">
+                  <button type="button" class="choice-chip" data-scenario="balanced" aria-pressed="true">밸런스 랜덤 (상승·하락 혼합)</button>
+                  <button type="button" class="choice-chip is-crisis" data-scenario="bear" aria-pressed="false">대하락·생존 모드</button>
+                  <button type="button" class="choice-chip is-crisis" data-scenario="dotcom" aria-pressed="false">닷컴버블 (2000)</button>
+                  <button type="button" class="choice-chip is-crisis" data-scenario="gfc2008" aria-pressed="false">금융위기 (2008)</button>
+                  <button type="button" class="choice-chip is-crisis" data-scenario="covid2020" aria-pressed="false">코로나 (2020)</button>
+                  <button type="button" class="choice-chip is-crisis" data-scenario="hike2022" aria-pressed="false">금리급등 (2022)</button>
+                  <button type="button" class="choice-chip is-crisis" data-scenario="tariff2025" aria-pressed="false">관세·전쟁 (2025~26)</button>
+                </div>
+                <span id="scenario-desc" class="game-sub">1999~2026년 전 구간에서 하락·위기 구간(55%)과 상승·혼조 구간(45%)을 균형 있게 출제합니다.</span>
+              </div>
+
+              <div class="setup-row">
+                <span class="setup-label">3. 플레이 기간 (1턴 = 1개월)</span>
                 <div class="choice-chips" role="group" aria-label="플레이 기간">
                   <button type="button" class="choice-chip" data-years="1" aria-pressed="false">1년 (12턴)</button>
                   <button type="button" class="choice-chip" data-years="2" aria-pressed="true">2년 (24턴)</button>
@@ -94,7 +108,7 @@
 
               <div class="setup-row">
                 <div class="setup-label-row">
-                  <span class="setup-label">3. 시작 시드머니</span>
+                  <span class="setup-label">4. 시작 시드머니</span>
                   <div class="seg-group" role="group" aria-label="시드머니 설정 방식">
                     <button id="seed-mode-random" type="button" class="seg-btn" data-seed-mode="random" aria-pressed="true">랜덤 추첨</button>
                     <button id="seed-mode-custom" type="button" class="seg-btn" data-seed-mode="custom" aria-pressed="false">직접 입력</button>
@@ -124,7 +138,7 @@
               </div>
 
               <div class="setup-row">
-                <span class="setup-label">4. 추가 규칙</span>
+                <span class="setup-label">5. 추가 규칙</span>
                 <div class="choice-chips">
                   <button id="toggle-salary" type="button" class="toggle-btn" aria-pressed="false">매달 추가 투자금 입금</button>
                   <button id="toggle-fee" type="button" class="toggle-btn" aria-pressed="true">매매 수수료 0.1% 적용</button>

@@ -6,8 +6,19 @@ import { attachMobileScrollGuard } from "./charts/registry.js";
 const HISTORY_KEY = "valuetemp_game_history_v1";
 const SEED_OPTIONS = [10_000_000, 30_000_000, 50_000_000, 100_000_000, 300_000_000];
 
+const SCENARIO_DESCS = {
+  balanced: "1999~2026년 전 구간에서 하락·위기 구간(55%)과 상승·혼조 구간(45%)을 균형 있게 출제합니다.",
+  bear: "최대 낙폭 -28% 이상이거나 하락·침체를 겪는 고난도 생존 구간만 블라인드로 출제합니다.",
+  dotcom: "2000년 닷컴버블 붕괴 시기를 배경으로 합니다. 종목명은 끝까지 비공개입니다.",
+  gfc2008: "2008년 리먼 브라더스·글로벌 금융위기 폭락장을 배경으로 합니다. 종목명은 비공개입니다.",
+  covid2020: "2020년 코로나 팬데믹 급락과 유동성 급반등 장세를 배경으로 합니다.",
+  hike2022: "2022년 연준 급격한 금리 인상(0%→5.5%) 하락장을 배경으로 합니다.",
+  tariff2025: "2025~2026년 관세전쟁·지정학 충격과 고유가 변동성 구간을 배경으로 합니다."
+};
+
 const cfg = {
   pool: "ALL",
+  scenario: "balanced",
   years: 2,
   seedMode: "random", // "random" | "custom"
   rolledSeed: 100_000_000,
@@ -888,7 +899,7 @@ function renderActiveTurn(animate = false) {
 
   // 3 Compact Inline Macro & Sentiment Chips
   const sent = turn.sentiment || {};
-  let sentStr = "데이터 없음";
+  let sentStr = turn.dd_52w_pct <= -25 ? `집계 전 (침체 ${fmtPct(turn.dd_52w_pct)})` : `집계 전 (고점 대비 ${fmtPct(turn.dd_52w_pct)})`;
   if (sent.value != null) {
     if (sent.key === "CNN_FG") {
       const tag = sent.value <= 25 ? "극단 공포" : sent.value <= 45 ? "공포" : sent.value >= 75 ? "극단 탐욕" : sent.value >= 55 ? "탐욕" : "중립";
@@ -1455,9 +1466,10 @@ function openSeasonSummaryModal(myStats, benches, diag, sortedCards) {
   const holdCnt = playState.trades.length - buysCnt - sellsCnt;
   const avgHabit = Math.round(diag.pillars.reduce((acc, pl) => acc + pl.score, 0) / Math.max(1, diag.pillars.length));
 
+  const eraTag = rev.era_ko ? ` · ${rev.era_ko}` : "";
   document.getElementById("sum-modal-kicker").textContent = `시즌 결산 요약 · ${roundData.years}년 (${roundData.total_turns}개월) 완주`;
   document.getElementById("sum-modal-stock").textContent = `${rev.name_ko} (${rev.ticker})`;
-  document.getElementById("sum-modal-period").textContent = `${rev.start_date} ~ ${rev.end_date} · ${rev.pool} · ${rev.sector_ko}`;
+  document.getElementById("sum-modal-period").textContent = `${rev.start_date} ~ ${rev.end_date} · ${rev.pool} · ${rev.sector_ko}${eraTag}`;
   document.getElementById("sum-modal-persona").textContent = diag.persona;
   document.getElementById("sum-modal-persona-desc").textContent = diag.personaDesc;
 
@@ -1559,9 +1571,10 @@ function finishRound() {
   const diag = diagnoseHabits(myStats, benches);
   const rev = roundData.reveal;
 
+  const eraSuffix = rev.era_ko ? ` · ${rev.era_ko}` : "";
   document.getElementById("reveal-stock-name").textContent = `${rev.name_ko} (${rev.ticker})`;
   document.getElementById("reveal-period").textContent =
-    `${rev.start_date} ~ ${rev.end_date} (${roundData.years}년 · ${rev.sector_ko} · ${rev.pool})`;
+    `${rev.start_date} ~ ${rev.end_date} (${roundData.years}년 · ${rev.sector_ko} · ${rev.pool}${eraSuffix})`;
   document.getElementById("persona-name").textContent = diag.persona;
   document.getElementById("persona-desc").textContent = diag.personaDesc;
 
@@ -1852,7 +1865,7 @@ async function startNewDeal(overrideSeed = null) {
 
   try {
     const seedParam = overrideSeed || activeSeedKrw();
-    const url = `/api/game/deal?pool=${encodeURIComponent(cfg.pool)}&years=${cfg.years}&seed_krw=${seedParam}`;
+    const url = `/api/game/deal?pool=${encodeURIComponent(cfg.pool)}&years=${cfg.years}&seed_krw=${seedParam}&scenario=${encodeURIComponent(cfg.scenario)}`;
     const resp = await fetch(url, { signal: dealAbortCtrl.signal });
     if (reqSeq !== dealRequestSeq) return;
     if (!resp.ok) {
@@ -1928,6 +1941,15 @@ function init() {
     btn.addEventListener("click", () => {
       cfg.pool = btn.dataset.pool;
       document.querySelectorAll("[data-pool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pool === cfg.pool)));
+    });
+  });
+
+  document.querySelectorAll("[data-scenario]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cfg.scenario = btn.dataset.scenario;
+      document.querySelectorAll("[data-scenario]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scenario === cfg.scenario)));
+      const descEl = document.getElementById("scenario-desc");
+      if (descEl) descEl.textContent = SCENARIO_DESCS[cfg.scenario] || SCENARIO_DESCS.balanced;
     });
   });
 

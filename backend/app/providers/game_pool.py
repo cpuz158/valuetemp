@@ -196,7 +196,7 @@ def _resolve_exchange_tz(meta: dict) -> timezone | ZoneInfo:
 
 
 def fetch_monthly_closes(ticker: str) -> list[tuple[str, float]]:
-    """Fetch 15Y completed monthly close series via Yahoo chart API with bounded LRU + per-ticker singleflight."""
+    """Fetch 1999-present completed monthly close series via Yahoo chart API with bounded LRU + singleflight."""
     now = time.monotonic()
     with _CACHE_LOCK:
         cached = _MONTHLY_CACHE.get(ticker)
@@ -213,7 +213,10 @@ def fetch_monthly_closes(ticker: str) -> list[tuple[str, float]]:
                 _MONTHLY_CACHE.move_to_end(ticker)
                 return cached[1]
 
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=15y&interval=1mo"
+        # Explicit period1=1999-01-01 guarantees true 1mo granularity back to dotcom & GFC eras
+        p1 = 915148800
+        p2 = int(time.time())
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?period1={p1}&period2={p2}&interval=1mo"
         r = cffi_req.get(url, impersonate="chrome", timeout=15)
         r.raise_for_status()
         data = r.json()

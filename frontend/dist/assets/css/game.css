@@ -99,6 +99,12 @@
   color: var(--accent-fg);
 }
 
+.choice-chip.is-crisis[aria-pressed="true"] {
+  background: var(--expensive);
+  border-color: var(--expensive);
+  color: var(--accent-fg);
+}
+
 .setup-label-row {
   display: flex;
   flex-wrap: wrap;

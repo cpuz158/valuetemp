@@ -74,3 +74,45 @@ def test_game_locf_staleness_and_clue_consistency():
     assert shock_13 is True and "보통 장세" not in clue_13
     _, shock_wti = _build_anonymous_clue(13.0, -5.0, "CNN_FG", 50.0, 2.0, 2.0, 95.0)
     assert shock_wti is True
+
+
+def test_game_crisis_scenarios(monkeypatch):
+    # Synthetic 1999-01 .. 2026-11 series with deep drawdowns during 2000 dotcom, 2008 GFC, 2020 COVID, 2022 hike, 2025 tariff
+    fake_series = []
+    px = 100.0
+    for yr in range(1999, 2027):
+        for mo in range(1, 13):
+            if yr == 2026 and mo == 12:
+                break
+            if (yr == 2000 and mo >= 4) or (yr == 2008 and mo <= 11) or (yr == 2022 and mo <= 9):
+                px = max(10.0, round(px * 0.91, 4))
+            elif yr == 2020 and mo in (2, 3):
+                px = max(10.0, round(px * 0.84, 4))
+            elif yr == 2025 and mo in (3, 4):
+                px = max(10.0, round(px * 0.88, 4))
+            else:
+                px = round(px * 1.025, 4)
+            fake_series.append((f"{yr}-{mo:02d}-01", px))
+
+    monkeypatch.setattr("backend.app.routers.game.fetch_monthly_closes", lambda _t: fake_series)
+    client = TestClient(app)
+
+    for scen, lo_yr, hi_yr in (
+        ("dotcom", "1999", "2001"),
+        ("gfc2008", "2007", "2008"),
+        ("covid2020", "2019", "2020"),
+        ("hike2022", "2021", "2022"),
+        ("tariff2025", "2024", "2025"),
+    ):
+        r = client.get(f"/api/game/deal?pool=NDX&years=2&scenario={scen}&ticker=MSFT")
+        assert r.status_code == 200, f"scenario={scen} failed: {r.text}"
+        d = r.json()
+        assert d["scenario"] == scen
+        assert lo_yr <= d["reveal"]["start_date"][:4] <= hi_yr
+        assert d["reveal"]["era_ko"]
+
+    r_bear = client.get("/api/game/deal?pool=NDX&years=2&scenario=bear&ticker=MSFT")
+    assert r_bear.status_code == 200
+    d_bear = r_bear.json()
+    assert d_bear["reveal"]["round_mdd_pct"] <= -25.0 or (d_bear["turns"][-1]["price"] < d_bear["turns"][0]["price"])
+    assert client.get("/api/game/deal?scenario=invalid_mode").status_code == 422
