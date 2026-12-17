@@ -1,7 +1,7 @@
 /* ValueTemp Blind Market Card Game (/game) client state machine & self-diagnosis engine */
 
 import { esc } from "./core/format.js";
-import { attachMobileScrollGuard } from "./charts/registry.js";
+import { attachCtrlWheelZoomGuard, attachMobileScrollGuard, buildCtrlWheelInsideZoom } from "./charts/registry.js";
 
 const HISTORY_KEY = "valuetemp_game_history_v1";
 const SEED_OPTIONS = [10_000_000, 30_000_000, 50_000_000, 100_000_000, 300_000_000];
@@ -1696,6 +1696,7 @@ function renderRevealChart() {
   if (!window.echarts || !roundData || !playState) return;
   const el = document.getElementById("game-reveal-chart");
   attachMobileScrollGuard(el, "gameReveal");
+  attachCtrlWheelZoomGuard(el);
   if (revealChart) revealChart.dispose();
   revealChart = window.echarts.init(el, null, { renderer: "canvas", useDirtyRect: false });
 
@@ -1729,16 +1730,10 @@ function renderRevealChart() {
         ? { left: 52, right: 12, top: 46, bottom: 24 }
         : { left: 66, right: 18, top: 38, bottom: 26 },
       dataZoom: [
-        {
-          type: "inside",
-          xAxisIndex: 0,
-          disabled: isMobile,
-          zoomOnMouseWheel: isMobile ? false : "ctrl",
+        buildCtrlWheelInsideZoom({
           moveOnMouseMove: !isMobile,
-          moveOnMouseWheel: false,
-          preventDefaultMouseMove: !isMobile,
-          filterMode: "none"
-        }
+          preventDefaultMouseMove: !isMobile
+        })
       ],
       xAxis: { type: "category", data: dates, axisLabel: { color: p.textMuted, fontSize: 10, hideOverlap: true } },
       yAxis: {
@@ -1885,16 +1880,10 @@ function renderRevealChart() {
       ? { left: 46, right: 12, top: 54, bottom: 24 }
       : { left: 56, right: 20, top: 42, bottom: 26 },
     dataZoom: [
-      {
-        type: "inside",
-        xAxisIndex: 0,
-        disabled: isMobile,
-        zoomOnMouseWheel: isMobile ? false : "ctrl",
+      buildCtrlWheelInsideZoom({
         moveOnMouseMove: !isMobile,
-        moveOnMouseWheel: false,
-        preventDefaultMouseMove: !isMobile,
-        filterMode: "none"
-      }
+        preventDefaultMouseMove: !isMobile
+      })
     ],
     xAxis: { type: "category", data: allDates, axisLabel: { color: p.textMuted, fontSize: 10, hideOverlap: true } },
     yAxis: {

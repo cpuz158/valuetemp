@@ -1,7 +1,7 @@
 /* ValueTemp Macro & Fed Briefing (/macro) client logic (pure SQLite API consumer) */
 
 import { esc } from "./core/format.js";
-import { attachMobileScrollGuard } from "./charts/registry.js";
+import { attachCtrlWheelZoomGuard, attachMobileScrollGuard, buildCtrlWheelInsideZoom } from "./charts/registry.js";
 
 let dataCache = null;
 let fedFilter = "policy";
@@ -365,6 +365,7 @@ function renderCharts(data) {
   const infEl = document.getElementById("chart-inflation");
   if (infEl && m.cpi && Array.isArray(m.cpi.yoy_series) && m.cpi.yoy_series.length) {
     attachMobileScrollGuard(infEl, "macroInf");
+    attachCtrlWheelZoomGuard(infEl);
     if (infChart) infChart.dispose();
     infChart = window.echarts.init(infEl, null, { renderer: "canvas", useDirtyRect: false });
     const dates = m.cpi.yoy_series.map((x) => x.date.slice(0, 7));
@@ -391,6 +392,7 @@ function renderCharts(data) {
         textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 11.5 }
       },
       grid: { left: compact ? 38 : 44, right: 16, top: 36, bottom: 24 },
+      dataZoom: [buildCtrlWheelInsideZoom()],
       xAxis: {
         type: "category",
         data: dates,
@@ -459,6 +461,7 @@ function renderCharts(data) {
   const empEl = document.getElementById("chart-employment");
   if (empEl && m.nfp && Array.isArray(m.nfp.series) && m.nfp.series.length) {
     attachMobileScrollGuard(empEl, "macroEmp");
+    attachCtrlWheelZoomGuard(empEl);
     if (empChart) empChart.dispose();
     empChart = window.echarts.init(empEl, null, { renderer: "canvas", useDirtyRect: false });
     const empDates = m.nfp.series.map((x) => x.date.slice(0, 7));
@@ -480,6 +483,7 @@ function renderCharts(data) {
         textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 11.5 }
       },
       grid: { left: compact ? 42 : 48, right: compact ? 38 : 44, top: 36, bottom: 24 },
+      dataZoom: [buildCtrlWheelInsideZoom()],
       xAxis: {
         type: "category",
         data: empDates,

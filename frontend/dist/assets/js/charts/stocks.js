@@ -4,7 +4,9 @@ import { MACRO_DASHES } from "../core/constants.js";
 import { esc } from "../core/format.js";
 import { cssVar, isDark, macroColor, palette } from "../core/theme.js";
 import { computeUnderwaterSeries } from "./mdd.js";
-import { attachNonEmptyLegendGuard, ensure, formatXAxisDate, instances, isCompactViewport, isTouchViewport } from "./registry.js";
+import { attachNonEmptyLegendGuard, buildCtrlWheelInsideZoom, ensure, formatXAxisDate, instances, isCompactViewport } from "./registry.js";
+
+let stockZoomSyncing = false;
 
 function fmtStockPx(val, currency) {
   if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
@@ -238,18 +240,10 @@ export function renderStockMainChart(elId, data, opts = {}) {
         ? { left: 52, right: overlays.length ? 46 : 14, top: 54, bottom: 30 }
         : { left: 68, right: overlays.length ? 68 : 24, top: 48, bottom: 32 },
       dataZoom: [
-        {
-          type: "inside",
-          xAxisIndex: 0,
+        buildCtrlWheelInsideZoom({
           start: prevZoom ? prevZoom.start : 0,
-          end: prevZoom ? prevZoom.end : 100,
-          disabled: isTouchViewport(),
-          zoomOnMouseWheel: isTouchViewport() ? false : "ctrl",
-          moveOnMouseMove: !isTouchViewport(),
-          moveOnMouseWheel: false,
-          preventDefaultMouseMove: !isTouchViewport(),
-          filterMode: "none"
-        }
+          end: prevZoom ? prevZoom.end : 100
+        })
       ],
       xAxis: {
         type: "category",
@@ -268,11 +262,34 @@ export function renderStockMainChart(elId, data, opts = {}) {
     true
   );
   if (canToggleLegend) attachNonEmptyLegendGuard(chart);
+  chart.on("datazoom", () => {
+    if (stockZoomSyncing || !instances.stockMdd || instances.stockMdd.isDisposed()) return;
+    try {
+      const curOpt = chart.getOption();
+      const dz = curOpt && Array.isArray(curOpt.dataZoom) ? curOpt.dataZoom[0] : null;
+      if (!dz) return;
+      stockZoomSyncing = true;
+      instances.stockMdd.dispatchAction({ type: "dataZoom", dataZoomIndex: 0, start: dz.start, end: dz.end });
+    } catch (_e) {
+    } finally {
+      stockZoomSyncing = false;
+    }
+  });
   chart.resize();
 }
 
 export function renderStockMddChart(elId, data) {
   if (!data || !Array.isArray(data.dates) || !data.dates.length) return null;
+  let initZoom = { start: 0, end: 100 };
+  if (instances.stockMain && !instances.stockMain.isDisposed()) {
+    try {
+      const mOpt = instances.stockMain.getOption();
+      const dz = mOpt && Array.isArray(mOpt.dataZoom) ? mOpt.dataZoom[0] : null;
+      if (dz && Number.isFinite(Number(dz.start)) && Number.isFinite(Number(dz.end))) {
+        initZoom = { start: Number(dz.start), end: Number(dz.end) };
+      }
+    } catch (_e) {}
+  }
   const chart = ensure("stockMdd", elId, true);
   if (!chart) return null;
   const p = palette();
@@ -305,6 +322,12 @@ export function renderStockMddChart(elId, data) {
       grid: compact
         ? { left: 52, right: hasOverlay ? 46 : 14, top: 14, bottom: 24 }
         : { left: 68, right: hasOverlay ? 68 : 24, top: 14, bottom: 24 },
+      dataZoom: [
+        buildCtrlWheelInsideZoom({
+          start: initZoom.start,
+          end: initZoom.end
+        })
+      ],
       xAxis: {
         type: "category",
         data: data.dates,
@@ -337,6 +360,19 @@ export function renderStockMddChart(elId, data) {
     },
     true
   );
+  chart.on("datazoom", () => {
+    if (stockZoomSyncing || !instances.stockMain || instances.stockMain.isDisposed()) return;
+    try {
+      const curOpt = chart.getOption();
+      const dz = curOpt && Array.isArray(curOpt.dataZoom) ? curOpt.dataZoom[0] : null;
+      if (!dz) return;
+      stockZoomSyncing = true;
+      instances.stockMain.dispatchAction({ type: "dataZoom", dataZoomIndex: 0, start: dz.start, end: dz.end });
+    } catch (_e) {
+    } finally {
+      stockZoomSyncing = false;
+    }
+  });
   chart.resize();
   return uw;
 }

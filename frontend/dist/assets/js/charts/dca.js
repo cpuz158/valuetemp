@@ -2,7 +2,7 @@
 
 import { esc, fmtKrwMan } from "../core/format.js";
 import { cssVar, isDark, palette } from "../core/theme.js";
-import { ensure, isCompactViewport } from "./registry.js";
+import { buildCtrlWheelInsideZoom, ensure, isCompactViewport } from "./registry.js";
 
 export function renderDcaChart(elId, data) {
   if (!data || !data.flat || !data.boosted || !Array.isArray(data.dates) || !data.dates.length) return;
@@ -71,6 +71,7 @@ export function renderDcaChart(elId, data) {
       grid: compact
         ? { left: 48, right: 16, top: 56, bottom: 34 }
         : { left: 60, right: 24, top: 50, bottom: 36 },
+      dataZoom: [buildCtrlWheelInsideZoom()],
       xAxis: {
         type: "category",
         data: data.dates,

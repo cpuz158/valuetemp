@@ -2,7 +2,7 @@
 
 import { esc } from "../core/format.js";
 import { isDark, palette, symbolColor } from "../core/theme.js";
-import { chartSync, ensure, formatXAxisDate, instances, isCompactViewport, isTouchViewport } from "./registry.js";
+import { buildCtrlWheelInsideZoom, chartSync, ensure, formatXAxisDate, instances, isCompactViewport } from "./registry.js";
 
 export function computeUnderwaterSeries(dates, values, startIdx = 0, endIdx = null) {
   if (!Array.isArray(dates) || !Array.isArray(values) || !dates.length) {
@@ -236,17 +236,10 @@ export function renderMddUnderwater(elId, data, opts = {}) {
         bottom: 24
       },
       dataZoom: [
-        {
-          type: "inside",
-          xAxisIndex: 0,
-          disabled: isTouchViewport(),
-          zoomOnMouseWheel: isTouchViewport() ? false : "ctrl",
-          moveOnMouseMove: !isTouchViewport(),
-          moveOnMouseWheel: false,
-          preventDefaultMouseMove: !isTouchViewport(),
+        buildCtrlWheelInsideZoom({
           filterMode: "weakFilter",
           ...dzInit
-        }
+        })
       ],
       xAxis: {
         type: "category",

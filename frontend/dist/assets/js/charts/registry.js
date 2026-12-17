@@ -89,11 +89,41 @@ export function attachMobileScrollGuard(el, key) {
   el.addEventListener("touchcancel", finishTouch, { capture: true, passive: true });
 }
 
+export function attachCtrlWheelZoomGuard(el) {
+  if (!el || el.dataset.ctrlWheelGuardBound === "1") return;
+  el.dataset.ctrlWheelGuardBound = "1";
+  el.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+}
+
+export function buildCtrlWheelInsideZoom(extra = {}) {
+  const touch = isTouchViewport();
+  return {
+    type: "inside",
+    xAxisIndex: 0,
+    disabled: false,
+    zoomOnMouseWheel: "ctrl",
+    moveOnMouseMove: !touch,
+    moveOnMouseWheel: false,
+    preventDefaultMouseMove: !touch,
+    filterMode: "none",
+    ...extra
+  };
+}
+
 export function ensure(key, elId, forceRecreate = false) {
   if (!window.echarts) return null;
   const el = document.getElementById(elId);
   if (!el) return null;
   attachMobileScrollGuard(el, key);
+  attachCtrlWheelZoomGuard(el);
   if (forceRecreate) {
     if (instances[key] && !instances[key].isDisposed()) {
       instances[key].dispose();
@@ -199,20 +229,8 @@ export function buildDataZoom(dates, zoomWindow, p, compact, includeTail = false
   const span = Math.max(1, dates.length - 1);
   const startPct = zoomWindow ? Number(((startIdx / span) * 100).toFixed(2)) : 0;
   const endPct = zoomWindow && zoomWindow.end && !includeTail ? Number(((endIdx / span) * 100).toFixed(2)) : 100;
-  const touch = isTouchViewport();
   return [
-    {
-      type: "inside",
-      xAxisIndex: 0,
-      start: startPct,
-      end: endPct,
-      disabled: touch,
-      filterMode: "none",
-      zoomOnMouseWheel: touch ? false : "ctrl",
-      moveOnMouseMove: !touch,
-      moveOnMouseWheel: false,
-      preventDefaultMouseMove: !touch
-    },
+    buildCtrlWheelInsideZoom({ start: startPct, end: endPct }),
     {
       type: "slider",
       xAxisIndex: 0,
