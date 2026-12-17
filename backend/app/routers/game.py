@@ -200,24 +200,24 @@ def _build_anonymous_clue(
         shock = True
 
     if mom_pct is not None and mom_pct <= -12.0:
-        return "이달 주가가 두 자릿수 급락했습니다. 공포 투매인지 분할 매수 기회인지 판단할 시점입니다.", True
+        return "이달 주가가 두 자릿수 급락했습니다. 투매에 휩쓸릴지, 나눠 담을지 결정할 자리입니다.", True
     if mom_pct is not None and mom_pct >= 12.0:
-        return "한 달 만에 두 자릿수 급등이 나왔습니다. 추격 매수와 일부 수익 실현 사이에서 고민이 커지는 구간입니다.", True
+        return "한 달 만에 두 자릿수 급등했습니다. 따라 살지, 일부 수익을 챙길지 갈리는 구간입니다.", True
     if sent_key == "CNN_FG" and sent_val is not None and sent_val <= 25:
         return f"시장 심리(공포·탐욕 {sent_val:.0f})가 극단 공포 구간에 들어왔습니다.", True
     if sent_key == "VKOSPI" and sent_val is not None and sent_val >= 30:
         return f"국내 변동성 지수(VKOSPI {sent_val:.1f})가 공포 경계선 위로 치솟았습니다.", True
     if fed_rate is not None and fed_prev6 is not None and (fed_rate - fed_prev6) >= 1.0:
-        return "기준금리가 6개월 사이 빠르게 오르는 긴축 구간입니다. 밸류에이션 부담을 점검하세요.", shock
+        return "기준금리가 6개월 사이 빠르게 오르는 긴축 구간입니다. 고밸류 부담이 커집니다.", shock
     if fed_rate is not None and fed_prev6 is not None and (fed_rate - fed_prev6) <= -0.75:
-        return "기준금리가 뚜렷하게 낮아지는 완화 국면입니다. 유동성 개선 여부를 지켜보세요.", shock
+        return "기준금리가 뚜렷하게 내려가는 완화 국면입니다. 유동성이 풀리는지 살펴보세요.", shock
     if wti is not None and wti >= 90:
-        return f"국제유가가 배럴당 {wti:.0f}달러를 넘어 물가와 비용 압박이 커졌습니다.", shock
+        return f"국제유가가 배럴당 {wti:.0f}달러를 넘어 물가와 원가 부담이 커졌습니다.", shock
     if dd_52w is not None and dd_52w <= -25:
         return f"최근 1년 고점 대비 {dd_52w:.1f}% 내려온 침체 구간입니다.", shock
     if sent_key == "CNN_FG" and sent_val is not None and sent_val >= 75:
-        return f"시장 심리(공포·탐욕 {sent_val:.0f})가 극단 탐욕 구간입니다. 과열 여부를 경계하세요.", shock
-    return "큰 거시 충격 없이 실적과 수급 흐름에 따라 움직이는 보통 장세입니다.", shock
+        return f"시장 심리(공포·탐욕 {sent_val:.0f})가 극단 탐욕 구간입니다. 과열 신호를 조심하세요.", shock
+    return "큰 거시 충격 없이 실적과 수급에 따라 움직이는 평온한 장세입니다.", shock
 
 
 @router.get("/pool")

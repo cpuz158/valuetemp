@@ -7,13 +7,13 @@ const HISTORY_KEY = "valuetemp_game_history_v1";
 const SEED_OPTIONS = [10_000_000, 30_000_000, 50_000_000, 100_000_000, 300_000_000];
 
 const SCENARIO_DESCS = {
-  balanced: "1999~2026년 전 구간에서 하락·위기 구간(55%)과 상승·혼조 구간(45%)을 균형 있게 출제합니다.",
-  bear: "최대 낙폭 -28% 이상이거나 하락·침체를 겪는 고난도 생존 구간만 블라인드로 출제합니다.",
-  dotcom: "2000년 닷컴버블 붕괴 시기를 배경으로 합니다. 종목명은 끝까지 비공개입니다.",
-  gfc2008: "2008년 리먼 브라더스·글로벌 금융위기 폭락장을 배경으로 합니다. 종목명은 비공개입니다.",
-  covid2020: "2020년 코로나 팬데믹 급락과 유동성 급반등 장세를 배경으로 합니다.",
-  hike2022: "2022년 연준 급격한 금리 인상(0%→5.5%) 하락장을 배경으로 합니다.",
-  tariff2025: "2025~2026년 관세전쟁·지정학 충격과 고유가 변동성 구간을 배경으로 합니다."
+  balanced: "1999~2026년 사이 하락·위기(55%)와 상승·혼조(45%) 구간을 고르게 섞어 냅니다.",
+  bear: "최대 낙폭 -28% 이상이거나 하락·침체를 겪는 고난도 구간만 뽑아 블라인드로 출제합니다.",
+  dotcom: "2000년 닷컴버블 붕괴 시기입니다. 종목명은 끝까지 가려집니다.",
+  gfc2008: "2008년 리먼 브라더스·글로벌 금융위기 폭락장입니다. 종목명은 끝까지 가려집니다.",
+  covid2020: "2020년 코로나 급락과 뒤이은 유동성 급반등 구간입니다.",
+  hike2022: "2022년 연준이 금리를 0%에서 5.5%까지 빠르게 올리던 하락장입니다.",
+  tariff2025: "2025~2026년 관세전쟁·지정학 충격과 고유가 변동성 구간입니다."
 };
 
 const cfg = {
@@ -1301,7 +1301,7 @@ function diagnoseHabits(myStats, benches) {
   const fearHeldFull = fearTurns.filter((t) => t.action === "hold" && !t.hadCashBefore && t.stockWeightAfter >= 0.8).length;
   const fearSells = fearTurns.filter((t) => isSellAction(t.action)).length;
   let fearScore = 65;
-  let fearText = "이번 기간에는 뚜렷한 극단 공포 구간이 적어 중립 점수를 부여했습니다.";
+  let fearText = "이번 구간에는 뚜렷한 극단 공포 장세가 적어 중립 점수를 드렸습니다.";
   if (noMeaningfulExposure) {
     fearScore = 45;
     fearText = "주식 비중이 거의 없어 공포 구간 대응을 평가하기 어려웠습니다.";
@@ -1317,7 +1317,7 @@ function diagnoseHabits(myStats, benches) {
   // 2. Anti-FOMO (resist chasing +10% spike months)
   const spikeBuys = buys.filter((t) => t.turn.mom_pct >= 10).length;
   let fomoScore = 50;
-  let fomoText = "매수를 실행하지 않아 추격 매수 여부를 평가할 수 없습니다.";
+  let fomoText = "매수 기록이 없어 추격 매수 성향을 평가하기 어렵습니다.";
   if (buys.length > 0) {
     fomoScore = Math.max(15, Math.round(100 - (spikeBuys / buys.length) * 95));
     fomoText = `총 ${buys.length}번 매수 중 전월 +10% 이상 급등한 달 추격 매수는 ${spikeBuys}번이었습니다.`;
@@ -1335,7 +1335,7 @@ function diagnoseHabits(myStats, benches) {
   // 4. Drawdown endurance (real exposure required to earn endurance credit)
   const panicCut = sells.filter((t) => t.turn.dd_52w_pct <= -18).length;
   let endurScore = 35;
-  let endurText = "주식을 거의 보유하지 않아 하락장 인내 테스트가 이뤄지지 않았습니다.";
+  let endurText = "주식을 거의 보유하지 않아 하락장 인내력을 평가하지 못했습니다.";
   if (!noMeaningfulExposure) {
     endurScore = Math.max(20, Math.min(100, Math.round(85 - panicCut * 25 + (myStats.mddPct > benches.bnh.mddPct + 5 ? 12 : 0))));
     endurText =
@@ -1346,26 +1346,26 @@ function diagnoseHabits(myStats, benches) {
 
   // Persona classification (based on true average stock exposure, not ending-turn cash)
   let persona = "균형 잡힌 분할 투자자";
-  let personaDesc = "과도한 매매와 추격 매수를 피하면서 안정적으로 비중을 조절했습니다.";
+  let personaDesc = "과도한 매매와 추격 매수를 피하면서 비중을 차분히 조절했습니다.";
   const neverBought = buys.length === 0 || avgStockWeight < 0.25;
   if (neverBought) {
     persona = "현금 수호자";
-    personaDesc = `기간 평균 주식 비중이 ${Math.round(avgStockWeight * 100)}%로 현금을 주로 쥐고 있었습니다. 분할 매수 규칙을 정해 두면 진입 부담이 줄어듭니다.`;
+    personaDesc = `기간 평균 주식 비중이 ${Math.round(avgStockWeight * 100)}%로 현금을 주로 쥐고 있었습니다. 분할 매수 기준을 정해 두면 진입 부담이 줄어듭니다.`;
   } else if (fearScore >= 80 && myStats.returnPct >= benches.bnh.returnPct) {
     persona = "강철 멘탈 역발상 투자자";
-    personaDesc = "공포·급락 구간에서 과감히 모아 첫날 몰빵 보유 전략마저 이겼습니다. 흔들리지 않는 기준을 잘 지켰습니다.";
+    personaDesc = "공포·급락 구간에서 과감히 모아 첫날 몰빵 보유 전략마저 이겼습니다. 흔들리지 않는 기준을 끝까지 지켰습니다.";
   } else if (myStats.mddPct > benches.bnh.mddPct + 8 && myStats.returnPct >= benches.dca.returnPct) {
     persona = "분할 타이밍 스나이퍼";
-    personaDesc = "종목 변동성 대비 계좌 최대 낙폭을 크게 줄이면서도 탄탄한 수익을 거뒀습니다. 리스크 관리 감각이 돋보입니다.";
+    personaDesc = "종목 변동성보다 계좌 낙폭을 크게 줄이면서도 수익을 잘 챙겼습니다. 리스크 관리가 탄탄합니다.";
   } else if (fomoScore <= 55 && spikeBuys >= 2) {
     persona = "고점 추격자 (FOMO 주의)";
-    personaDesc = "주가가 크게 오른 직후 따라 사는 경향이 나타났습니다. 급등 달에는 관망하고 눌림목·공포 구간을 기다리는 연습이 효과적입니다.";
+    personaDesc = "주가가 크게 오른 직후 따라 사는 모습이 잦았습니다. 급등한 달에는 한 템포 쉬고 눌림목·공포 구간을 기다려 보세요.";
   } else if (turnRatio >= 0.65 && myStats.returnPct < benches.dca.returnPct) {
     persona = "과속 단타 운전자";
-    personaDesc = "잦은 매매가 오히려 수익률을 깎아 먹어 기계적 정액 적립보다 낮은 성적이 나왔습니다. 매매 횟수를 절반으로 줄여 보세요.";
+    personaDesc = "잦은 매매가 수익률을 깎아 먹어 정액 적립보다 낮은 성적이 나왔습니다. 매매 횟수를 절반으로 줄여 보세요.";
   } else if (sells.length === 0 && buys.length >= 1) {
     persona = "우직한 장기 보유가";
-    personaDesc = "한 번 담은 주식을 흔들리지 않고 끝까지 들고 갔습니다. 분할 매수 타이밍만 공포 구간에 맞추면 더 강해집니다.";
+    personaDesc = "한 번 담은 주식을 흔들리지 않고 끝까지 들고 갔습니다. 공포 구간에 맞춰 나눠 담으면 더 강해집니다.";
   }
 
   return {

@@ -1,7 +1,7 @@
 {
-  "name": "ValueTemp — 글로벌·국내 지수 밸류에이션 · 심리 · 매크로",
+  "name": "ValueTemp · 글로벌·국내 지수 밸류에이션 · 심리 · 매크로",
   "short_name": "ValueTemp",
-  "description": "글로벌·국내 6개 지수의 확정·선행 PER, 금리보정 일드갭, 시장 심리, 미국 기준금리·핵심 매크로 중첩 분석",
+  "description": "글로벌·국내 6개 지수의 PER·일드갭, 시장 심리, 미국 기준금리·핵심 매크로 7종 분석",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

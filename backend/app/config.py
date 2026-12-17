@@ -154,7 +154,7 @@ MACRO_INDICATORS: tuple[MacroSpec, ...] = (
         primary_source="yahoo",
         ticker="CL=F",
         fred_series="DCOILWTICO",
-        description="한국 제조·무역수지와 인플레이션 압력에 직결되는 서부텍사스산 원유 선물",
+        description="한국 제조·무역수지와 물가에 바로 영향을 주는 서부텍사스산 원유 선물",
     ),
     MacroSpec(
         key="USDKRW",
@@ -165,7 +165,7 @@ MACRO_INDICATORS: tuple[MacroSpec, ...] = (
         primary_source="yahoo",
         ticker="KRW=X",
         fred_series="DEXKOUS",
-        description="외국인 수급과 KOSPI 저평가 바닥 판별의 핵심 환율 지표",
+        description="외국인 수급과 코스피 바닥 흐름을 읽는 핵심 환율 지표",
     ),
     MacroSpec(
         key="US10Y",
@@ -198,7 +198,7 @@ MACRO_INDICATORS: tuple[MacroSpec, ...] = (
         primary_source="fred",
         ticker="BAMLH0A0HYM2",
         fred_series="BAMLH0A0HYM2",
-        description="채권 시장이 반영하는 신용 위험 및 시스템 공포 지표 (ICE BofA HY OAS)",
+        description="신용 위험과 채권 시장의 공포 수위를 보여주는 지표 (ICE BofA HY OAS)",
     ),
     MacroSpec(
         key="DXY",
@@ -209,7 +209,7 @@ MACRO_INDICATORS: tuple[MacroSpec, ...] = (
         primary_source="yahoo",
         ticker="DX-Y.NYB",
         fred_series="DTWEXBGS",
-        description="글로벌 강달러 및 신흥국 자금 유출입 방향을 가늠하는 주요 6개국 통화 바스켓",
+        description="달러 강세 여부와 신흥국 자금 흐름을 보는 주요 6개국 통화 바스켓",
     ),
     MacroSpec(
         key="US10Y2Y",
@@ -220,7 +220,7 @@ MACRO_INDICATORS: tuple[MacroSpec, ...] = (
         primary_source="fred",
         ticker="T10Y2Y",
         fred_series="T10Y2Y",
-        description="경기침체 선행 및 역전 해소 시점의 변동성 경계 지표 (10Y minus 2Y)",
+        description="경기 침체 신호와 금리차 역전 해소 시점의 변동성을 보는 지표 (10Y-2Y)",
     ),
 )
 
@@ -251,7 +251,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="growth",
         primary_metric="per",
         top_holdings="AAPL · MSFT · NVDA",
-        teach_plain="S&P 500 시총 비중이 가장 큰 핵심 성장 엔진입니다. 소프트웨어·반도체·하드웨어가 모여 있어 장기 금리가 내릴 때 선행 PER 확장이 가장 강하게 나타납니다.",
+        teach_plain="S&P 500에서 시가총액 비중이 가장 큰 섹터입니다. 소프트웨어·반도체·하드웨어가 모여 있어 장기 금리가 내리면 선행 PER이 가장 빠르게 올라갑니다.",
     ),
     SectorSpec(
         ticker="XLC",
@@ -262,7 +262,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="growth",
         primary_metric="per",
         top_holdings="META · GOOGL · NFLX",
-        teach_plain="빅테크 디지털 광고·스트리밍 플랫폼과 전통 통신사가 섞여 있습니다. 광고 경기와 AI 투자 효율에 민감하며 빅테크 대비 상대적으로 낮은 PER을 유지하는 경우가 많습니다.",
+        teach_plain="빅테크 디지털 광고·스트리밍 플랫폼과 전통 통신사가 함께 들어 있습니다. 광고 경기와 AI 투자 효율에 따라 움직이며, 다른 빅테크보다 PER이 낮게 형성될 때가 많습니다.",
     ),
     SectorSpec(
         ticker="XLF",
@@ -273,7 +273,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="pbr",
         top_holdings="BRK.B · JPM · V",
-        teach_plain="대형 은행·보험·결제 네트워크가 중심입니다. 장단기 금리차가 플러스로 넓어지고 경기 침체 우려가 낮을 때 수익성이 개선되며, PER과 PBR을 함께 보는 것이 정석입니다.",
+        teach_plain="대형 은행·보험·결제 네트워크가 중심입니다. 장단기 금리차가 플러스로 벌어지고 경기 침체 우려가 줄어들면 수익성이 좋아집니다. PER과 PBR을 같이 봐야 합니다.",
     ),
     SectorSpec(
         ticker="XLV",
@@ -284,7 +284,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="defensive",
         primary_metric="per",
         top_holdings="LLY · UNH · JNJ",
-        teach_plain="신약·의료기기·보험으로 구성된 대표 경기방어 섹터입니다. 경기가 둔화돼도 의료 수요가 유지되지만, 미국 약가 규제나 신약 임상 결과에 따라 밸류에이션이 출렁입니다.",
+        teach_plain="신약·의료기기·건강보험이 모인 대표 방어 섹터입니다. 경기가 식어도 의료 수요는 쉽게 줄지 않지만, 미국 약가 규제나 임상 결과에 따라 주가가 크게 흔들립니다.",
     ),
     SectorSpec(
         ticker="XLY",
@@ -295,7 +295,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="per",
         top_holdings="AMZN · TSLA · HD",
-        teach_plain="소비자 지갑이 넉넉할 때 잘 팔리는 이커머스·자동차·주택유통·외식 기업들입니다. 고용과 금리, 소비 심리에 민감하게 움직입니다.",
+        teach_plain="소비자 지갑이 넉넉할 때 잘 팔리는 이커머스·자동차·주택유통·외식 기업들입니다. 고용과 금리, 소비 심리에 따라 등락이 큽니다.",
     ),
     SectorSpec(
         ticker="XLP",
@@ -306,7 +306,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="defensive",
         primary_metric="per",
         top_holdings="COST · WMT · PG",
-        teach_plain="식품·마트·생활용품·퍼스널케어(뷰티) 등 불황에도 꼭 사야 하는 기업들입니다. 하락장 방어력이 좋지만, 금리가 높아지면 배당 매력이 줄어 밸류에이션이 눌릴 수 있습니다.",
+        teach_plain="식품·마트·생활용품·뷰티 등 불황에도 꼭 사야 하는 기업들입니다. 하락장에서 잘 버티지만, 금리가 오르면 배당 매력이 줄어 주가가 눌리기 쉽습니다.",
     ),
     SectorSpec(
         ticker="XLI",
@@ -317,7 +317,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="per",
         top_holdings="GE · CAT · RTX",
-        teach_plain="전력기기·건설기계·항공우주·물류 기업들입니다. 제조업 리쇼어링, AI 데이터센터 인프라 투자, 국방 예산 확대의 직접 수혜를 받습니다.",
+        teach_plain="전력기기·건설기계·항공우주·물류 기업들입니다. 제조업 국내 복귀, AI 데이터센터 인프라 투자, 국방 예산 확대의 수혜를 바로 받습니다.",
     ),
     SectorSpec(
         ticker="XLE",
@@ -328,7 +328,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="pbr",
         top_holdings="XOM · CVX · COP",
-        teach_plain="WTI 국제유가와 천연가스 가격에 실적이 직결되는 대표적인 시클리컬 섹터입니다. 유가가 급등하면 이익이 폭발해 PER이 낮아 보이므로 PBR과 배당·자사주 환원을 같이 봐야 합니다.",
+        teach_plain="WTI 유가와 천연가스 가격에 실적이 바로 따라가는 경기순환 섹터입니다. 유가가 급등하면 이익이 커져 PER이 낮아 보이므로 PBR과 배당·자사주 환원을 같이 봐야 합니다.",
     ),
     SectorSpec(
         ticker="XLB",
@@ -339,7 +339,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="pbr",
         top_holdings="LIN · SHW · FCX",
-        teach_plain="산업용 가스·특수화학·구리·금 광산 기업들입니다. 글로벌 제조업 경기와 중국 부양책, 달러 약세 여부에 민감하게 반응합니다.",
+        teach_plain="산업용 가스·특수화학·구리·금 광산 기업들입니다. 글로벌 제조업 경기, 중국 부양책, 달러 약세 여부에 크게 좌우됩니다.",
     ),
     SectorSpec(
         ticker="XLRE",
@@ -350,7 +350,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="defensive",
         primary_metric="pbr",
         top_holdings="PLD · AMT · EQIX",
-        teach_plain="물류창고·통신타워·데이터센터 리츠가 주력입니다. 감가상각 때문에 회계상 PER이 높게 나오므로 PER보다 PBR과 미국 10년물 국채금리 방향을 함께 보는 것이 정확합니다.",
+        teach_plain="물류창고·통신타워·데이터센터 리츠가 주력입니다. 감가상각 때문에 회계상 PER이 높게 나오므로, PER보다 PBR과 미국 10년물 국채금리를 함께 보는 편이 정확합니다.",
     ),
     SectorSpec(
         ticker="XLU",
@@ -361,7 +361,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="defensive",
         primary_metric="per",
         top_holdings="NEE · SO · CEG",
-        teach_plain="전력·가스·수도 공급 기업으로 전통적인 배당 방어주였으나, 최근 AI 데이터센터 전력 수요 급증으로 성장성이 더해졌습니다. 채권금리 하락 시 강세를 보입니다.",
+        teach_plain="전력·가스·수도 공급 기업으로 원래는 배당 방어주였지만, AI 데이터센터 전력 수요가 늘면서 성장 기대도 붙었습니다. 채권금리가 내릴 때 강세를 보입니다.",
     ),
     # Tier 2: Largest-AUM Major Sub-Industry Theme ETFs ($2.1B~$60.1B AUM)
     SectorSpec(
@@ -373,7 +373,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="per",
         top_holdings="NVDA · TSM · AVGO",
-        teach_plain="운용자산 최대 규모($60B+) 반도체 대표 ETF입니다. AI GPU·파운드리·장비 핵심주가 집중되어 있으며, 이익 호황기에는 피크아웃 우려로 선행 PER이 낮아지는 경향이 있습니다.",
+        teach_plain="운용자산이 가장 큰($60B+) 반도체 대표 ETF입니다. AI GPU·파운드리·장비 핵심주가 모여 있고, 호황 정점에서는 실적 둔화 우려로 선행 PER이 오히려 낮아집니다.",
     ),
     SectorSpec(
         ticker="CIBR",
@@ -384,7 +384,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="growth",
         primary_metric="per",
         top_holdings="CRWD · PANW · CSCO",
-        teach_plain="기업 클라우드·네트워크 보안 1위 테마 ETF($18B+)입니다. 보안 예산은 불황에도 줄이기 어려운 구독형 매출 구조라 높은 선행 PER 프리미엄을 받는 편입니다.",
+        teach_plain="기업 클라우드·네트워크 보안 1위 ETF($18B+)입니다. 보안 예산은 불황에도 줄이기 어려운 구독 매출 구조라 선행 PER이 높게 형성됩니다.",
     ),
     SectorSpec(
         ticker="IGV",
@@ -395,7 +395,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="growth",
         primary_metric="per",
         top_holdings="MSFT · ORCL · CRM",
-        teach_plain="미국 대형 소프트웨어·클라우드 대표 ETF($12B+)입니다. 매출총이익률이 높고 반복 매출이 강하지만, 장기 금리 상승이나 AI 에이전트 대체 우려가 나오면 멀티플 조정이 큽니다.",
+        teach_plain="미국 대형 소프트웨어·클라우드 ETF($12B+)입니다. 매출총이익률과 반복 매출이 탄탄하지만, 장기 금리가 오르거나 AI 에이전트 대체 우려가 나오면 주가 조정이 큽니다.",
     ),
     SectorSpec(
         ticker="ITA",
@@ -406,7 +406,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="per",
         top_holdings="GE · RTX · LMT",
-        teach_plain="미국 핵심 방산·항공엔진 대표 ETF($11.7B+)입니다. 지정학적 긴장과 글로벌 국방비 증액 사이클에서 장기 수주잔고가 늘어나는 특징이 있습니다.",
+        teach_plain="미국 방산·항공엔진 대표 ETF($11.7B+)입니다. 지정학적 긴장이 높아지고 각국 국방비가 늘어나면 장기 수주잔고가 쌓입니다.",
     ),
     SectorSpec(
         ticker="IBB",
@@ -417,7 +417,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="growth",
         primary_metric="per",
         top_holdings="GILD · AMGN · VRTX",
-        teach_plain="시총가중 대형 바이오 대표 ETF($11.6B+)입니다. 적자 소형주 중심인 XBI와 달리 현금창출력이 검증된 대형 바이오 비중이 높아 선행 PER 비교가 안정적입니다.",
+        teach_plain="시총가중 대형 바이오 ETF($11.6B+)입니다. 적자 소형주가 많은 XBI와 달리 이미 돈을 버는 대형 바이오 비중이 높아 선행 PER 비교가 안정적입니다.",
     ),
     SectorSpec(
         ticker="AIQ",
@@ -428,7 +428,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="growth",
         primary_metric="per",
         top_holdings="NVDA · GOOGL · META",
-        teach_plain="AI 인프라와 활용 플랫폼 대형주를 아우르는 최대 AI 테마 ETF($9.1B+)입니다. 기술주와 커뮤니케이션 대형주의 AI 수익화 기대를 함께 반영합니다.",
+        teach_plain="AI 인프라와 플랫폼 대형주를 함께 담은 최대 AI ETF($9.1B+)입니다. 기술주와 커뮤니케이션 대형주의 AI 수익화 기대가 같이 반영됩니다.",
     ),
     SectorSpec(
         ticker="KRE",
@@ -439,7 +439,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="pbr",
         top_holdings="MTB · TFC · CFG",
-        teach_plain="미국 중소·지역은행 대표 ETF($4.0B+)입니다. 상업용 부동산 신용 위험과 예금 금리, 장단기 금리차에 가장 민감해 PBR 1배 부근이 역사적 안전마진 기준으로 자주 쓰입니다.",
+        teach_plain="미국 중소·지역은행 ETF($4.0B+)입니다. 상업용 부동산 신용 위험과 예금 금리, 장단기 금리차에 예민해 PBR 1배 부근이 역사적 바닥 기준으로 자주 쓰입니다.",
     ),
     SectorSpec(
         ticker="ITB",
@@ -450,7 +450,7 @@ SECTORS: tuple[SectorSpec, ...] = (
         style="cyclical",
         primary_metric="per",
         top_holdings="DHI · LEN · PHM",
-        teach_plain="미국 주택건설사 시총 1위 ETF($2.1B+)입니다. 미국 10년물 국채금리와 모기지 금리가 내려갈 때 가장 빠르게 반등하는 대표적인 금리 민감 경기순환 테마입니다.",
+        teach_plain="미국 주택건설사 시총 1위 ETF($2.1B+)입니다. 미국 10년물 국채금리와 모기지 금리가 내려갈 때 가장 먼저 반등하는 금리 민감 섹터입니다.",
     ),
 )
 

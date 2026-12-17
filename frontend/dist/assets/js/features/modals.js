@@ -149,9 +149,9 @@ export function showIndexPopover(symbol, anchorEl, pinned = false) {
   const isNaverTop60 = src === "naver_top60_ttm";
   let estNote = "";
   if (isNaverExSemi) {
-    estNote = ` 상단 'KOSPI 집계 기준'에 따라 확정·선행 PER이 동일 모집단으로 함께 전환되며, 차트의 금색 현행 적정가 곡선은 반도체 피크 착시를 막기 위해 비반도체 체력(${idx.per.live ? idx.per.live.toFixed(1) : "—"}x)을 유지합니다. PBR은 직전 연말 KRX 공식치에 경과 유보이익을 반영한 추정값입니다.`;
+    estNote = ` 상단 'KOSPI 집계 기준'에 맞춰 확정·선행 PER이 같은 모집단으로 함께 바뀝니다. 차트의 금색 현행 적정가 곡선은 반도체 실적 정점 착시를 피하려고 비반도체 체력(${idx.per.live ? idx.per.live.toFixed(1) : "—"}x)을 유지합니다. PBR은 직전 연말 KRX 공식치에 당기 유보이익을 더한 추정값입니다.`;
   } else if (isNaverTop60) {
-    estNote = ` 확정 PER은 네이버 금융 코스닥 시총 상위 60개 흑자 실측(${perLive})을 반영했고, PBR은 직전 연말 KRX 공식치에 경과 유보이익을 반영한 추정값입니다.`;
+    estNote = ` 확정 PER은 네이버 금융 코스닥 시총 상위 60개 흑자 실측(${perLive}) 기준이며, PBR은 직전 연말 KRX 공식치에 당기 유보이익을 더한 추정값입니다.`;
   } else if (isImplied) {
     estNote = ` 확정 PER·PBR은 KRX 로그인 전까지 ${extractAnchorYear(src)} 공식치 기준 추정값입니다.`;
   }
@@ -260,7 +260,7 @@ export function showFairGuidePopover(anchorEl) {
   document.getElementById("pop-title").textContent = `${idx.symbol} 적정가 쉽게 이해하기`;
   document.getElementById("pop-unit").textContent = state.fairMetric === "pbr" ? "ROE 보정 PBR 기준" : "PER 기준";
   document.getElementById("pop-plain").textContent =
-    "어려운 증권가 밸류에이션 공식을 현재 숫자와 함께 쉽게 풀어 정리했습니다.";
+    "증권가 밸류에이션 공식을 현재 숫자와 함께 알기 쉽게 풀었습니다.";
   document.getElementById("pop-example").innerHTML = cardsHtml;
   positionPopover(pop, anchorEl, true, true, false);
 }
@@ -288,7 +288,7 @@ export function showCriteriaModal(anchorEl) {
         <div class="guide-step-title">1. 현행 PER 적정가 (금색 점선 곡선)</div>
         <div class="guide-step-body">
           <strong>공식:</strong> <code>현재가 × (선택 기준선 PER ÷ 현재 확정 TTM PER)</code><br/>
-          기본 기준선은 최근 연도 비중이 높은 <strong>최근 가중(EWMA 10Y, 감쇠 0.75)</strong>이며 상단 바에서 5년·10년 중앙값, 10년 평균으로 바꿀 수 있습니다. 미국 ETF 4종(SPY·QQQ·SOXX·SCHD)은 확정·선행 PER을 <strong>동일 소스(StockAnalysis)</strong>로 통일해 데이터 불일치를 제거했습니다.
+          기본 기준선은 최근 연도 비중이 높은 <strong>최근 가중(EWMA 10Y, 감쇠 0.75)</strong>이며 상단 바에서 5년·10년 중앙값, 10년 평균으로 바꿀 수 있습니다. 미국 ETF 4종(SPY·QQQ·SOXX·SCHD)은 확정·선행 PER을 <strong>같은 출처(StockAnalysis)</strong>로 맞췄습니다.
         </div>
       </div>
       <div class="guide-step">
@@ -304,7 +304,7 @@ export function showCriteriaModal(anchorEl) {
         <div class="guide-step-title">3. ROE 보정 정당 PBR 적정가 &amp; 한국 유보이익 BPS</div>
         <div class="guide-step-body">
           <strong>공식:</strong> <code>정당 PBR = 기준 PBR × clamp(√(현재 ROE ÷ 과거 기준 ROE), 0.75, 1.45)</code><br/>
-          고ROE 체제로 올라선 미국 지수나 수익성이 개선된 지수에 과거 저ROE 시절 PBR 평균을 그대로 대입하면 적정가가 지나치게 낮게 나오는 왜곡을 보정합니다. 한국 지수는 2025년 말 BPS에 경과 기간 유보이익(코스피 75%, 코스닥 80% 유보 가정)을 반영해 PBR 과대 추정을 줄였습니다.
+          고ROE 체제로 올라선 미국 지수나 수익성이 개선된 지수에 과거 저ROE 시절 PBR 평균을 그대로 넣으면 적정가가 지나치게 낮게 나옵니다. 이를 막기 위해 ROE 변화를 반영했습니다. 한국 지수는 2025년 말 BPS에 경과 유보이익(코스피 75%, 코스닥 80% 유보 가정)을 더해 PBR이 높게 튀는 현상을 줄였습니다.
         </div>
       </div>
       <div class="guide-step">
@@ -330,7 +330,7 @@ export function showCriteriaModal(anchorEl) {
   document.getElementById("pop-title").textContent = "ValueTemp 적정가 · 매크로 판단 기준";
   document.getElementById("pop-unit").textContent = `현재 비교 기준: ${bInfo.label}`;
   document.getElementById("pop-plain").textContent =
-    "모든 지수 적정가 곡선, +12M 선행 목표, ROE 보정 PBR, 매크로 위험·안전 음영은 아래 공개 기준으로 일관되게 산출됩니다.";
+    "지수 적정가 곡선, +12M 선행 목표, ROE 보정 PBR, 매크로 위험·안전 음영은 모두 아래 기준으로 계산합니다.";
   document.getElementById("pop-example").innerHTML = bodyHtml;
   positionPopover(pop, anchorEl, true, true, true);
 }
@@ -351,7 +351,7 @@ export async function showChangelogModal(anchorEl) {
     if (reqSeq !== popoverSeq) return;
     const entries = Array.isArray(data.entries) ? data.entries : [];
     document.getElementById("pop-plain").textContent =
-      `총 ${entries.length}개 버전의 주요 기능 추가·데이터 보정·UI 개선 기록입니다. 모든 업데이트는 changes.md에 자동 기록됩니다.`;
+      `총 ${entries.length}개 버전의 기능 추가·데이터 보정·UI 개선 기록입니다. 업데이트마다 changes.md에 남깁니다.`;
     if (!entries.length) {
       document.getElementById("pop-example").innerHTML = `<div class="pop-detail-note">기록된 변경사항이 아직 없습니다.</div>`;
       return;
