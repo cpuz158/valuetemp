@@ -240,7 +240,7 @@ export function renderMddUnderwater(elId, data, opts = {}) {
           type: "inside",
           xAxisIndex: 0,
           disabled: isTouchViewport(),
-          zoomOnMouseWheel: !isTouchViewport(),
+          zoomOnMouseWheel: isTouchViewport() ? false : "ctrl",
           moveOnMouseMove: !isTouchViewport(),
           moveOnMouseWheel: false,
           preventDefaultMouseMove: !isTouchViewport(),

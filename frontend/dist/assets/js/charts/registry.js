@@ -195,7 +195,7 @@ export function buildDataZoom(dates, zoomWindow, p, compact, includeTail = false
       end: endPct,
       disabled: touch,
       filterMode: "none",
-      zoomOnMouseWheel: !touch,
+      zoomOnMouseWheel: touch ? false : "ctrl",
       moveOnMouseMove: !touch,
       moveOnMouseWheel: false,
       preventDefaultMouseMove: !touch
