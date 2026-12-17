@@ -96,10 +96,14 @@ export function attachCtrlWheelZoomGuard(el) {
     "wheel",
     (e) => {
       if (e.ctrlKey) {
+        // Block browser page zoom while letting ECharts handle Ctrl+Wheel chart zoom
         e.preventDefault();
+      } else {
+        // Stop plain wheel in capture phase before ECharts 5.6 RoamController calls preventDefault()
+        e.stopPropagation();
       }
     },
-    { passive: false }
+    { capture: true, passive: false }
   );
 }
 

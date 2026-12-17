@@ -2,6 +2,10 @@
 
 ValueTemp의 버전별 주요 업데이트 기록입니다.
 
+## v1.27.2 · 2026-12-17 · 차트 위 일반 마우스 휠 페이지 스크롤 복구
+- ECharts 5.6 내부 `RoamController`가 `Ctrl` 미입력 휠 이벤트에도 `preventDefault()`를 호출해 차트 위에서 페이지 상하 스크롤이 막히던 버그를 해결했습니다.
+- `attachCtrlWheelZoomGuard`를 캡처 단계(`capture: true`)로 전환해 `Ctrl` 미입력 휠은 ECharts로 전달하지 않고 브라우저 스크롤을 그대로 통과시키며, `Ctrl + 휠`일 때만 차트 줌으로 동작합니다.
+
 ## v1.27.1 · 2026-12-17 · 전 차트 `Ctrl + 휠` 줌 통합 및 브라우저 화면 확대 방지
 - 모든 차트 컨테이너에 비패시브 `Ctrl + 휠` 브라우저 확대 방지 가드(`attachCtrlWheelZoomGuard`)를 적용해 축·범례·여백 위에서도 페이지 전체가 확대되지 않고 차트만 줌되도록 개선했습니다.
 - 터치스크린 노트북이나 폭 `780px` 이하 브라우저 창에서도 `Ctrl + 휠` 줌이 차단되지 않도록 공통 `buildCtrlWheelInsideZoom` 헬퍼로 일원화했습니다.
