@@ -1,4 +1,4 @@
-"""Tests for on-demand individual stock search, TTL cache, benchmark comparison, and KRW/overlay joins."""
+"""Tests for on-demand individual stock search, Korean global lookup, TTL cache, and KRW/overlay joins."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ def _sample_us_raw() -> dict:
         "market": "US",
         "exchange": "NASDAQ",
         "currency": "USD",
+        "is_etf": False,
         "sector": "Technology · Semiconductors",
         "benchmark_symbol": "NDX",
         "sentiment_key": "CNN_FG",
@@ -49,6 +50,7 @@ def _sample_kr_raw() -> dict:
         "market": "KR",
         "exchange": "KOSPI",
         "currency": "KRW",
+        "is_etf": False,
         "sector": "KOSPI",
         "benchmark_symbol": "KOSPI",
         "sentiment_key": "VKOSPI",
@@ -87,7 +89,7 @@ def test_stock_ticker_normalization_and_validation():
         stocks_provider.normalize_ticker("SELECT*FROM")
 
 
-def test_stock_api_ttl_cache_krw_benchmark_and_overlay(monkeypatch):
+def test_stock_api_ttl_cache_krw_and_overlay(monkeypatch):
     stocks_provider.clear_stock_caches()
     calls = {"us": 0, "kr": 0}
 
@@ -107,8 +109,8 @@ def test_stock_api_ttl_cache_krw_benchmark_and_overlay(monkeypatch):
     # 1. Invalid ticker returns 422
     assert client.get("/api/stocks/BAD$TICKER").status_code == 422
 
-    # 2. First US fetch misses cache, joins US10Y overlay & NDX benchmark & KRW conversion
-    r1 = client.get("/api/stocks/NVDA?range=5Y&overlay=US10Y&benchmark=true&currency=KRW")
+    # 2. First US fetch misses cache, joins US10Y overlay & KRW conversion
+    r1 = client.get("/api/stocks/NVDA?range=5Y&overlay=US10Y&currency=KRW")
     assert r1.status_code == 200
     d1 = r1.json()
     assert d1["ticker"] == "NVDA"
@@ -119,8 +121,6 @@ def test_stock_api_ttl_cache_krw_benchmark_and_overlay(monkeypatch):
     assert d1["price"] > d1["native_price"] * 900
     assert d1["target_upside_pct"] == pytest.approx(25.0)
     assert len(d1["overlays"]) == 1 and d1["overlays"][0]["key"] == "US10Y"
-    assert d1["benchmark"] is not None and d1["benchmark"]["symbol"] == "NDX"
-    assert d1["benchmark"]["stock_indexed"][0] == pytest.approx(100.0)
     assert calls["us"] == 1
 
     # 3. Second US fetch hits in-memory TTL cache (zero upstream calls)
@@ -132,20 +132,18 @@ def test_stock_api_ttl_cache_krw_benchmark_and_overlay(monkeypatch):
     assert d2["price"] == pytest.approx(180.0)
     assert calls["us"] == 1
 
-    # 4. KR stock stays native KRW even when currency=KRW and uses KOSPI benchmark
-    r3 = client.get("/api/stocks/005930.KS?range=5Y&overlay=WTI&benchmark=true&currency=KRW")
+    # 4. KR stock stays native KRW even when currency=KRW
+    r3 = client.get("/api/stocks/005930.KS?range=5Y&overlay=WTI&currency=KRW")
     assert r3.status_code == 200
     d3 = r3.json()
     assert d3["ticker"] == "005930"
     assert d3["market"] == "KR"
     assert d3["currency_mode"] == "NATIVE"
     assert d3["currency"] == "KRW"
-    assert d3["benchmark"]["symbol"] == "KOSPI"
     assert len(d3["overlays"]) == 1 and d3["overlays"][0]["key"] == "WTI"
     assert calls["kr"] == 1
 
     stocks_provider.clear_stock_caches()
-
 
 
 def test_search_merges_english_kr_etf_and_us_results(monkeypatch):
@@ -170,7 +168,46 @@ def test_search_merges_english_kr_etf_and_us_results(monkeypatch):
     stocks_provider.clear_stock_caches()
 
 
-def test_stock_alphanumeric_kr_etf_expanded_ranges_and_multi_benchmarks(monkeypatch):
+def test_search_naver_includes_global_stocks_for_korean_queries(monkeypatch):
+    class _FakeResp:
+        status_code = 200
+
+        def json(self):
+            return {
+                "items": [
+                    {"code": "PFE", "reutersCode": "PFE", "name": "화이자", "typeCode": "NYSE", "nationCode": "USA"},
+                    {"code": "BRK B", "reutersCode": "BRKb", "name": "버크셔 해서웨이 Class B", "typeCode": "NYSE", "nationCode": "USA"},
+                    {"code": "7203", "reutersCode": "7203.T", "name": "토요타자동차", "typeCode": "TOKYO", "nationCode": "JPN"},
+                    {"code": "00700", "reutersCode": "0700.HK", "name": "텐센트", "typeCode": "HONG_KONG", "nationCode": "HKG"},
+                    {"code": "0015B0", "reutersCode": "0015B0", "name": "KoAct 미국나스닥성장기업액티브", "typeCode": "KOSPI", "nationCode": "KOR"},
+                ]
+            }
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, *args, **kwargs):
+            return _FakeResp()
+
+    monkeypatch.setattr(stocks_provider.httpx, "Client", _FakeClient)
+    items = stocks_provider._search_naver("화이자", limit=10)
+    assert [(it["ticker"], it["market"]) for it in items] == [
+        ("PFE", "US"),
+        ("BRK-B", "US"),
+        ("7203.T", "JPN"),
+        ("0700.HK", "HKG"),
+        ("0015B0", "KR"),
+    ]
+
+
+def test_stock_alphanumeric_kr_etf_expanded_ranges(monkeypatch):
     stocks_provider.clear_stock_caches()
 
     def fake_kr(code: str) -> dict:
@@ -206,32 +243,15 @@ def test_stock_alphanumeric_kr_etf_expanded_ranges_and_multi_benchmarks(monkeypa
     monkeypatch.setattr(stocks_provider, "_fetch_kr_stock", fake_kr)
     client = TestClient(app)
 
-    # 1. ALL range returns full history from 2010 + 3 benchmarks with KRW conversion for USD indices
-    r_all = client.get("/api/stocks/0015B0?range=ALL&benchmarks=NDX,SPX,KOSPI&currency=KRW")
+    r_all = client.get("/api/stocks/0015B0?range=ALL")
     assert r_all.status_code == 200
     d_all = r_all.json()
     assert d_all["is_etf"] is True
     assert d_all["dates"][0] == "2010-01-04"
-    assert d_all["currency_mode"] == "KRW"
-    assert d_all["currency"] == "KRW"
-    bm = d_all["benchmarks"]
-    assert bm is not None
-    assert bm["base_date"] == "2010-01-04"
-    assert bm["krw_applied"] is True
-    assert [it["symbol"] for it in bm["items"]] == ["NDX", "SPX", "KOSPI"]
-    assert [it["currency"] for it in bm["items"]] == ["KRW", "KRW", "KRW"]
-    assert bm["stock_indexed"][0] == pytest.approx(100.0)
-    assert all(it["indexed"][0] == pytest.approx(100.0) for it in bm["items"])
+    assert "benchmarks" not in d_all
 
-    # 2. 10Y range slices cleanly
-    r_10y = client.get("/api/stocks/0015B0?range=10Y&benchmarks=SCHD,KOSDAQ")
+    r_10y = client.get("/api/stocks/0015B0?range=10Y")
     assert r_10y.status_code == 200
-    d_10y = r_10y.json()
-    assert d_10y["range"] == "10Y"
-    assert d_10y["dates"][0] >= "2016-12-10"
-    assert [it["symbol"] for it in d_10y["benchmarks"]["items"]] == ["SCHD", "KOSDAQ"]
-
-    # 3. Unknown benchmark returns 400
-    assert client.get("/api/stocks/0015B0?benchmarks=INVALID_IDX").status_code == 400
+    assert r_10y.json()["dates"][0] >= "2016-12-10"
 
     stocks_provider.clear_stock_caches()

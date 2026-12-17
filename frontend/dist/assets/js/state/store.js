@@ -93,7 +93,6 @@ export const state = {
   dcaData: null,
   stockTicker: "NVDA",
   stockRange: "5Y",
-  stockBenchmarks: [],
   stockShowTarget: true,
   stockKrw: false,
   stockShowMdd: true,
@@ -275,18 +274,6 @@ export function hydrateStateFromUrl() {
   if (tk && /^[A-Za-z0-9.\-^]{1,12}$/.test(tk.trim())) state.stockTicker = tk.trim().toUpperCase();
   const srange = params.get("srange");
   if (srange && VALID_RANGES.has(srange.toUpperCase())) state.stockRange = srange.toUpperCase();
-  const sbench = params.get("sbench");
-  if (sbench) {
-    if (sbench === "1") {
-      state.stockBenchmarks = ["SPX"];
-    } else {
-      const parsed = sbench
-        .split(",")
-        .map((s) => s.trim().toUpperCase())
-        .filter((s) => VALID_SYMBOLS.has(s));
-      if (parsed.length) state.stockBenchmarks = Array.from(new Set(parsed));
-    }
-  }
   if (params.get("skrw") === "1") state.stockKrw = true;
   if (params.get("smdd") === "0") state.stockShowMdd = false;
   const svmetric = params.get("svmetric");
@@ -356,9 +343,6 @@ export function buildStateUrl(includeExplicitDefaults = false) {
   if (state.chartTab === "stocks") {
     if (state.stockTicker) params.set("ticker", state.stockTicker);
     if (state.stockRange !== "5Y") params.set("srange", state.stockRange);
-    if (Array.isArray(state.stockBenchmarks) && state.stockBenchmarks.length) {
-      params.set("sbench", state.stockBenchmarks.join(","));
-    }
     if (state.stockKrw) params.set("skrw", "1");
     if (!state.stockShowMdd) params.set("smdd", "0");
     if (state.stockValMetric !== "per") params.set("svmetric", state.stockValMetric);

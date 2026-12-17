@@ -2,7 +2,7 @@
 
 import { MACRO_DASHES } from "../core/constants.js";
 import { esc } from "../core/format.js";
-import { cssVar, isDark, macroColor, palette, symbolColor } from "../core/theme.js";
+import { cssVar, isDark, macroColor, palette } from "../core/theme.js";
 import { computeUnderwaterSeries } from "./mdd.js";
 import { attachNonEmptyLegendGuard, ensure, formatXAxisDate, instances, isCompactViewport, isTouchViewport } from "./registry.js";
 
@@ -51,27 +51,9 @@ export function renderStockMainChart(elId, data, opts = {}) {
   const compact = isCompactViewport();
   const dark = isDark();
   const accentCol = cssVar("--accent") || (dark ? "#4CD49A" : "#1E6B4B");
-  const benchCol = p.textMuted;
   const targetCol = p.avg5 || (dark ? "#FBBF24" : "#B45309");
 
-  const benchGroup = data.benchmarks && Array.isArray(data.benchmarks.items) && data.benchmarks.items.length
-    ? data.benchmarks
-    : data.benchmark && Array.isArray(data.benchmark.stock_indexed)
-      ? {
-          stock_indexed: data.benchmark.stock_indexed,
-          items: [
-            {
-              symbol: data.benchmark.symbol,
-              name: data.benchmark.name,
-              indexed: data.benchmark.bench_indexed,
-              return_pct: data.benchmark.bench_return_pct,
-              alpha_pp: data.benchmark.alpha_pp
-            }
-          ]
-        }
-      : null;
-  const useBench = Boolean(opts.benchmark && benchGroup && benchGroup.items.length);
-  const showTarget = Boolean(opts.showTarget && !useBench && data.target_price && data.target_price > 0);
+  const showTarget = Boolean(opts.showTarget && data.target_price && data.target_price > 0);
   const overlays = (data.overlays || []).filter(
     (o) => o && o.has_data !== false && Array.isArray(o.values) && o.values.some((v) => v !== null && v !== undefined)
   );
@@ -79,101 +61,56 @@ export function renderStockMainChart(elId, data, opts = {}) {
   const series = [];
   const yAxes = [];
 
-  if (useBench) {
-    const b = benchGroup;
-    yAxes.push({
-      type: "value",
-      scale: true,
-      name: b.krw_applied ? "Base=100 (원화)" : "Base=100",
-      nameGap: 10,
-      nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11 },
-      axisLabel: { color: p.textMuted, fontSize: compact ? 10 : 11 },
-      splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
-    });
-    series.push({
-      name: `${data.name} (${data.ticker})`,
-      type: "line",
-      progressive: 0,
-      showSymbol: false,
-      smooth: 0.08,
-      data: b.stock_indexed,
-      lineStyle: { color: accentCol, width: 2.2 },
-      itemStyle: { color: accentCol },
-      areaStyle: { color: accentCol, opacity: dark ? 0.12 : 0.08 },
-      markLine: {
-        symbol: "none",
-        silent: true,
-        lineStyle: { color: p.textMuted, type: "dotted", width: 1 },
-        label: { show: false },
-        data: [{ yAxis: 100 }]
-      }
-    });
-    const dashPatterns = [[6, 3], [3, 3], [8, 3, 2, 3], [5, 4], [2, 2], [10, 3]];
-    b.items.forEach((item, bi) => {
-      const col = symbolColor(item.symbol) || benchCol;
-      series.push({
-        name: item.symbol,
-        type: "line",
-        progressive: 0,
-        showSymbol: false,
-        smooth: 0.08,
-        data: item.indexed,
-        lineStyle: { color: col, width: 1.55, type: dashPatterns[bi % dashPatterns.length] },
-        itemStyle: { color: col }
-      });
-    });
-  } else {
-    const validPrices = (data.prices || []).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
-    const maxPx = validPrices.length ? Math.max(...validPrices) : 0;
-    const minPx = validPrices.length ? Math.min(...validPrices) : 0;
-    const targetNum = showTarget ? Number(data.target_price) : null;
-    const yMax = showTarget ? Math.ceil(Math.max(maxPx, targetNum) * 1.07) : undefined;
-    const yMin = showTarget && targetNum > 0 && targetNum < minPx ? Math.floor(targetNum * 0.93) : undefined;
-    yAxes.push({
-      type: "value",
-      scale: true,
-      min: yMin,
-      max: yMax,
-      name: data.currency || "USD",
-      nameGap: 12,
-      nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11, align: "left" },
-      axisLabel: {
-        color: p.textMuted,
-        fontSize: compact ? 10 : 11,
-        formatter: (v) => (data.currency === "KRW" ? Number(v).toLocaleString("en-US") : v)
-      },
-      splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
-    });
-    series.push({
-      name: `${data.name} (${data.ticker})`,
-      type: "line",
-      progressive: 0,
-      showSymbol: false,
-      smooth: 0.1,
-      data: data.prices,
-      lineStyle: { color: accentCol, width: 2.0 },
-      itemStyle: { color: accentCol },
-      areaStyle: { color: accentCol, opacity: dark ? 0.12 : 0.08 },
-      markLine: showTarget
-        ? {
-            symbol: "none",
-            lineStyle: { color: targetCol, type: "dashed", width: 1.5 },
-            label: {
-              position: "insideEndTop",
-              distance: 4,
-              color: targetCol,
-              backgroundColor: p.surface,
-              padding: [2, 5],
-              borderRadius: 3,
-              fontSize: compact ? 10 : 11,
-              fontFamily: p.mono,
-              formatter: `목표가 ${fmtStockPx(data.target_price, data.currency)}`
-            },
-            data: [{ yAxis: Number(data.target_price) }]
-          }
-        : undefined
-    });
-  }
+  const validPrices = (data.prices || []).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
+  const maxPx = validPrices.length ? Math.max(...validPrices) : 0;
+  const minPx = validPrices.length ? Math.min(...validPrices) : 0;
+  const targetNum = showTarget ? Number(data.target_price) : null;
+  const yMax = showTarget ? Math.ceil(Math.max(maxPx, targetNum) * 1.07) : undefined;
+  const yMin = showTarget && targetNum > 0 && targetNum < minPx ? Math.floor(targetNum * 0.93) : undefined;
+  yAxes.push({
+    type: "value",
+    scale: true,
+    min: yMin,
+    max: yMax,
+    name: data.currency || "USD",
+    nameGap: 12,
+    nameTextStyle: { color: p.textMuted, fontSize: compact ? 10 : 11, align: "left" },
+    axisLabel: {
+      color: p.textMuted,
+      fontSize: compact ? 10 : 11,
+      formatter: (v) => (data.currency === "KRW" ? Number(v).toLocaleString("en-US") : v)
+    },
+    splitLine: { lineStyle: { color: p.grid, type: "dashed" } }
+  });
+  series.push({
+    name: `${data.name} (${data.ticker})`,
+    type: "line",
+    progressive: 0,
+    showSymbol: false,
+    smooth: 0.1,
+    data: data.prices,
+    lineStyle: { color: accentCol, width: 2.0 },
+    itemStyle: { color: accentCol },
+    areaStyle: { color: accentCol, opacity: dark ? 0.12 : 0.08 },
+    markLine: showTarget
+      ? {
+          symbol: "none",
+          lineStyle: { color: targetCol, type: "dashed", width: 1.5 },
+          label: {
+            position: "insideEndTop",
+            distance: 4,
+            color: targetCol,
+            backgroundColor: p.surface,
+            padding: [2, 5],
+            borderRadius: 3,
+            fontSize: compact ? 10 : 11,
+            fontFamily: p.mono,
+            formatter: `목표가 ${fmtStockPx(data.target_price, data.currency)}`
+          },
+          data: [{ yAxis: Number(data.target_price) }]
+        }
+      : undefined
+  });
 
   // Right-axis macro / sentiment overlay(s)
   if (overlays.length === 1) {
@@ -269,33 +206,14 @@ export function renderStockMainChart(elId, data, opts = {}) {
           const idx = params[0].dataIndex;
           const dt = data.dates[idx];
           const lines = [`<strong>${esc(dt)}</strong>`];
-          if (useBench) {
-            const b = benchGroup;
-            const sv = b.stock_indexed[idx];
-            const sRet = sv !== null && sv !== undefined ? sv - 100 : null;
-            lines.push(
-              `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${accentCol}"></span>${esc(data.name)} (${esc(data.ticker)}): <strong>${sv !== null && sv !== undefined ? sv.toFixed(1) : "—"}</strong> (${sRet !== null ? `${sRet >= 0 ? "+" : ""}${sRet.toFixed(1)}%` : "—"})`
-            );
-            b.items.forEach((item) => {
-              const bv = item.indexed[idx];
-              const bRet = bv !== null && bv !== undefined ? bv - 100 : null;
-              const col = symbolColor(item.symbol) || benchCol;
-              const diff = sRet !== null && bRet !== null ? sRet - bRet : null;
-              const diffTxt = diff !== null ? ` · 알파 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%p` : "";
-              lines.push(
-                `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${col}"></span>${esc(item.symbol)}: <strong>${bv !== null && bv !== undefined ? bv.toFixed(1) : "—"}</strong> (${bRet !== null ? `${bRet >= 0 ? "+" : ""}${bRet.toFixed(1)}%` : "—"}${diffTxt})`
-              );
-            });
-          } else {
-            const px = data.prices[idx];
-            let extra = "";
-            if (data.currency_mode === "KRW" && data.native_prices && data.fx_values && data.fx_values[idx]) {
-              extra = ` <span style="color:${p.textMuted}">($${Number(data.native_prices[idx]).toFixed(2)} × ${Math.round(data.fx_values[idx]).toLocaleString("en-US")})</span>`;
-            }
-            lines.push(
-              `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${accentCol}"></span>${esc(data.name)}: <strong>${fmtStockPx(px, data.currency)}</strong>${extra}`
-            );
+          const px = data.prices[idx];
+          let extra = "";
+          if (data.currency_mode === "KRW" && data.native_prices && data.fx_values && data.fx_values[idx]) {
+            extra = ` <span style="color:${p.textMuted}">($${Number(data.native_prices[idx]).toFixed(2)} × ${Math.round(data.fx_values[idx]).toLocaleString("en-US")})</span>`;
           }
+          lines.push(
+            `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${accentCol}"></span>${esc(data.name)}: <strong>${fmtStockPx(px, data.currency)}</strong>${extra}`
+          );
           overlays.forEach((ov) => {
             const v = ov.values[idx];
             const col = macroColor(ov.key);

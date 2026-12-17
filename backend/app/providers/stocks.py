@@ -176,6 +176,7 @@ def _fmt_krw_eok(num_eok: float | None) -> str:
 
 def _search_naver(q: str, limit: int) -> list[dict]:
     out: list[dict] = []
+    seen: set[str] = set()
     try:
         with httpx.Client(headers={"User-Agent": "Mozilla/5.0"}, timeout=5.0) as client:
             r = client.get("https://ac.stock.naver.com/ac", params={"q": q, "target": "stock"})
@@ -183,15 +184,45 @@ def _search_naver(q: str, limit: int) -> list[dict]:
                 return out
             for item in r.json().get("items", []):
                 code = str(item.get("code") or "").strip().upper()
+                reuters = str(item.get("reutersCode") or "").strip().upper()
                 mkt = str(item.get("typeCode") or "").upper()
-                if not re.match(r"^\d[0-9A-Z]{5}$", code) or mkt not in ("KOSPI", "KOSDAQ"):
+                nation = str(item.get("nationCode") or "").upper()
+                name = str(item.get("name") or code)
+
+                ticker = ""
+                market = ""
+                exchange = mkt
+
+                if nation == "KOR" or mkt in ("KOSPI", "KOSDAQ"):
+                    if not re.match(r"^\d[0-9A-Z]{5}$", code) or mkt not in ("KOSPI", "KOSDAQ"):
+                        continue
+                    ticker = code
+                    market = "KR"
+                elif nation == "USA" or mkt in ("NYSE", "NASDAQ", "AMEX", "NYSE ARCA"):
+                    cand = re.sub(r"\s+", "-", code)
+                    if not TICKER_RE.match(cand):
+                        continue
+                    ticker = cand
+                    market = "US"
+                elif reuters and "." in reuters:
+                    # Global exchanges (e.g. 7203.T, 0700.HK, 9988.HK) match Yahoo Finance ticker format
+                    cand = re.sub(r"\s+", "-", reuters)
+                    if not TICKER_RE.match(cand):
+                        continue
+                    ticker = cand
+                    market = nation or "GLOBAL"
+                else:
                     continue
+
+                if ticker in seen:
+                    continue
+                seen.add(ticker)
                 out.append(
                     {
-                        "ticker": code,
-                        "name": str(item.get("name") or code),
-                        "exchange": mkt,
-                        "market": "KR",
+                        "ticker": ticker,
+                        "name": name,
+                        "exchange": exchange or market,
+                        "market": market,
                     }
                 )
                 if len(out) >= limit:
