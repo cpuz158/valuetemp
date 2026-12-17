@@ -1728,6 +1728,18 @@ function renderRevealChart() {
       grid: isMobile
         ? { left: 52, right: 12, top: 46, bottom: 24 }
         : { left: 66, right: 18, top: 38, bottom: 26 },
+      dataZoom: [
+        {
+          type: "inside",
+          xAxisIndex: 0,
+          disabled: isMobile,
+          zoomOnMouseWheel: !isMobile,
+          moveOnMouseMove: !isMobile,
+          moveOnMouseWheel: false,
+          preventDefaultMouseMove: !isMobile,
+          filterMode: "none"
+        }
+      ],
       xAxis: { type: "category", data: dates, axisLabel: { color: p.textMuted, fontSize: 10, hideOverlap: true } },
       yAxis: {
         type: "value",
@@ -1872,6 +1884,18 @@ function renderRevealChart() {
     grid: isMobile
       ? { left: 46, right: 12, top: 54, bottom: 24 }
       : { left: 56, right: 20, top: 42, bottom: 26 },
+    dataZoom: [
+      {
+        type: "inside",
+        xAxisIndex: 0,
+        disabled: isMobile,
+        zoomOnMouseWheel: !isMobile,
+        moveOnMouseMove: !isMobile,
+        moveOnMouseWheel: false,
+        preventDefaultMouseMove: !isMobile,
+        filterMode: "none"
+      }
+    ],
     xAxis: { type: "category", data: allDates, axisLabel: { color: p.textMuted, fontSize: 10, hideOverlap: true } },
     yAxis: {
       type: "value",

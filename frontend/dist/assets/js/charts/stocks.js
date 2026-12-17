@@ -4,7 +4,7 @@ import { MACRO_DASHES } from "../core/constants.js";
 import { esc } from "../core/format.js";
 import { cssVar, isDark, macroColor, palette } from "../core/theme.js";
 import { computeUnderwaterSeries } from "./mdd.js";
-import { ensure, formatXAxisDate, instances, isCompactViewport } from "./registry.js";
+import { ensure, formatXAxisDate, instances, isCompactViewport, isTouchViewport } from "./registry.js";
 
 function fmtStockPx(val, currency) {
   if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
@@ -263,6 +263,18 @@ export function renderStockMainChart(elId, data, opts = {}) {
       grid: compact
         ? { left: 52, right: overlays.length ? 46 : 14, top: 54, bottom: 30 }
         : { left: 68, right: overlays.length ? 68 : 24, top: 48, bottom: 32 },
+      dataZoom: [
+        {
+          type: "inside",
+          xAxisIndex: 0,
+          disabled: isTouchViewport(),
+          zoomOnMouseWheel: !isTouchViewport(),
+          moveOnMouseMove: !isTouchViewport(),
+          moveOnMouseWheel: false,
+          preventDefaultMouseMove: !isTouchViewport(),
+          filterMode: "none"
+        }
+      ],
       xAxis: {
         type: "category",
         data: data.dates,

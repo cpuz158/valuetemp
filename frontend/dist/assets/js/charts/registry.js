@@ -195,10 +195,10 @@ export function buildDataZoom(dates, zoomWindow, p, compact, includeTail = false
       end: endPct,
       disabled: touch,
       filterMode: "none",
-      zoomOnMouseWheel: false,
-      moveOnMouseMove: false,
+      zoomOnMouseWheel: !touch,
+      moveOnMouseMove: !touch,
       moveOnMouseWheel: false,
-      preventDefaultMouseMove: false
+      preventDefaultMouseMove: !touch
     },
     {
       type: "slider",
