@@ -111,6 +111,19 @@ export function ensure(key, elId, forceRecreate = false) {
   return instances[key];
 }
 
+export function attachNonEmptyLegendGuard(chart, onChange = null) {
+  if (!chart || chart.isDisposed()) return;
+  chart.on("legendselectchanged", (ev) => {
+    const sel = { ...((ev && ev.selected) || {}) };
+    const values = Object.values(sel);
+    if (values.length > 0 && values.every((v) => v === false) && ev && ev.name) {
+      chart.dispatchAction({ type: "legendSelect", name: ev.name });
+      sel[ev.name] = true;
+    }
+    if (typeof onChange === "function") onChange(sel, ev);
+  });
+}
+
 export function getInstance(key) {
   const inst = instances[key];
   return inst && !inst.isDisposed() ? inst : null;

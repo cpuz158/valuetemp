@@ -53,12 +53,12 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261217b" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261217b" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261217b" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261217b" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261217d" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261217d" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261217d" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261217d" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/main.js?v=20261217b"></script>
+    <script type="module" src="/assets/js/main.js?v=20261217d"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -84,6 +84,11 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             <span>종목 검색</span>
             <kbd class="kbd-hint">/</kbd>
+          </button>
+
+          <button id="live-status-btn" type="button" class="status-pill live-pill" title="실시간 시세 오버레이 (30초 자동 갱신 · 클릭 시 즉시 새로고침)">
+            <span id="live-status-dot" class="status-dot warn" aria-hidden="true"></span>
+            <span id="live-status-label">시세 확인중</span>
           </button>
 
           <button id="sync-status-btn" type="button" class="status-pill" aria-expanded="false" aria-controls="sync-drawer" title="동기화 이력 열기">

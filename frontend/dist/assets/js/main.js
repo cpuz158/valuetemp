@@ -11,6 +11,13 @@ import { computeAutoTheme } from "./core/theme.js";
 import { Dca } from "./features/dca_view.js";
 import { Export } from "./features/export.js";
 import {
+  applyLiveToOverlayData,
+  refreshActiveStockLive,
+  refreshLiveQuotes,
+  renderLiveStatusBadge,
+  startLivePolling
+} from "./features/live.js";
+import {
   hideMacroPopover,
   loadSyncHistory,
   showChangelogModal,
@@ -320,6 +327,7 @@ async function loadAndRenderActiveTab() {
         data.isMulti = true;
       }
       if (reqId !== activeTabReqSeq) return;
+      if (state.liveQuotes) applyLiveToOverlayData(data, state.liveQuotes);
       state.overlayData = data;
       renderOverlaySection();
     } else if (state.chartTab === "valuations") {
@@ -357,6 +365,30 @@ async function loadAndRenderActiveTab() {
   }
 }
 
+function applyLiveRefreshToUi() {
+  renderDailyBrief();
+  renderMacroStrip();
+  renderIndexGrid();
+  if (state.chartTab === "overlay" && state.overlayData) {
+    renderOverlaySection({ preserveZoom: true });
+  }
+}
+
+async function runLiveOverlayTick(force = false) {
+  await refreshLiveQuotes({
+    force,
+    onApplied: () => applyLiveRefreshToUi()
+  });
+  if (state.chartTab === "stocks" && state.stockData) {
+    await refreshActiveStockLive({
+      force,
+      onApplied: () => {
+        if (state.chartTab === "stocks" && state.stockData) renderStockSection({ preserveZoom: true });
+      }
+    });
+  }
+}
+
 async function bootstrap() {
   try {
     showError(null);
@@ -368,7 +400,11 @@ async function bootstrap() {
     renderIndexGrid();
     renderSyncStatus();
     renderToolbarState();
+    renderLiveStatusBadge();
     await loadAndRenderActiveTab();
+    // Non-blocking 30s live quote overlay (SQLite renders first; live intraday quotes patch on top)
+    runLiveOverlayTick(false);
+    startLivePolling(() => runLiveOverlayTick(false));
     // Silently reveal Admin-only controls (pipeline link & manual sync) when a valid HttpOnly admin session exists
     fetch("/api/admin/me", { credentials: "same-origin" })
       .then((r) => {
@@ -721,6 +757,18 @@ function bindEvents() {
       state.zoomPreset = val === "none" ? "all" : val;
       renderToolbarState();
       await loadAndRenderActiveTab();
+    });
+  }
+
+  const liveStatusBtn = document.getElementById("live-status-btn");
+  if (liveStatusBtn) {
+    liveStatusBtn.addEventListener("click", async () => {
+      liveStatusBtn.disabled = true;
+      try {
+        await runLiveOverlayTick(true);
+      } finally {
+        liveStatusBtn.disabled = false;
+      }
     });
   }
 
@@ -1633,9 +1681,14 @@ function bindEvents() {
   }, 5 * 60 * 1000);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && state.themePref === "auto") {
-      const next = computeAutoTheme().resolved;
-      if (next !== state.theme) rerenderThemeSensitive();
+    if (!document.hidden) {
+      if (state.themePref === "auto") {
+        const next = computeAutoTheme().resolved;
+        if (next !== state.theme) rerenderThemeSensitive();
+      }
+      if (state.liveAuto && state.overview) {
+        runLiveOverlayTick(false);
+      }
     }
   });
 

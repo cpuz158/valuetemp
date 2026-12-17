@@ -4,6 +4,7 @@ import { Charts } from "../charts/index.js";
 import { apiGet, showError } from "../core/api.js";
 import { esc, fmtSigned } from "../core/format.js";
 import { actions, state, syncUrlFromState } from "../state/store.js";
+import { refreshActiveStockLive } from "./live.js";
 
 const RECENT_STOCKS_KEY = "valuetemp_recent_stocks_v1";
 const DEFAULT_RECENT_STOCKS = [
@@ -86,7 +87,7 @@ export function renderRecentStockChips() {
       .join("");
 }
 
-export function renderStockSection() {
+export function renderStockSection(renderOpts = {}) {
   const data = state.stockData;
   const heroEl = document.getElementById("stock-hero");
   const titleEl = document.getElementById("stock-chart-title");
@@ -152,6 +153,12 @@ export function renderStockSection() {
       ? ` ($${Number(data.native_price).toFixed(2)} · 환율 ${Math.round(data.fx_latest).toLocaleString("en-US")}원)`
       : "";
 
+  const liveInfo = data._live && data._live.is_live ? data._live : null;
+  const liveHhmm = liveInfo && liveInfo.traded_at ? (liveInfo.traded_at.match(/T(\d{2}:\d{2})/) || [])[1] || "" : "";
+  const stockLiveBadge = liveInfo
+    ? `<span class="live-chip ${liveInfo.session === "REGULAR" ? "is-live" : "is-ext"}" style="margin-left:6px" title="${esc(liveInfo.session_label || "실시간")} 시세 (${esc(liveHhmm)} KST · ${esc(liveInfo.source)})">${liveInfo.session === "REGULAR" ? `<span class="live-pulse" aria-hidden="true"></span>` : ""}${esc(liveInfo.session_label || "실시간")} ${esc(liveHhmm)}</span>`
+    : "";
+
   heroEl.innerHTML = `
     <div class="stock-kpi is-main">
       <div class="stock-title-row">
@@ -161,6 +168,7 @@ export function renderStockSection() {
       <div class="stock-price-big tabular">
         ${fmtPrice(data.price, data.currency)}
         <span style="font-size:14px;margin-left:6px;${chgStyle}">${fmtSigned(data.change_1d_pct, "%", 2)}</span>
+        ${stockLiveBadge}
       </div>
       <div class="stock-kpi-sub">${esc(data.sector || data.exchange)} · 시총 <strong>${esc(data.market_cap_text || "—")}</strong>${esc(fxSub)}</div>
     </div>
@@ -211,7 +219,8 @@ export function renderStockSection() {
 
   Charts.renderStockMainChart("chart-stock-main", data, {
     benchmark: state.stockBenchmark,
-    showTarget: state.stockShowTarget
+    showTarget: state.stockShowTarget,
+    preserveZoom: Boolean(renderOpts.preserveZoom)
   });
 
   if (mddWrap) {
@@ -410,6 +419,13 @@ export async function loadActiveStock(reqSeqCheck) {
     state.stockData = data;
     pushRecentStock(data.ticker, data.name, data.market);
     renderStockSection();
+    refreshActiveStockLive({
+      onApplied: () => {
+        if (state.chartTab === "stocks" && state.stockData && state.stockData.ticker === data.ticker) {
+          renderStockSection({ preserveZoom: true });
+        }
+      }
+    });
   } catch (err) {
     if (reqSeqCheck && !reqSeqCheck()) return;
     if (cacheEl) {

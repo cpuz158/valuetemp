@@ -268,12 +268,16 @@ export function renderMacroStrip() {
       const activeDot = active
         ? `<span class="macro-active-dot" style="background:${mCol}" aria-hidden="true"></span>`
         : icon;
+      const liveMacro = m._live && m._live.is_live ? m._live : null;
+      const liveHhmm = liveMacro && liveMacro.traded_at ? (liveMacro.traded_at.match(/T(\d{2}:\d{2})/) || [])[1] || "" : "";
       const rightFoot =
         m.key === "US10Y" && fedObj && fedObj.latest_value !== null
           ? `기준 ${fedObj.latest_value.toFixed(2)}%`
-          : m.as_of_date
-            ? m.as_of_date.slice(5)
-            : "—";
+          : liveHhmm
+            ? `<span class="macro-live-dot" aria-hidden="true"></span>${esc(liveHhmm)}`
+            : m.as_of_date
+              ? esc(m.as_of_date.slice(5))
+              : "—";
       const riskState = Charts.classifyMacroRisk ? Charts.classifyMacroRisk(m.key, m.latest_value) : "neutral";
       const riskZone = Charts.macroRiskZone ? Charts.macroRiskZone(m.key) : null;
       const riskBadge =
@@ -301,7 +305,7 @@ export function renderMacroStrip() {
           </div>
           <div class="macro-foot">
             <span>${esc(winLabel)} 백분위 P${pct}</span>
-            <span class="tabular">${esc(rightFoot)}</span>
+            <span class="tabular" title="${liveMacro ? `실시간 시세 (${esc(liveMacro.session_label || "실시간")} · ${esc(liveMacro.source)})` : ""}">${rightFoot}</span>
           </div>
         </div>
       `;
@@ -374,6 +378,15 @@ export function renderIndexGrid() {
           : fwd.gapPct !== null && fwd.gapPct >= 5
             ? "delta-expensive"
             : "delta-neutral";
+      const liveInfo = idx._live && idx._live.is_live ? idx._live : null;
+      const liveHhmm = liveInfo && liveInfo.traded_at ? (liveInfo.traded_at.match(/T(\d{2}:\d{2})/) || [])[1] || "" : "";
+      const liveBadgeHtml = liveInfo
+        ? `<span class="live-chip ${liveInfo.session === "REGULAR" ? "is-live" : "is-ext"}" title="${esc(liveInfo.session_label || "실시간")} 시세 (${esc(liveHhmm)} KST · ${esc(liveInfo.source)})">${liveInfo.session === "REGULAR" ? `<span class="live-pulse" aria-hidden="true"></span>` : ""}${esc(liveInfo.session_label || "실시간")}</span>`
+        : "";
+      const rightTagHtml = isWatch
+        ? `<span class="badge cheap" title="${esc(bInfo.label)} 기준 저평가 조건 충족"><span class="hide-xs">저평가 기준</span><span class="show-xs">저평가</span></span>`
+        : liveBadgeHtml || `<span class="tile-market">${esc(idx.market)}</span>`;
+      const nameLiveBadge = isWatch ? liveBadgeHtml : "";
       const fwdHtml =
         fwd.value !== null
           ? `<div class="metric-line metric-fwd-line" title="12개월 선행 PER (${esc(fwd.tag)}) · ${esc(fwd.fwdBenchLabel)} 대비 괴리율">
@@ -390,11 +403,14 @@ export function renderIndexGrid() {
               <span class="tile-symbol">${esc(idx.symbol)}</span>
             </span>
             <span class="tile-tags">
-              ${isWatch ? `<span class="badge cheap" title="${esc(bInfo.label)} 기준 저평가 조건 충족"><span class="hide-xs">저평가 기준</span><span class="show-xs">저평가</span></span>` : `<span class="tile-market">${esc(idx.market)}</span>`}
+              ${rightTagHtml}
               <button type="button" class="macro-info-btn" data-index-info="${esc(idx.symbol)}" aria-label="${esc(idx.symbol)} PER·PBR 도움말 보기">?</button>
             </span>
           </div>
-          <div class="tile-name">${esc(idx.name)}</div>
+          <div class="tile-name-row">
+            <span class="tile-name">${esc(idx.name)}</span>
+            ${nameLiveBadge}
+          </div>
           <div class="tile-price-row">
             <span class="tile-price tabular">${fmtNum(idx.latest_close, dec)}</span>
             <span class="tile-chg tabular" style="color:${isUp ? upCol : dnCol}">

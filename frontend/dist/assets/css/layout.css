@@ -184,6 +184,71 @@
   background: var(--expensive);
 }
 
+.status-dot.is-pulsing {
+  background: var(--cheap);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--cheap) 55%, transparent);
+  animation: livePulse 2s infinite;
+}
+
+.status-pill.is-live-active {
+  border-color: color-mix(in srgb, var(--cheap) 50%, var(--border));
+  color: var(--text);
+}
+
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  vertical-align: middle;
+}
+
+.live-chip.is-live {
+  background: color-mix(in srgb, var(--cheap) 16%, transparent);
+  color: var(--cheap);
+}
+
+.live-chip.is-ext {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
+
+.live-pulse {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: livePulse 2s infinite;
+}
+
+.macro-live-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cheap);
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cheap) 55%, transparent); }
+  70% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--cheap) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cheap) 0%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot.is-pulsing,
+  .live-pulse {
+    animation: none;
+  }
+}
+
 /* Error Banner */
 .banner {
   padding: 10px 14px;
@@ -1187,6 +1252,14 @@
   background: var(--surface-alt);
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.tile-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
 }
 
 .tile-name {

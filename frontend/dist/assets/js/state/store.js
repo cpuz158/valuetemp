@@ -118,7 +118,11 @@ export const state = {
   overview: null,
   overlayData: null,
   valuationDataList: [],
-  matrixData: null
+  matrixData: null,
+  liveQuotes: null,
+  liveAuto: safeGetStorage("valuetemp_live_auto") !== "0",
+  liveStatus: "idle",
+  liveError: false
 };
 
 export function isPreValuationEvent() {

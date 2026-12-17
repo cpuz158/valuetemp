@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import FRONTEND_DIST_DIR
 from .db import init_db
-from .routers import admin, changelog, dca, game, macro_fed, overview, sectors, series, stocks, sync, valuations
+from .routers import admin, changelog, dca, game, live, macro_fed, overview, sectors, series, stocks, sync, valuations
 from .services.cloud_ops import get_or_create_admin_token, restore_db_from_gcs_if_needed
 from .services.sync import ensure_annual_seeds_loaded
 
@@ -38,6 +38,7 @@ app.include_router(admin.router)
 app.include_router(changelog.router)
 app.include_router(dca.router)
 app.include_router(game.router)
+app.include_router(live.router)
 app.include_router(macro_fed.router)
 app.include_router(overview.router)
 app.include_router(sectors.router)
@@ -53,9 +54,12 @@ async def _security_and_cache_headers(request, call_next):
     path = request.url.path
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
-    if path == "/admin" or path.startswith("/admin/") or path.startswith("/api/admin"):
+    if path == "/admin" or path.startswith("/admin/") or path.startswith("/api/admin") or path == "/api/live" or path.startswith("/api/live/"):
         response.headers["Cache-Control"] = "no-store"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        if path == "/admin" or path.startswith("/admin/") or path.startswith("/api/admin"):
+            response.headers["Referrer-Policy"] = "no-referrer"
+        else:
+            response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     else:
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if path in ("/", "/macro", "/macro/", "/game", "/game/") or path.startswith("/assets/") or path.endswith(".html"):

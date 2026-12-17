@@ -4,6 +4,7 @@ import { MACRO_DASHES, MACRO_RISK_ZONES, macroRiskZone } from "../core/constants
 import { esc } from "../core/format.js";
 import { isDark, macroColor, palette, symbolColor } from "../core/theme.js";
 import {
+  attachNonEmptyLegendGuard,
   buildDataZoom,
   chartSync,
   ensure,
@@ -135,12 +136,17 @@ function buildRightAxisAndBand(ov, overlayValues, opts, p) {
 
 export function renderOverlay(elId, data, opts) {
   let preservedZoom = null;
+  let preservedLegend = null;
   if (opts && opts.preserveZoom && instances.overlay && !instances.overlay.isDisposed()) {
     try {
       const curOpt = instances.overlay.getOption();
       const dz = curOpt && Array.isArray(curOpt.dataZoom) ? curOpt.dataZoom[0] : null;
       if (dz && (dz.start !== undefined || dz.startValue !== undefined)) {
         preservedZoom = { start: dz.start, end: dz.end, startValue: dz.startValue, endValue: dz.endValue };
+      }
+      const lg = curOpt && Array.isArray(curOpt.legend) ? curOpt.legend[0] : null;
+      if (lg && lg.selected && typeof lg.selected === "object") {
+        preservedLegend = { ...lg.selected };
       }
     } catch (_e) {}
   }
@@ -1104,17 +1110,37 @@ export function renderOverlay(elId, data, opts) {
           return lines.join("<br/>");
         }
       },
-      legend: {
-        type: "scroll",
-        top: 0,
-        left: "center",
-        data: Array.from(new Set(seriesList.map((s) => s.name).filter((n) => n && !n.startsWith("_")))),
-        itemWidth: compact ? 14 : 20,
-        pageIconColor: p.text,
-        pageIconInactiveColor: p.border,
-        pageTextStyle: { color: p.textMuted, fontSize: 10 },
-        textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 12 }
-      },
+      legend: (() => {
+        const legendNames = Array.from(new Set(seriesList.map((s) => s.name).filter((n) => n && !n.startsWith("_"))));
+        const canToggle = legendNames.length > 1;
+        let selectedMap = undefined;
+        if (canToggle && preservedLegend) {
+          const next = {};
+          let anyVis = false;
+          legendNames.forEach((n) => {
+            const vis = preservedLegend[n] !== false;
+            next[n] = vis;
+            if (vis) anyVis = true;
+          });
+          if (anyVis) {
+            selectedMap = next;
+            legendSelected = next;
+          }
+        }
+        return {
+          type: "scroll",
+          top: 0,
+          left: "center",
+          selectedMode: canToggle,
+          selected: selectedMap,
+          data: legendNames,
+          itemWidth: compact ? 14 : 20,
+          pageIconColor: p.text,
+          pageIconInactiveColor: p.border,
+          pageTextStyle: { color: p.textMuted, fontSize: 10 },
+          textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 12 }
+        };
+      })(),
       grid: compact
         ? { left: gridLeft, right: gridRight, top: 54, bottom: 56 }
         : { left: gridLeft, right: gridRight, top: 56, bottom: 64 },
@@ -1164,8 +1190,8 @@ export function renderOverlay(elId, data, opts) {
     },
     true
   );
-  chart.on("legendselectchanged", (ev) => {
-    legendSelected = (ev && ev.selected) || {};
+  attachNonEmptyLegendGuard(chart, (sel) => {
+    legendSelected = sel;
   });
   chart.on("datazoom", () => {
     if (chart && !chart.isDisposed()) {

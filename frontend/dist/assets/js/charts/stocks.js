@@ -4,7 +4,7 @@ import { MACRO_DASHES } from "../core/constants.js";
 import { esc } from "../core/format.js";
 import { cssVar, isDark, macroColor, palette } from "../core/theme.js";
 import { computeUnderwaterSeries } from "./mdd.js";
-import { ensure, formatXAxisDate, instances, isCompactViewport, isTouchViewport } from "./registry.js";
+import { attachNonEmptyLegendGuard, ensure, formatXAxisDate, instances, isCompactViewport, isTouchViewport } from "./registry.js";
 
 function fmtStockPx(val, currency) {
   if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
@@ -30,6 +30,21 @@ export function disposeStockCharts() {
 
 export function renderStockMainChart(elId, data, opts = {}) {
   if (!data || !Array.isArray(data.dates) || !data.dates.length) return;
+  let prevZoom = null;
+  let prevLegendSelected = null;
+  if (opts.preserveZoom && instances.stockMain && !instances.stockMain.isDisposed()) {
+    try {
+      const curOpt = instances.stockMain.getOption();
+      const dz = curOpt && Array.isArray(curOpt.dataZoom) ? curOpt.dataZoom[0] : null;
+      if (dz && Number.isFinite(Number(dz.start)) && Number.isFinite(Number(dz.end))) {
+        prevZoom = { start: Number(dz.start), end: Number(dz.end) };
+      }
+      const lg = curOpt && Array.isArray(curOpt.legend) ? curOpt.legend[0] : null;
+      if (lg && lg.selected && typeof lg.selected === "object") {
+        prevLegendSelected = { ...lg.selected };
+      }
+    } catch (_e) {}
+  }
   const chart = ensure("stockMain", elId, true);
   if (!chart) return;
   const p = palette();
@@ -203,6 +218,20 @@ export function renderStockMainChart(elId, data, opts = {}) {
     });
   }
 
+  const legendNames = Array.from(new Set(series.map((s) => s.name).filter(Boolean)));
+  const canToggleLegend = legendNames.length > 1;
+  let restoredLegendSelected = undefined;
+  if (canToggleLegend && prevLegendSelected) {
+    const mapped = {};
+    let anyVisible = false;
+    legendNames.forEach((n) => {
+      const isVis = prevLegendSelected[n] !== false;
+      mapped[n] = isVis;
+      if (isVis) anyVisible = true;
+    });
+    if (anyVisible) restoredLegendSelected = mapped;
+  }
+
   chart.setOption(
     {
       animation: false,
@@ -258,6 +287,8 @@ export function renderStockMainChart(elId, data, opts = {}) {
         type: "scroll",
         top: 0,
         left: "center",
+        selectedMode: canToggleLegend,
+        selected: restoredLegendSelected,
         textStyle: { color: p.textMuted, fontSize: compact ? 10.5 : 12 }
       },
       grid: compact
@@ -267,6 +298,8 @@ export function renderStockMainChart(elId, data, opts = {}) {
         {
           type: "inside",
           xAxisIndex: 0,
+          start: prevZoom ? prevZoom.start : 0,
+          end: prevZoom ? prevZoom.end : 100,
           disabled: isTouchViewport(),
           zoomOnMouseWheel: isTouchViewport() ? false : "ctrl",
           moveOnMouseMove: !isTouchViewport(),
@@ -291,6 +324,7 @@ export function renderStockMainChart(elId, data, opts = {}) {
     },
     true
   );
+  if (canToggleLegend) attachNonEmptyLegendGuard(chart);
   chart.resize();
 }
 
