@@ -78,6 +78,8 @@ def test_stock_ticker_normalization_and_validation():
     assert stocks_provider.normalize_ticker(" nvda ") == "NVDA"
     assert stocks_provider.normalize_ticker("005930.KS") == "005930"
     assert stocks_provider.normalize_ticker("247540.kq") == "247540"
+    assert stocks_provider.normalize_ticker("0015b0.ks") == "0015B0"
+    assert stocks_provider.normalize_ticker("0163Y0") == "0163Y0"
     assert stocks_provider.normalize_ticker("BRK-B") == "BRK-B"
     with pytest.raises(ValueError):
         stocks_provider.normalize_ticker("BAD/TICKER")
@@ -141,5 +143,95 @@ def test_stock_api_ttl_cache_krw_benchmark_and_overlay(monkeypatch):
     assert d3["benchmark"]["symbol"] == "KOSPI"
     assert len(d3["overlays"]) == 1 and d3["overlays"][0]["key"] == "WTI"
     assert calls["kr"] == 1
+
+    stocks_provider.clear_stock_caches()
+
+
+
+def test_search_merges_english_kr_etf_and_us_results(monkeypatch):
+    stocks_provider.clear_stock_caches()
+    monkeypatch.setattr(
+        stocks_provider,
+        "_search_naver",
+        lambda q, lim: [
+            {"ticker": "0015B0", "name": "KoAct 미국나스닥성장기업액티브", "exchange": "KOSPI", "market": "KR"},
+            {"ticker": "0163Y0", "name": "KoAct 코스닥액티브", "exchange": "KOSPI", "market": "KR"},
+        ],
+    )
+    monkeypatch.setattr(
+        stocks_provider,
+        "_search_yahoo",
+        lambda q, lim: [{"ticker": "KO", "name": "Coca-Cola", "exchange": "NYSE", "market": "US"}],
+    )
+    res = stocks_provider.search_stocks("KoAct", limit=5)
+    tickers = [x["ticker"] for x in res["results"]]
+    assert tickers[:2] == ["0015B0", "0163Y0"]
+    assert "KO" in tickers
+    stocks_provider.clear_stock_caches()
+
+
+def test_stock_alphanumeric_kr_etf_expanded_ranges_and_multi_benchmarks(monkeypatch):
+    stocks_provider.clear_stock_caches()
+
+    def fake_kr(code: str) -> dict:
+        return {
+            "ticker": code,
+            "name": "KoAct 미국나스닥성장기업액티브",
+            "market": "KR",
+            "exchange": "KOSPI",
+            "currency": "KRW",
+            "is_etf": True,
+            "sector": "ETF",
+            "benchmark_symbol": "KOSPI",
+            "sentiment_key": "VKOSPI",
+            "source_label": "네이버 금융 + Yahoo 일봉",
+            "price": 14000.0,
+            "change_1d_pct": 2.5,
+            "market_cap_text": "1,200억",
+            "per_ttm": None,
+            "per_forward": None,
+            "pbr": None,
+            "target_price": None,
+            "analyst_count": None,
+            "dividend_yield_pct": None,
+            "history": [
+                {"date": "2010-01-04", "close": 5000.0},
+                {"date": "2016-01-04", "close": 7000.0},
+                {"date": "2025-02-25", "close": 10000.0},
+                {"date": "2026-12-10", "close": 14000.0},
+            ],
+            "annual": [],
+        }
+
+    monkeypatch.setattr(stocks_provider, "_fetch_kr_stock", fake_kr)
+    client = TestClient(app)
+
+    # 1. ALL range returns full history from 2010 + 3 benchmarks with KRW conversion for USD indices
+    r_all = client.get("/api/stocks/0015B0?range=ALL&benchmarks=NDX,SPX,KOSPI&currency=KRW")
+    assert r_all.status_code == 200
+    d_all = r_all.json()
+    assert d_all["is_etf"] is True
+    assert d_all["dates"][0] == "2010-01-04"
+    assert d_all["currency_mode"] == "KRW"
+    assert d_all["currency"] == "KRW"
+    bm = d_all["benchmarks"]
+    assert bm is not None
+    assert bm["base_date"] == "2010-01-04"
+    assert bm["krw_applied"] is True
+    assert [it["symbol"] for it in bm["items"]] == ["NDX", "SPX", "KOSPI"]
+    assert [it["currency"] for it in bm["items"]] == ["KRW", "KRW", "KRW"]
+    assert bm["stock_indexed"][0] == pytest.approx(100.0)
+    assert all(it["indexed"][0] == pytest.approx(100.0) for it in bm["items"])
+
+    # 2. 10Y range slices cleanly
+    r_10y = client.get("/api/stocks/0015B0?range=10Y&benchmarks=SCHD,KOSDAQ")
+    assert r_10y.status_code == 200
+    d_10y = r_10y.json()
+    assert d_10y["range"] == "10Y"
+    assert d_10y["dates"][0] >= "2016-12-10"
+    assert [it["symbol"] for it in d_10y["benchmarks"]["items"]] == ["SCHD", "KOSDAQ"]
+
+    # 3. Unknown benchmark returns 400
+    assert client.get("/api/stocks/0015B0?benchmarks=INVALID_IDX").status_code == 400
 
     stocks_provider.clear_stock_caches()

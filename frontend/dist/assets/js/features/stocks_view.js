@@ -87,6 +87,36 @@ export function renderRecentStockChips() {
       .join("");
 }
 
+export function renderStockBenchBar() {
+  const bar = document.getElementById("stock-bench-bar");
+  if (!bar) return;
+  const activeSet = new Set(state.stockBenchmarks || []);
+  const itemsBySym = new Map();
+  if (state.stockData && state.stockData.benchmarks && Array.isArray(state.stockData.benchmarks.items)) {
+    state.stockData.benchmarks.items.forEach((it) => itemsBySym.set(it.symbol, it));
+  }
+  bar.querySelectorAll("[data-stock-bench]").forEach((btn) => {
+    const sym = btn.dataset.stockBench;
+    const isActive = activeSet.has(sym);
+    const col = Charts.symbolColor ? Charts.symbolColor(sym) : "";
+    btn.style.setProperty("--bench-color", col);
+    btn.setAttribute("aria-pressed", String(isActive));
+    const alphaEl = btn.querySelector(".bench-alpha");
+    if (alphaEl) {
+      const info = isActive ? itemsBySym.get(sym) : null;
+      if (info && info.alpha_pp !== null && info.alpha_pp !== undefined) {
+        alphaEl.textContent = `${info.alpha_pp >= 0 ? "+" : ""}${info.alpha_pp.toFixed(1)}%p`;
+        alphaEl.className = `bench-alpha tabular ${info.alpha_pp >= 0 ? "delta-cheap" : "delta-expensive"}`;
+      } else {
+        alphaEl.textContent = "";
+        alphaEl.className = "bench-alpha tabular";
+      }
+    }
+  });
+  const clearBtn = document.getElementById("stock-bench-clear");
+  if (clearBtn) clearBtn.classList.toggle("hidden", activeSet.size === 0);
+}
+
 export function renderStockSection(renderOpts = {}) {
   const data = state.stockData;
   const heroEl = document.getElementById("stock-hero");
@@ -98,26 +128,30 @@ export function renderStockSection(renderOpts = {}) {
   const finTbody = document.getElementById("stock-fin-tbody");
   const krwBtn = document.getElementById("stock-krw-toggle");
   const targetBtn = document.getElementById("stock-target-toggle");
-  const benchBtn = document.getElementById("stock-bench-toggle");
   const mddBtn = document.getElementById("stock-mdd-toggle");
 
   renderRecentStockChips();
+  renderStockBenchBar();
 
   if (!data || !heroEl) return;
 
+  const US_BENCHES = new Set(["SPX", "NDX", "SOX", "SCHD"]);
+  const activeBenches = state.stockBenchmarks || [];
+  const hasBench = activeBenches.length > 0;
   const isUs = data.native_currency === "USD";
-  const useKrw = data.currency_mode === "KRW";
+  const hasUsBench = activeBenches.some((b) => US_BENCHES.has(b));
+  const canUseKrw = isUs || hasUsBench;
+  const useKrw = data.currency_mode === "KRW" && isUs;
   if (krwBtn) {
-    krwBtn.classList.toggle("hidden", !isUs);
-    krwBtn.setAttribute("aria-pressed", String(state.stockKrw && isUs));
+    krwBtn.classList.toggle("hidden", !canUseKrw);
+    krwBtn.setAttribute("aria-pressed", String(state.stockKrw && canUseKrw));
+    krwBtn.title = !isUs && hasUsBench
+      ? "비교 중인 미국 지수에 당일 원/달러 환율(USDKRW)을 적용해 동일 원화 수익률로 비교"
+      : "미국 종목·비교 지수에 당일 원/달러 환율(USDKRW) 적용";
   }
   if (targetBtn) {
-    targetBtn.classList.toggle("hidden", state.stockBenchmark || !data.target_price);
+    targetBtn.classList.toggle("hidden", hasBench || !data.target_price);
     targetBtn.setAttribute("aria-pressed", String(state.stockShowTarget));
-  }
-  if (benchBtn) {
-    benchBtn.textContent = `지수 대비 비교 (vs ${data.benchmark_symbol || "SPX"})`;
-    benchBtn.setAttribute("aria-pressed", String(state.stockBenchmark));
   }
   if (mddBtn) mddBtn.setAttribute("aria-pressed", String(state.stockShowMdd));
   document.querySelectorAll("[data-stock-vmetric]").forEach((b) => {
@@ -159,10 +193,12 @@ export function renderStockSection(renderOpts = {}) {
     ? `<span class="live-chip ${liveInfo.session === "REGULAR" ? "is-live" : "is-ext"}" style="margin-left:6px" title="${esc(liveInfo.session_label || "실시간")} 시세 (${esc(liveHhmm)} KST · ${esc(liveInfo.source)})">${liveInfo.session === "REGULAR" ? `<span class="live-pulse" aria-hidden="true"></span>` : ""}${esc(liveInfo.session_label || "실시간")} ${esc(liveHhmm)}</span>`
     : "";
 
+  const etfBadge = data.is_etf ? `<span class="badge neutral" style="margin-left:6px">ETF</span>` : "";
+
   heroEl.innerHTML = `
     <div class="stock-kpi is-main">
       <div class="stock-title-row">
-        <h3 class="stock-name">${esc(data.name)}</h3>
+        <h3 class="stock-name">${esc(data.name)}${etfBadge}</h3>
         <span class="stock-code">${esc(data.ticker)} · ${esc(data.exchange)}</span>
       </div>
       <div class="stock-price-big tabular">
@@ -203,22 +239,30 @@ export function renderStockSection(renderOpts = {}) {
   `;
 
   if (titleEl) {
-    const modeTag =
-      state.stockBenchmark && data.benchmark
-        ? ` vs ${data.benchmark.symbol} (Base=100 · 상대 알파 ${fmtSigned(data.benchmark.alpha_pp, "%p")})`
-        : useKrw
-          ? " · 원화 환산"
-          : "";
+    let modeTag = "";
+    if (hasBench && data.benchmarks && Array.isArray(data.benchmarks.items) && data.benchmarks.items.length) {
+      const bSummary = data.benchmarks.items
+        .map((it) => `${it.symbol} (${fmtSigned(it.alpha_pp, "%p")})`)
+        .join(" · ");
+      const krwSuffix = data.benchmarks.krw_applied ? " · 원화 환산" : "";
+      modeTag = ` vs ${bSummary}${krwSuffix}`;
+    } else if (useKrw) {
+      modeTag = " · 원화 환산";
+    }
     titleEl.textContent = `${data.name} (${data.ticker}) ${data.range}${modeTag}`;
   }
   if (subEl) {
     const ovNames = (data.overlays || []).map((o) => o.name).join(" · ");
     const ovTag = ovNames ? ` · 중첩: ${ovNames}` : " · 상단 매크로·심리 타일 클릭 시 즉시 중첩";
-    subEl.textContent = `소스: ${data.source_label}${ovTag}`;
+    const baseNote =
+      hasBench && data.benchmarks && data.benchmarks.base_date
+        ? ` · 공통 기준일 ${data.benchmarks.base_date} (Base=100)`
+        : "";
+    subEl.textContent = `소스: ${data.source_label}${baseNote}${ovTag}`;
   }
 
   Charts.renderStockMainChart("chart-stock-main", data, {
-    benchmark: state.stockBenchmark,
+    benchmark: hasBench,
     showTarget: state.stockShowTarget,
     preserveZoom: Boolean(renderOpts.preserveZoom)
   });
@@ -240,7 +284,10 @@ export function renderStockSection(renderOpts = {}) {
   if (finTbody) {
     const rows = data.annual || [];
     if (!rows.length) {
-      finTbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">연간 실적 데이터가 제공되지 않는 종목입니다.</td></tr>`;
+      const emptyMsg = data.is_etf
+        ? "ETF 종목은 개별 기업 연간 재무제표 대신 가격 추이와 지수 대비 비교를 제공합니다."
+        : "연간 실적 데이터가 제공되지 않는 종목입니다.";
+      finTbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">${esc(emptyMsg)}</td></tr>`;
     } else {
       finTbody.innerHTML = rows
         .map(
@@ -408,10 +455,11 @@ export async function loadActiveStock(reqSeqCheck) {
     cacheEl.innerHTML = `<span class="source-dot"></span>${esc(ticker)} 실시간 데이터 조회 중...`;
   }
   const ovParam = state.overlayKeys.length ? state.overlayKeys.join(",") : "none";
+  const benchParam = (state.stockBenchmarks || []).join(",");
   const curParam = state.stockKrw ? "KRW" : "NATIVE";
   try {
     const data = await apiGet(
-      `/api/stocks/${encodeURIComponent(ticker)}?range=${encodeURIComponent(state.stockRange)}&overlay=${encodeURIComponent(ovParam)}&benchmark=${state.stockBenchmark ? "true" : "false"}&currency=${curParam}`
+      `/api/stocks/${encodeURIComponent(ticker)}?range=${encodeURIComponent(state.stockRange)}&overlay=${encodeURIComponent(ovParam)}&benchmarks=${encodeURIComponent(benchParam)}&currency=${curParam}`
     );
     if (reqSeqCheck && !reqSeqCheck()) return;
     showError(null);

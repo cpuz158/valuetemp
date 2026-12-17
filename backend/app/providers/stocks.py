@@ -16,8 +16,10 @@ import httpx
 import yfinance as yf
 
 TICKER_RE = re.compile(r"^(?:\^[A-Z0-9]{1,8}|[A-Z0-9]{1,8}(?:[.-][A-Z0-9]{1,4})?)$")
-KR_CODE_RE = re.compile(r"^(\d{6})(?:\.(KS|KQ))?$")
+KR_CODE_RE = re.compile(r"^(\d[0-9A-Z]{5})(?:\.(KS|KQ))?$")
+KR_CODE_PREFIX_RE = re.compile(r"^\d[0-9A-Za-z]{1,5}$")
 HANGUL_RE = re.compile(r"[\uac00-\ud7a3]")
+STOCK_HISTORY_START = date(1999, 1, 1)
 
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
@@ -172,9 +174,79 @@ def _fmt_krw_eok(num_eok: float | None) -> str:
     return f"{sign}{a:,.0f}억"
 
 
+def _search_naver(q: str, limit: int) -> list[dict]:
+    out: list[dict] = []
+    try:
+        with httpx.Client(headers={"User-Agent": "Mozilla/5.0"}, timeout=5.0) as client:
+            r = client.get("https://ac.stock.naver.com/ac", params={"q": q, "target": "stock"})
+            if r.status_code != 200:
+                return out
+            for item in r.json().get("items", []):
+                code = str(item.get("code") or "").strip().upper()
+                mkt = str(item.get("typeCode") or "").upper()
+                if not re.match(r"^\d[0-9A-Z]{5}$", code) or mkt not in ("KOSPI", "KOSDAQ"):
+                    continue
+                out.append(
+                    {
+                        "ticker": code,
+                        "name": str(item.get("name") or code),
+                        "exchange": mkt,
+                        "market": "KR",
+                    }
+                )
+                if len(out) >= limit:
+                    break
+    except Exception:
+        pass
+    return out
+
+
+def _search_yahoo(q: str, limit: int) -> list[dict]:
+    raw_quotes: list[dict] = []
+    try:
+        s = yf.Search(q, max_results=limit + 4)
+        raw_quotes = list(s.quotes or [])
+    except Exception:
+        raw_quotes = []
+    if not raw_quotes:
+        try:
+            with httpx.Client(headers={"User-Agent": "Mozilla/5.0"}, timeout=5.0) as client:
+                r = client.get(
+                    "https://query2.finance.yahoo.com/v1/finance/search",
+                    params={"q": q, "quotesCount": limit + 4, "newsCount": 0},
+                )
+                if r.status_code == 200:
+                    raw_quotes = list(r.json().get("quotes") or [])
+        except Exception:
+            raw_quotes = []
+
+    out: list[dict] = []
+    for q_item in raw_quotes:
+        sym = str(q_item.get("symbol") or "").upper()
+        qtype = str(q_item.get("quoteType") or "").upper()
+        if not sym or qtype not in ("EQUITY", "ETF"):
+            continue
+        if not TICKER_RE.match(sym):
+            continue
+        exch = str(q_item.get("exchDisp") or q_item.get("exchange") or "US")
+        is_kr = sym.endswith(".KS") or sym.endswith(".KQ")
+        base_code = sym.split(".")[0]
+        out.append(
+            {
+                "ticker": base_code if (is_kr and re.match(r"^\d[0-9A-Z]{5}$", base_code)) else sym,
+                "name": str(q_item.get("shortname") or q_item.get("longname") or sym),
+                "exchange": "KOSPI" if sym.endswith(".KS") else "KOSDAQ" if sym.endswith(".KQ") else exch,
+                "market": "KR" if is_kr else "US",
+            }
+        )
+        if len(out) >= limit:
+            break
+    return out
+
+
 def search_stocks(query: str, limit: int = 8) -> dict:
     q = (query or "").strip()
-    if not q or len(q) > 40:
+    if not q or len(q) > 60:
         return {"query": q, "results": [], "cached": False}
 
     cache_key = f"{q.lower()}:{limit}"
@@ -183,65 +255,34 @@ def search_stocks(query: str, limit: int = 8) -> dict:
         return {"query": q, "results": hit, "cached": True}
 
     results: list[dict] = []
-    is_kr_hint = bool(HANGUL_RE.search(q) or re.match(r"^\d{2,6}$", q))
+    is_kr_hint = bool(HANGUL_RE.search(q) or KR_CODE_PREFIX_RE.match(q))
 
     if is_kr_hint:
-        try:
-            with httpx.Client(headers={"User-Agent": "Mozilla/5.0"}, timeout=6.0) as client:
-                r = client.get("https://ac.stock.naver.com/ac", params={"q": q, "target": "stock"})
-                if r.status_code == 200:
-                    for item in r.json().get("items", []):
-                        code = str(item.get("code") or "").strip()
-                        mkt = str(item.get("typeCode") or "").upper()
-                        if not re.match(r"^\d{6}$", code) or mkt not in ("KOSPI", "KOSDAQ"):
-                            continue
-                        results.append(
-                            {
-                                "ticker": code,
-                                "name": str(item.get("name") or code),
-                                "exchange": mkt,
-                                "market": "KR",
-                            }
-                        )
-                        if len(results) >= limit:
-                            break
-        except Exception:
-            pass
+        results = _search_naver(q, limit)
     else:
-        raw_quotes: list[dict] = []
-        try:
-            s = yf.Search(q, max_results=limit + 4)
-            raw_quotes = list(s.quotes or [])
-        except Exception:
-            raw_quotes = []
-        if not raw_quotes:
-            try:
-                with httpx.Client(headers={"User-Agent": "Mozilla/5.0"}, timeout=6.0) as client:
-                    r = client.get(
-                        "https://query2.finance.yahoo.com/v1/finance/search",
-                        params={"q": q, "quotesCount": limit + 4, "newsCount": 0},
-                    )
-                    if r.status_code == 200:
-                        raw_quotes = list(r.json().get("quotes") or [])
-            except Exception:
-                raw_quotes = []
-        for q_item in raw_quotes:
-            sym = str(q_item.get("symbol") or "").upper()
-            qtype = str(q_item.get("quoteType") or "").upper()
-            if not sym or qtype not in ("EQUITY", "ETF"):
-                continue
-            if not TICKER_RE.match(sym):
-                continue
-            exch = str(q_item.get("exchDisp") or q_item.get("exchange") or "US")
-            is_kr = sym.endswith(".KS") or sym.endswith(".KQ")
-            results.append(
-                {
-                    "ticker": sym.split(".")[0] if is_kr and re.match(r"^\d{6}\.", sym) else sym,
-                    "name": str(q_item.get("shortname") or q_item.get("longname") or sym),
-                    "exchange": "KOSPI" if sym.endswith(".KS") else "KOSDAQ" if sym.endswith(".KQ") else exch,
-                    "market": "KR" if is_kr else "US",
-                }
-            )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_kr = pool.submit(_search_naver, q, limit)
+            f_us = pool.submit(_search_yahoo, q, limit)
+            kr_items = f_kr.result()
+            us_items = f_us.result()
+
+        q_upper = q.upper()
+        q_lower = q.lower()
+        exact_us = [it for it in us_items if it["ticker"].upper() == q_upper]
+        prefix_kr = [it for it in kr_items if it["name"].lower().startswith(q_lower)]
+        other_us = [it for it in us_items if it["ticker"].upper() != q_upper]
+        other_kr = [it for it in kr_items if not it["name"].lower().startswith(q_lower)]
+
+        seen: set[str] = set()
+        for bucket in (exact_us, prefix_kr, other_us, other_kr):
+            for it in bucket:
+                tk = it["ticker"]
+                if tk in seen:
+                    continue
+                seen.add(tk)
+                results.append(it)
+                if len(results) >= limit:
+                    break
             if len(results) >= limit:
                 break
 
@@ -251,10 +292,13 @@ def search_stocks(query: str, limit: int = 8) -> dict:
 
 
 def _fetch_yf_daily_history(yf_ticker: str) -> list[dict]:
-    """Fetch up to 5 years + buffer of daily close prices from Yahoo Finance."""
+    """Fetch daily close prices from 1999-01-01 to present from Yahoo Finance."""
     end = date.today() + timedelta(days=1)
-    start = end - timedelta(days=5 * 365 + 40)
-    df = yf.Ticker(yf_ticker).history(start=start.isoformat(), end=end.isoformat(), auto_adjust=False)
+    df = yf.Ticker(yf_ticker).history(
+        start=STOCK_HISTORY_START.isoformat(),
+        end=end.isoformat(),
+        auto_adjust=False,
+    )
     if df is None or df.empty:
         return []
     rows: list[dict] = []
@@ -264,6 +308,30 @@ def _fetch_yf_daily_history(yf_ticker: str) -> list[dict]:
             continue
         dt_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
         rows.append({"date": dt_str, "close": round(c, 4)})
+    return rows
+
+
+def _fetch_naver_daily_history(code: str) -> list[dict]:
+    """Fallback daily close history via Naver Finance siseJson (1999-01-01 to present)."""
+    end_str = date.today().strftime("%Y%m%d")
+    url = (
+        f"https://api.finance.naver.com/siseJson.naver"
+        f"?symbol={code}&requestType=1&startTime=19990101&endTime={end_str}&timeframe=day"
+    )
+    rows: list[dict] = []
+    try:
+        with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=8.0) as client:
+            r = client.get(url)
+            if r.status_code != 200:
+                return []
+            for m in re.finditer(r'\["(\d{8})",\s*[\d.]+,\s*[\d.]+,\s*[\d.]+,\s*([\d.]+)', r.text):
+                ymd, close_s = m.group(1), m.group(2)
+                c = _parse_float(close_s)
+                if c is None or c <= 0:
+                    continue
+                rows.append({"date": f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:8]}", "close": round(c, 4)})
+    except Exception:
+        return []
     return rows
 
 
@@ -297,11 +365,17 @@ def _fetch_kr_stock(code: str) -> dict:
             fin_raw = f_fin.result()
             history = f_hist.result()
 
+    hist_source = "네이버 금융 + Yahoo 일봉"
     if not history:
         alt_suffix = "KS" if yf_suffix == "KQ" else "KQ"
         history = _fetch_yf_daily_history(f"{code}.{alt_suffix}")
     if not history:
+        history = _fetch_naver_daily_history(code)
+        hist_source = "네이버 금융"
+    if not history:
         raise StockNotFoundError(f"종목 '{code}'의 주가 이력을 가져올 수 없습니다.")
+
+    is_etf = str(basic.get("stockEndType") or "").lower() == "etf"
 
     infos = {str(x.get("code")): x.get("value") for x in (integ.get("totalInfos") or [])}
     cons = integ.get("consensusInfo") or {}
@@ -358,22 +432,23 @@ def _fetch_kr_stock(code: str) -> dict:
             }
         )
 
-    # Append live snapshot bar for visual comparison
+    # Append live snapshot bar for visual comparison (skip for ETFs with no financial ratios)
     live_eps = _parse_float(infos.get("eps"))
-    annual_rows.append(
-        {
-            "label": "현재",
-            "is_estimate": False,
-            "is_live": True,
-            "revenue_text": "TTM",
-            "op_income_text": "실시간",
-            "eps_text": f"{round(live_eps):,}원" if live_eps is not None else "—",
-            "per": round(per_ttm, 2) if per_ttm is not None else None,
-            "pbr": round(pbr, 2) if pbr is not None else None,
-        }
-    )
+    if annual_rows or per_ttm is not None or pbr is not None:
+        annual_rows.append(
+            {
+                "label": "현재",
+                "is_estimate": False,
+                "is_live": True,
+                "revenue_text": "TTM",
+                "op_income_text": "실시간",
+                "eps_text": f"{round(live_eps):,}원" if live_eps is not None else "—",
+                "per": round(per_ttm, 2) if per_ttm is not None else None,
+                "pbr": round(pbr, 2) if pbr is not None else None,
+            }
+        )
 
-    sector_text = exch_name
+    sector_text = "ETF" if is_etf else exch_name
     ind_list = integ.get("industryCompareInfo") or []
     if ind_list and isinstance(ind_list, list) and isinstance(ind_list[0], dict):
         ind_name = ind_list[0].get("industryName")
@@ -386,10 +461,11 @@ def _fetch_kr_stock(code: str) -> dict:
         "market": "KR",
         "exchange": exch_name,
         "currency": "KRW",
+        "is_etf": is_etf,
         "sector": sector_text,
         "benchmark_symbol": "KOSDAQ" if exch_name == "KOSDAQ" else "KOSPI",
         "sentiment_key": "VKOSPI",
-        "source_label": "네이버 금융 + Yahoo 일봉",
+        "source_label": hist_source,
         "price": round(live_price, 2),
         "change_1d_pct": round(chg_pct, 2) if chg_pct is not None else None,
         "market_cap_text": mcap_text,
@@ -523,19 +599,21 @@ def _fetch_us_stock(ticker: str) -> dict:
     except Exception:
         pass
 
+    is_etf = str(info.get("quoteType") or "").upper() == "ETF"
     live_eps = _parse_float(info.get("trailingEps"))
-    annual_rows.append(
-        {
-            "label": "현재",
-            "is_estimate": False,
-            "is_live": True,
-            "revenue_text": "TTM",
-            "op_income_text": "실시간",
-            "eps_text": _fmt_eps_money(live_eps, display_curr),
-            "per": round(per_ttm, 2) if per_ttm is not None else None,
-            "pbr": round(pbr, 2) if pbr is not None else None,
-        }
-    )
+    if annual_rows or per_ttm is not None or pbr is not None:
+        annual_rows.append(
+            {
+                "label": "현재",
+                "is_estimate": False,
+                "is_live": True,
+                "revenue_text": "TTM",
+                "op_income_text": "실시간",
+                "eps_text": _fmt_eps_money(live_eps, display_curr),
+                "per": round(per_ttm, 2) if per_ttm is not None else None,
+                "pbr": round(pbr, 2) if pbr is not None else None,
+            }
+        )
 
     return {
         "ticker": ticker,
@@ -543,7 +621,8 @@ def _fetch_us_stock(ticker: str) -> dict:
         "market": "US",
         "exchange": exch_name,
         "currency": display_curr,
-        "sector": sector_text,
+        "is_etf": is_etf,
+        "sector": "ETF" if (is_etf and sector_text == exch_name) else sector_text,
         "benchmark_symbol": "NDX" if exch_name == "NASDAQ" else "SPX",
         "sentiment_key": "CNN_FG",
         "source_label": "Yahoo Finance",
@@ -581,7 +660,7 @@ def fetch_stock_raw(raw_ticker: str) -> tuple[dict, bool, int]:
             raise StockNotFoundError(nf_msg)
 
         try:
-            if re.match(r"^\d{6}$", norm):
+            if KR_CODE_RE.match(norm):
                 data = _fetch_kr_stock(norm)
             else:
                 data = _fetch_us_stock(norm)

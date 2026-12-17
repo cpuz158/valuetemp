@@ -53,12 +53,12 @@
       href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&family=Spectral:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261217d" />
-    <link rel="stylesheet" href="/assets/css/layout.css?v=20261217d" />
-    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261217d" />
-    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261217d" />
+    <link rel="stylesheet" href="/assets/css/tokens.css?v=20261217e" />
+    <link rel="stylesheet" href="/assets/css/layout.css?v=20261217e" />
+    <link rel="stylesheet" href="/assets/css/workspace.css?v=20261217e" />
+    <link rel="stylesheet" href="/assets/css/overlays.css?v=20261217e" />
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
-    <script type="module" src="/assets/js/main.js?v=20261217d"></script>
+    <script type="module" src="/assets/js/main.js?v=20261217e"></script>
   </head>
   <body>
     <main class="page-shell">
@@ -486,13 +486,16 @@
 
             <div id="controls-stocks" class="control-cluster hidden">
               <div class="seg-group" role="group" aria-label="개별주 조회 기간">
+                <button type="button" class="seg-btn" data-stock-range="3M" aria-pressed="false">3M</button>
+                <button type="button" class="seg-btn" data-stock-range="6M" aria-pressed="false">6M</button>
                 <button type="button" class="seg-btn" data-stock-range="1Y" aria-pressed="false">1Y</button>
                 <button type="button" class="seg-btn" data-stock-range="3Y" aria-pressed="false">3Y</button>
                 <button type="button" class="seg-btn" data-stock-range="5Y" aria-pressed="true">5Y</button>
+                <button type="button" class="seg-btn" data-stock-range="10Y" aria-pressed="false">10Y</button>
+                <button type="button" class="seg-btn" data-stock-range="ALL" aria-pressed="false">ALL</button>
               </div>
-              <button id="stock-bench-toggle" type="button" class="toggle-btn" aria-pressed="false" title="소속 대표 지수(NDX/SPX/KOSPI/KOSDAQ)와 시작일 Base=100 기준 상대 수익률 비교">지수 대비 비교</button>
               <button id="stock-target-toggle" type="button" class="toggle-btn" aria-pressed="true" title="증권사 컨센서스 평균 목표가 점선 표시">목표가 선</button>
-              <button id="stock-krw-toggle" type="button" class="toggle-btn" aria-pressed="false" title="미국 종목 주가·목표가에 당일 원/달러 환율(USDKRW) 적용">원화 환산</button>
+              <button id="stock-krw-toggle" type="button" class="toggle-btn" aria-pressed="false" title="미국 종목 또는 비교 미국 지수에 당일 원/달러 환율(USDKRW) 적용">원화 환산</button>
               <button id="stock-mdd-toggle" type="button" class="toggle-btn" aria-pressed="true" title="주가 아래에 고점 대비 낙폭(Underwater MDD) 차트 표시">MDD 보기</button>
             </div>
           </div>
@@ -729,7 +732,7 @@
                   id="stock-search-input"
                   type="text"
                   class="stock-search-input"
-                  placeholder="미국 티커(AAPL, NVDA, MSFT) 또는 한국 종목명·코드(삼성전자, 000660) 입력 후 Enter..."
+                  placeholder="미국 티커·ETF(NVDA, QQQ) 또는 한국 종목·ETF(삼성전자, KoAct, 0015B0) 입력 후 Enter..."
                   autocomplete="off"
                 />
                 <div id="stock-search-ac" class="stock-ac-dropdown hidden"></div>
@@ -743,7 +746,20 @@
 
           <div id="stock-hero" class="stock-hero"></div>
 
-          <div class="chart-header" style="margin-top: 12px">
+          <div id="stock-bench-bar" class="stock-bench-bar" role="group" aria-label="메인 지수 대비 수익률 비교">
+            <span class="stock-bench-label">지수 비교 <span class="stock-bench-sub">(Base=100)</span></span>
+            <div class="stock-bench-chips">
+              <button type="button" class="bench-chip" data-stock-bench="SPX" aria-pressed="false"><span class="bench-dot" aria-hidden="true"></span><span>SPX</span><span class="bench-alpha tabular"></span></button>
+              <button type="button" class="bench-chip" data-stock-bench="NDX" aria-pressed="false"><span class="bench-dot" aria-hidden="true"></span><span>NDX</span><span class="bench-alpha tabular"></span></button>
+              <button type="button" class="bench-chip" data-stock-bench="SOX" aria-pressed="false"><span class="bench-dot" aria-hidden="true"></span><span>SOX</span><span class="bench-alpha tabular"></span></button>
+              <button type="button" class="bench-chip" data-stock-bench="SCHD" aria-pressed="false"><span class="bench-dot" aria-hidden="true"></span><span>SCHD</span><span class="bench-alpha tabular"></span></button>
+              <button type="button" class="bench-chip" data-stock-bench="KOSPI" aria-pressed="false"><span class="bench-dot" aria-hidden="true"></span><span>KOSPI</span><span class="bench-alpha tabular"></span></button>
+              <button type="button" class="bench-chip" data-stock-bench="KOSDAQ" aria-pressed="false"><span class="bench-dot" aria-hidden="true"></span><span>KOSDAQ</span><span class="bench-alpha tabular"></span></button>
+              <button id="stock-bench-clear" type="button" class="bench-chip-clear hidden">비교 해제</button>
+            </div>
+          </div>
+
+          <div class="chart-header" style="margin-top: 10px">
             <h2 id="stock-chart-title"></h2>
             <span id="stock-chart-sub" class="chart-caption"></span>
           </div>

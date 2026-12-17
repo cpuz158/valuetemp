@@ -407,6 +407,20 @@ export function applyLiveToStockData(stockData, liveQuote, liveBundle = null) {
               : null
           }
         : null,
+      benchmarks: stockData.benchmarks
+        ? {
+            ...stockData.benchmarks,
+            stock_indexed: Array.isArray(stockData.benchmarks.stock_indexed)
+              ? [...stockData.benchmarks.stock_indexed]
+              : null,
+            items: Array.isArray(stockData.benchmarks.items)
+              ? stockData.benchmarks.items.map((it) => ({
+                  ...it,
+                  indexed: Array.isArray(it.indexed) ? [...it.indexed] : []
+                }))
+              : []
+          }
+        : null,
       fx_latest: stockData.fx_latest
     };
   }
@@ -458,6 +472,43 @@ export function applyLiveToStockData(stockData, liveQuote, liveBundle = null) {
           }
           return { ...ov, values: vals };
         });
+      }
+      if (base.benchmarks && base.benchmarks.stock_indexed && Array.isArray(base.benchmarks.items)) {
+        const sIdx = [...base.benchmarks.stock_indexed];
+        const s0 = base.benchmarks.stock_base_value || base.prices.find((v) => v !== null && v > 0);
+        const liveStockNorm = s0 > 0 ? round2((effPrice / s0) * 100) : sIdx[sIdx.length - 1];
+        if (isAppend) sIdx.push(liveStockNorm);
+        else if (sIdx.length) sIdx[sIdx.length - 1] = liveStockNorm;
+        const sRet = round1((liveStockNorm || 100) - 100);
+
+        const idxQuotes = (liveBundle && liveBundle.indices) || {};
+        const nextItems = base.benchmarks.items.map((it) => {
+          const bArr = [...it.indexed];
+          const bq = idxQuotes[it.symbol];
+          let nextVal = bArr.length ? bArr[bArr.length - 1] : null;
+          if (bq && bq.price > 0 && it.base_value > 0) {
+            const needFx = Boolean(base.benchmarks.krw_applied && it.native_currency === "USD");
+            const bFx = needFx ? (fxQ && fxQ.price > 0 ? fxQ.price : base.fx_latest) : 1;
+            if (!needFx || (bFx && bFx > 0)) {
+              nextVal = round2(((bq.price * bFx) / it.base_value) * 100);
+            }
+          }
+          if (isAppend) bArr.push(nextVal);
+          else if (bArr.length && nextVal !== null) bArr[bArr.length - 1] = nextVal;
+          const bRet = nextVal !== null ? round1(nextVal - 100) : it.return_pct;
+          return {
+            ...it,
+            indexed: bArr,
+            return_pct: bRet,
+            alpha_pp: round1(sRet - bRet)
+          };
+        });
+        stockData.benchmarks = {
+          ...base.benchmarks,
+          stock_indexed: sIdx,
+          stock_return_pct: sRet,
+          items: nextItems
+        };
       }
       if (base.benchmark && base.benchmark.stock_indexed && base.benchmark.bench_indexed) {
         const sIdx = [...base.benchmark.stock_indexed];

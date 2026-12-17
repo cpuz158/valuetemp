@@ -49,6 +49,7 @@ import {
   loadActiveStock,
   openQuickStockModal,
   renderRecentStockChips,
+  renderStockBenchBar,
   renderStockSection,
   selectAndLoadStock
 } from "./features/stocks_view.js";
@@ -129,6 +130,7 @@ function renderToolbarState() {
   document.querySelectorAll("[data-stock-range]").forEach((b) => {
     b.setAttribute("aria-pressed", String(b.dataset.stockRange === state.stockRange));
   });
+  renderStockBenchBar();
   updateIndexCollapseBar();
 
   const dcaSymEl = document.getElementById("dca-symbol-select");
@@ -1406,10 +1408,26 @@ function bindEvents() {
     });
   });
 
-  const stockBenchBtn = document.getElementById("stock-bench-toggle");
-  if (stockBenchBtn) {
-    stockBenchBtn.addEventListener("click", async () => {
-      state.stockBenchmark = !state.stockBenchmark;
+  document.querySelectorAll("[data-stock-bench]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const sym = btn.dataset.stockBench;
+      const cur = state.stockBenchmarks || [];
+      if (cur.includes(sym)) {
+        state.stockBenchmarks = cur.filter((s) => s !== sym);
+      } else {
+        state.stockBenchmarks = [...cur, sym];
+      }
+      renderStockBenchBar();
+      await loadAndRenderActiveTab();
+    });
+  });
+
+  const stockBenchClear = document.getElementById("stock-bench-clear");
+  if (stockBenchClear) {
+    stockBenchClear.addEventListener("click", async () => {
+      if (!state.stockBenchmarks || !state.stockBenchmarks.length) return;
+      state.stockBenchmarks = [];
+      renderStockBenchBar();
       await loadAndRenderActiveTab();
     });
   }
